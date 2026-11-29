@@ -11,6 +11,9 @@ game launch. Save import/export validates bounded paths, sizes, hashes and
 checkpoint-only manifests, with a pre-import backup and interrupted-import
 recovery under the import/start lock.
 
+In builds with Hardmode V6, enable **Additional Arena Fights (Hardmode V6)** in
+**Advanced** and open **Additional Arena Fights** from a Colosseum tournament screen.
+
 ## Build and tests
 
 BUILD.md documents the exact tools, pinned source preparation and fresh Android

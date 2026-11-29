@@ -1,3 +1,10 @@
+# Unreleased
+
+- Additional Arena Fights run Hardmode V6 in the emulator on Windows, Android and Apple Silicon Mac. V6 can use the original Delay action. Other Roguelike fights use Hardmode V3.
+- Zalibas Expansion capture trails give zero XP and silver in Roguelike, including encounters with the target monster. Quest battles still award double XP and silver.
+- Roguelike remembers the silver amounts on a dungeon floor from the first visit. Later visits only offer unopened silver amounts from that floor.
+- Every Hunter Island 2.02 campaign records completed losses separately for adventure, rank trials, regular Colosseum and additional arena fights. Counts use optional properties in the existing game-save format.
+
 # 0.2.0-preview.18 — Roguelike mode
 
 Enable **Roguelike** in the launcher to start a separate Hunter Island 2.02 campaign. Zalibas Expansion and the Colosseum cooldown skip work with it.

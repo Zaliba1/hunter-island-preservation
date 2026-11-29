@@ -32,7 +32,7 @@ HunterAi *hunter_ai_new(const char *script, size_t length) {
     JS_SetInterruptHandler(ai->runtime, interrupt, ai);
     ai->context = JS_NewContext(ai->runtime);
     if (!ai->context) { hunter_ai_free(ai); return NULL; }
-    JSValue result = JS_Eval(ai->context, script, length, "hunter-hardmode-v2.js", JS_EVAL_TYPE_GLOBAL);
+    JSValue result = JS_Eval(ai->context, script, length, "hunter-hardmode.js", JS_EVAL_TYPE_GLOBAL);
     const int failed = JS_IsException(result);
     JS_FreeValue(ai->context, result);
     if (failed) { hunter_ai_free(ai); return NULL; }

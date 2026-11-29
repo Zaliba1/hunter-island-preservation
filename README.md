@@ -10,6 +10,15 @@ installation, data locations and the remaining gameplay checks.
 
 ## Current release
 
+**0.2.0-preview.18** adds the optional **Roguelike** campaign with zero wild XP
+and silver, boosted scripted enemies and Hardmode V3. Roguelike keeps a separate
+save for each campaign. See [release notes](RELEASE_NOTES.md) and [Roguelike](ROGUELIKE.md).
+
+The current `main` source adds Hardmode V6 to **Additional Arena Fights** on
+all three platforms. The preview.18 downloads predate this change.
+
+## Previous releases
+
 **0.2.0-preview.10** combines the optional **Zalibas Expansion** campaign and
 graphics filters on Windows x64, Android arm64 and Apple Silicon Mac. Import
 your own original Hunter Island 2.02 IPA. Enable the campaign in the launcher
@@ -17,8 +26,6 @@ to enter its separate saves. The expansion uses the selected game language.
 On desktop, press F9 to cycle the output filters. On Android choose the output
 filter in the launcher. Local HD artwork and 2× internal resolution can be
 selected separately. See [release notes](RELEASE_NOTES.md).
-
-## Previous releases
 
 **0.2.0-preview.9-fsr.1** adds optional FSR 1.2 upscaling to the Windows build. In-game,
 **F9** enters fit-to-screen fullscreen and selects FSR. Press it again to
@@ -38,14 +45,14 @@ inventories. See VALIDATION.md for the checks performed and remaining limits.
 
 ## Play
 
-Use the current downloads below. The [Windows FSR release](https://github.com/Zaliba1/hunter-island-preservation/releases/tag/v0.2.0-preview.9-fsr.1)
+The [preview.18 release](https://github.com/Zaliba1/hunter-island-preservation/releases/tag/v0.2.0-preview.18)
 includes its source archives, checksums and test results.
 
 | Platform | Download | Requirements |
 | --- | --- | --- |
-| Windows PC | [Standalone Windows ZIP](https://github.com/Zaliba1/hunter-island-preservation/releases/download/v0.2.0-preview.9-fsr.1/HunterIsland-Windows-x64-0.2.0-preview.9-fsr.1-standalone.zip) | Windows 10/11 x64 with OpenGL drivers. Python and Tk are bundled. |
-| Android | [Android ARM64 release APK](https://github.com/Zaliba1/hunter-island-preservation/releases/download/v0.2.0-preview.9-packaging.1/HunterIsland-Android-arm64-0.2.0-preview.9-release.apk) | Android 8+, ARM64, OpenGL ES 3.0 |
-| Apple Silicon Mac | [Apple Silicon Mac ZIP](https://github.com/Zaliba1/hunter-island-preservation/releases/download/v0.2.0-preview.9-display.1/HunterIsland-macOS-arm64-test-a6495e5.zip) | macOS 13+, ARM64. Experimental, ad-hoc signed. |
+| Windows PC | [Standalone Windows ZIP](https://github.com/Zaliba1/hunter-island-preservation/releases/download/v0.2.0-preview.18/HunterIsland-Windows-x64-0.2.0-preview.18-standalone.zip) | Windows 10/11 x64 with OpenGL drivers. Python and Tk are bundled. |
+| Android | [Android ARM64 release APK](https://github.com/Zaliba1/hunter-island-preservation/releases/download/v0.2.0-preview.18/HunterIsland-Android-arm64-0.2.0-preview.18.apk) | Android 8+, ARM64, OpenGL ES 3.0 |
+| Apple Silicon Mac | [Apple Silicon Mac ZIP](https://github.com/Zaliba1/hunter-island-preservation/releases/download/v0.2.0-preview.18/HunterIsland-macOS-arm64-0.2.0-preview.18.zip) | macOS 13+, ARM64. Experimental, ad-hoc signed. |
 
 ### Windows
 

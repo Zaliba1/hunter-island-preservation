@@ -11,7 +11,7 @@ The modifications target Hunter Island 2.02.
 | Gravestone codes in Orlen | Enter a Monsterpedia number (1–360) at the gravestone in Orlen to receive that entry |
 | Exchange silver for gold | Shop action exchanging 50 silver for 1 gold |
 | No 12-hour colosseum cooldown | The next local arena battle can start immediately |
-| Additional Arena Fights | Ten historical PvP lineups in the native Colosseum menu |
+| Additional Arena Fights (Hardmode V6) | Ten historical PvP lineups in the native Colosseum menu |
 | Hardmode V2 | Trained enemy AI for Hunters, story battles, arena and other scripted NPC encounters |
 | Create / use separate test save | Copies normal progress once, then uses its own expanded monster/equipment collection and resources |
 
@@ -21,15 +21,15 @@ switching back to normal saves and the persistent testing marker.
 ## Roguelike
 
 Choose **Roguelike** under **Advanced** and start a new game. The base campaign
-and Zalibas Expansion each have a dedicated Roguelike save folder. Zalibas
-Expansion, skipping the arena wait and Additional Arena Fights can be enabled
+and Zalibas Expansion each have a dedicated Roguelike save folder.
+Zalibas Expansion, skipping the arena wait and Additional Arena Fights can be enabled
 alongside it. The launcher disables silver exchange, gravestone codes, more
 frequent starter dragons and the three testing collections while Roguelike is on.
 
 - Ordinary wild battles award zero experience and silver. Captures and other loot follow the encounter's rules.
 - Scripted story and side battles award twice the experience and silver specified by the game's battle reward logic.
 - Scripted enemy levels increase by **+1, +3, +5, +7, +9, +11, +13** across the seven regions, up to the game's level cap. Towns and dungeon entrances follow nearby overworld areas.
-- The enemy AI uses the same Hardmode V3 policy as Additional Arena Fights in wild, story and arena battles. The game handles turns that the policy cannot model.
+- The enemy AI uses Hardmode V3 in wild, story and regular arena battles. Additional Arena Fights use Hardmode V6. The original game handles turns that the active policy cannot model.
 - Golden egg spins land on one of the rare rewards shown on the right. The game generates those rewards for each spin.
 - All authored fusion recipes in the selected campaign are available from the beginning. Ingredients are still consumed by the native fusion system.
 
@@ -81,12 +81,13 @@ last arena victory.
 
 ## Additional Arena Fights
 
-Enable **Additional Arena Fights** in the launcher and enter a Colosseum in
+Enable **Additional Arena Fights (Hardmode V6)** in the launcher and enter a Colosseum in
 Hunter Island. Select **Additional Arena Fights** on the tournament screen.
 The ten teams are ordered by their level-75, rank-S results in a V3 round robin.
 Each fight uses a battle-only copy of your current party. Both sides fight
 at level 75 and rank S with the Ocarina in your first license slot. The CPU
-uses Hardmode V3 for these fights. The menu and team names follow the game's
+uses Hardmode V6 for these fights, including the original game's Delay action.
+The roster includes the historical Arkwin team. The menu and team names follow the game's
 English, German, French, Spanish, Italian or Japanese language selection.
 
 The command-line flag is `--hunter-additional-arena-fights`.

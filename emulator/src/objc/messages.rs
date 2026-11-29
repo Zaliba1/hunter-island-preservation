@@ -208,6 +208,9 @@ Type mismatch when sending message {} to {:?}!
                     return;
                 }
             }
+            if super::hunter_additional_arena::active(env) {
+                super::hunter_battle_ai::observe_arena_turn(env, receiver, guest_imp);
+            }
             if env.options.zalibas_expansion && super::expedition_register::try_handle(env, receiver, guest_imp) {
                 return;
             }

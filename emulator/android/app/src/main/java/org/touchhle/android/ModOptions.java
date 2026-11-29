@@ -18,7 +18,7 @@ final class ModOptions {
         {"--hunter-silver-exchange", "Exchange silver for gold (50:1)"},
         {"--hunter-no-arena-cooldown", "Skip the 12-hour arena wait"},
         {"--hunter-hardmode-v2", "Hardmode V2 for Hunter, story and arena battles"},
-        {"--hunter-additional-arena-fights", "Additional Arena Fights"},
+        {"--hunter-additional-arena-fights", "Additional Arena Fights (Hardmode V6)"},
         {"--hunter-test-save", "Full collection and resources (separate save copy)"},
         {"--hunter-level1-save", "New game with all monsters at level 1"},
         {"--hunter-triple99-save", "New game with 3 of each monster, level 99, rank S"},
