@@ -128,11 +128,11 @@ function removeSleep(state, member, cause) {
   event(state, 'statusRemoved', { targetId: member.id, status: 'Sleep', cause });
 }
 
-function fixedHit(state, source, target, monsters, { amount, kind, element, legacy }) {
+function fixedHit(state, source, target, monsters, { amount, kind, element, legacy, sourceLevel = source.level }) {
   const stats = teamStats(state, target, monsters);
   return originalHit({ amount, damageElement: element, defenderElement: definition(monsters, target.monsterId).element,
     sourceStat: kind, defense: stats.Defense, resist: stats.Resist, hp: target.hp,
-    attackerLevel: source.level, defenderLevel: target.level, legacy, modifyDamage: barrierModifier(target.buffs) }).damage;
+    attackerLevel: sourceLevel, defenderLevel: target.level, legacy, modifyDamage: barrierModifier(target.buffs) }).damage;
 }
 
 function afterHit(state, target) {
@@ -266,7 +266,7 @@ function selectNext(state, monsters, command = {}, legacy = false) {
         if (!tick.amount) continue;
         const source = state.combatants.find(combatant => combatant.id === effect.sourceId) ?? member;
         const damage = fixedHit(state, source, member, monsters, { amount: tick.amount, kind: effect.stat,
-          element: definition(monsters, member.monsterId).element, legacy });
+          element: effect.element ?? definition(monsters, member.monsterId).element, sourceLevel: effect.sourceLevel, legacy });
         member.hp -= damage;
         event(state, 'poisonDamage', { actorId: source.id, targetId: member.id, damage });
         afterHit(state, member);
@@ -421,30 +421,50 @@ function stunTarget(state, actorId, targetId, delay, abilityName) {
     scheduledTime: state.queue.entries.find(entry => entry.id === targetId).time });
 }
 
+export function delayTurnCost(state, opposingIds) {
+  const nextEnemy = state.queue.entries.find(entry => opposingIds.has(entry.id));
+  return Math.max(1, nextEnemy ? nextEnemy.time - state.queue.clock : 99999) + 1;
+}
+
+export function mayDelay(state, side) {
+  const limit = state.delayCaps?.[side];
+  return state.allowDelay !== false && (limit === undefined || (state.delayStreaks?.[side] ?? 0) < limit);
+}
+
+function resetDelayStreak(state, side) {
+  if (!state.delayStreaks?.[side]) return;
+  delete state.delayStreaks[side];
+  if (Object.keys(state.delayStreaks).length === 0) delete state.delayStreaks;
+}
+
 export function commandTeamBattle(previous, command, monsters, { legacy = false, catalog = null, aiDecision = null, statuses = false } = {}) {
   if (previous.phase !== 'awaiting-command' || command.turn !== previous.turn || command.actorId !== previous.actorId) {
     throw new Error('Dieser Kampfbefehl gehört nicht zum aktuellen Zug.');
   }
   if (command.kind === 'guard' && mayGuard(previous.objective) && previous.combatants.find(c => c.id === previous.actorId).side === 'player') {
     const state = structuredClone(previous);
+    resetDelayStreak(state, 'player');
     state.objective.cover = 3; state.objective.playerTurns++;
     state.queue = addQueueTime(state.queue,state.actorId,120);
     event(state,'guard',{actorId:state.actorId}); state.turn++; selectNext(state, monsters, command, legacy);
     return state;
   }
   if (command.kind === 'delay') {
+    if (previous.allowDelay === false) throw new Error('Verzögern ist in diesem Kampf deaktiviert.');
     const actor = previous.combatants.find(c => c.id === previous.actorId);
+    if (!mayDelay(previous, actor.side)) throw new Error('Das Limit aufeinanderfolgender Wartezüge ist erreicht.');
     const opponents = new Set(livingOnField(previous).filter(c => c.side !== actor.side).map(c => c.id));
-    const nextEnemy = previous.queue.entries.find(entry => opponents.has(entry.id));
-    const cost = Math.max(1, nextEnemy ? nextEnemy.time - previous.queue.clock : 99999);
+    const cost = delayTurnCost(previous, opponents);
     const state = structuredClone(previous);
+    const streaks = state.delayStreaks ??= {};
+    streaks[actor.side] = (streaks[actor.side] ?? 0) + 1;
     const waiting = state.combatants.find(member => member.id === actor.id);
     if (waiting.stunGifts) delete waiting.stunGifts;
     if (waiting.venomGifts) delete waiting.venomGifts;
     if (state.bonusActionRank) delete waiting.bonusActionChain;
     state.queue = addQueueTime(state.queue, actor.id, cost);
     if (aiDecision) event(state, 'aiDecision', { actorId: actor.id, ...aiDecision });
-    event(state, 'cost', { actorId: actor.id, cost });
+    event(state, 'cost', { actorId: actor.id, cost, delay: true });
     state.turn++;
     selectNext(state, monsters, command, legacy);
     return state;
@@ -557,6 +577,7 @@ export function commandTeamBattle(previous, command, monsters, { legacy = false,
     }
   }
   const state = structuredClone(previous), victim = state.combatants.find(c => c.id === target.id);
+  resetDelayStreak(state, source.side);
   if (statuses && !previous.objective) state.runtimeEffects = true;
   if (aiDecision) event(state, 'aiDecision', { actorId: source.id, ...aiDecision });
   if (redirected) event(state, 'targetRedirected', { actorId: source.id, requestedIds, targetIds: redirected, abilityName: plan?.name });
@@ -613,7 +634,8 @@ export function commandTeamBattle(previous, command, monsters, { legacy = false,
       const member = state.combatants.find(member => member.id === target.id);
       if (statusHits(command.statusRolls[index], plan.sleep.chance)) {
         const until = state.queue.clock + plan.sleep.duration;
-        (member.sleepEffects ??= []).push({ until });
+        const gasSide = plan.type === 'Offensive.Sleep.SleepAllTeams' && plan.sacrificeChance === 1 ? source.side : undefined;
+        (member.sleepEffects ??= []).push({ until, ...(gasSide ? { gasSide } : {}) });
         event(state, 'sleep', { actorId: source.id, targetId: member.id, abilityName: plan.name, until });
       } else event(state, 'statusMiss', { actorId: source.id, targetId: member.id, abilityName: plan.name, status: 'Sleep' });
     }
@@ -643,7 +665,8 @@ export function commandTeamBattle(previous, command, monsters, { legacy = false,
         }
       } else if (plan.guardian) {
         const until = state.queue.clock + plan.guardian.duration;
-        (member.guardEffects ??= []).push({ priority: plan.guardian.priority, until });
+        (member.guardEffects ??= []).push({ priority: plan.guardian.priority, until,
+          ...(plan.type === 'Defensive.ScapegoatFriend' ? { scapegoat: true } : {}) });
         event(state, 'guardian', { actorId: source.id, targetId: member.id, abilityName: plan.name, until });
       } else if (plan.venomGift) {
         (member.venomGifts ??= []).push({ ...plan.venomGift, sourceId: source.id });

@@ -1,10 +1,11 @@
-# Hunter Island Hardmode V2
+# Hunter Island Hardmode battle AI
 
 `v2-entry.mjs` adapts a live Hunter Island 2.02 encounter to the trained
-team battle policy from the Hunter Island browser simulator. The game still
-validates and queues each proposed action. The Windows, macOS and Android
-launchers use `--hunter-hardmode-v2` for scripted encounters and
-`--hunter-additional-arena-fights` for the separate V3 arena matches.
+team battle policies from the Hunter Island browser simulator. The game
+validates and queues abilities and supplies the original Delay action.
+Windows, macOS and Android use the same adapter. It selects V6 for
+`--hunter-additional-arena-fights`, the baseline V3 policy for other
+`--hunter-roguelike` encounters, and V2 for `--hunter-hardmode-v2` scripted fights.
 
 The checked-in `emulator/src/hunter_ai_model.js` is the build input for all three
 targets. Run `node mods/hardmode/bundle-v2.mjs mods/hardmode/browser-engine` from

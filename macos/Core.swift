@@ -240,11 +240,12 @@ func additionalArenaLabel(_ selectedLanguage: String?) -> String {
         "ja": "闘技場の追加バトル",
     ]
     let selection = gameLanguage(selectedLanguage)
-    if let label = labels[selection] { return label }
+    let suffix = " (Hardmode V6)"
+    if let label = labels[selection] { return label + suffix }
     for language in Locale.preferredLanguages {
-        if let code = language.split(separator: "-").first, let label = labels[String(code)] { return label }
+        if let code = language.split(separator: "-").first, let label = labels[String(code)] { return label + suffix }
     }
-    return "Additional Arena Fights"
+    return "Additional Arena Fights" + suffix
 }
 func gameArguments(language: String?, device: String, mods: [String: Bool], fullscreen: Bool = false, integerScaling: Bool = false, hdTextures: Bool = false, internal2x: Bool = false, filter: String = "bilinear", campaign: String? = nil) -> [String] {
     var args = ["--no-error-popup", "--experimental-gles2", "--legacy-string-unsigned-int", "--legacy-deferred-texture-deletes", "--landscape-left", "--device-family=" + (device == "ipad" ? "ipad" : "iphone")]

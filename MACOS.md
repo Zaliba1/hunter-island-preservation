@@ -10,7 +10,7 @@ or a Windows `.cmd` file. Developers need the tools described below.
 ## Using a successful test build
 
 1. Open [Releases](https://github.com/Zaliba1/hunter-island-preservation/releases)
-   and download `HunterIsland-macOS-arm64-test-….zip` from the desired release.
+   and download the `HunterIsland-macOS-arm64-….zip` from the desired release.
    A public release download does not require a GitHub account.
 2. Extract the downloaded ZIP.
    Move **Hunter Island.app** to a local folder such as Applications.
@@ -23,6 +23,8 @@ or a Windows `.cmd` file. Developers need the tools described below.
 5. Select **Play**. Close the game window to return to the launcher.
 
 The Easy view offers resolution and the recommended Anime4K and local HD artwork preset. **Advanced** includes individual filters, mods, **Start in fullscreen** and **Integer scaling**. In windowed mode, the game fits its frame inside the screen area available around the Dock and menu bar.
+In builds with Hardmode V6, enable **Additional Arena Fights (Hardmode V6)** in
+**Advanced** and open **Additional Arena Fights** from a Colosseum tournament screen.
 During play, **F11** switches between a window and full screen. **F10** changes
 the fullscreen scaling mode. Integer scaling keeps pixels sharp and can leave
 larger borders, depending on the display and game resolution.

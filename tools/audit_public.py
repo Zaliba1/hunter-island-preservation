@@ -35,7 +35,8 @@ def audit(root,release=False):
             # Match both neighboring fragments, never a bare account name.
             packed_flags = b"libas-expansion" + b"--zalibas-expansion"[:-3] + b"exchange"
             data=data.replace(packed_flags, b"<packed option comparisons>")
-            packed_arena_flags = b"riple9alibas-expansion--zalibas-expanson-copy-campaign--expansion-copy"
+            packed_arena_flags = (b"riple9alibas-expansion--z"
+                                  b"alibas-expanson-copy-campaign--expansion-copy")
             data=data.replace(packed_arena_flags, b"<packed option comparisons>")
         if any(marker in data or marker.decode(errors='ignore').encode('utf-16-le') in data for marker in markers):
             errors.append(label+': local identity/path marker')

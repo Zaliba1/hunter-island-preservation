@@ -48,6 +48,12 @@ in the app-specific external files directory. Uninstalling the app may remove
 this data. **Export saveâ€¦** writes a ZIP to a location
 you select.
 
+## Additional Arena Fights
+
+In builds with Hardmode V6, enable **Additional Arena Fights (Hardmode V6)** in
+the launcher's **Advanced** view. Enter a Colosseum and select **Additional
+Arena Fights** on the tournament screen.
+
 ## Game language
 
 The Windows **Language** menu defaults to English and also offers Deutsch,

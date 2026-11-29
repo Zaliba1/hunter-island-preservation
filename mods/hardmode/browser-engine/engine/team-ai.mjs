@@ -1,10 +1,11 @@
-import { teamHit, teamStats } from './team-battle.mjs';
+import { delayTurnCost, mayDelay, teamHit, teamStats } from './team-battle.mjs';
 import { combatSkillOptions } from './combat-skills.mjs';
 import { healWithSkill } from './healing-skills.mjs';
 import { livingOnField } from './reserves.mjs';
 import { addQueueTime } from './timing.mjs';
 import { poisonPressure, statusProbability, teamActionCost } from './status-skills.mjs';
 import { matchingEnemyTargets, randomTeamTarget, redirectionPool, redirectedTargetChances, redirectRollCount } from './team-targets.mjs';
+import { teamTacticFeatures } from './team-tactics.mjs';
 
 const FALLBACK = { name: 'Prüfangriff', effect: 'damage', target: 'enemy', kind: 'Attack', activation: 200 };
 const ROLL_RANGE = 2 ** 32;
@@ -35,13 +36,15 @@ function targetGroups(plan, actor, allies, opponents, monsters) {
   }
 }
 
-export function teamAiActions(field, actor, monsters, catalog, { statuses = false, allSupported = false, reserveAvailable = true, skillPlans } = {}) {
+export function teamAiActions(field, actor, monsters, catalog, {
+  statuses = false, allSupported = false, reserveAvailable = true, skillPlans, allowScramble = false,
+} = {}) {
   const allies = field.filter(member => member.side === actor.side && member.id !== actor.id);
   const opponents = field.filter(member => member.side !== actor.side);
   const plans = (skillPlans ?? combatSkillOptions(monsters.get(actor.monsterId), catalog, { statuses })).filter(plan => plan.supported &&
     (reserveAvailable || !plan.reserveSacrifice) &&
     (allSupported || plan.effect === 'damage' || (plan.effect === 'heal' && !plan.sacrificeChance && !plan.reserveSacrifice) ||
-      (statuses && (plan.stun || plan.haste || plan.stunGift || plan.guardian || plan.sleep || plan.poison || plan.cleanse ||
+      (statuses && ((allowScramble && plan.scramble) || plan.stun || plan.haste || plan.stunGift || plan.guardian || plan.sleep || plan.poison || plan.cleanse ||
         plan.rotation || plan.invert || plan.sentence || plan.venomGift || plan.shift || plan.modifiers ||
         (plan.barrier && plan.target === 'team')))));
   if (!plans.some(plan => damages(plan) && !plan.randomTarget)) plans.push(FALLBACK);
@@ -122,7 +125,8 @@ export const HARDMODE_WEIGHTS = Object.freeze({
 });
 
 export function rankHardmodeTeamActions(state, monsters, { catalog, legacy = false, statuses = false,
-  weights = HARDMODE_WEIGHTS, explain = true, skillPlans } = {}) {
+  weights = HARDMODE_WEIGHTS, explain = true, skillPlans, delayPenalty, focusTargetId, tacticWeights, counterWeights,
+  inspectTactics = false, inspectCounters = false, requireCombo = false } = {}) {
   const field = livingOnField(state);
   const members = new Map(field.map(member => [member.id, member]));
   const actor = members.get(state.actorId);
@@ -132,7 +136,12 @@ export function rankHardmodeTeamActions(state, monsters, { catalog, legacy = fal
   const clock = state.queue.clock;
   const options = new Map(field.map(member => [member.id, teamAiActions(field, member, monsters, catalog, {
     statuses, reserveAvailable: Boolean(state.reserveIds?.[member.side]?.length), skillPlans: skillPlans?.get(member.monsterId),
+    allowScramble: (counterWeights || inspectCounters) &&
+      (state.reserveIds?.[member.side === 'player' ? 'enemy' : 'player']?.length ?? 0) >= 2,
   })]));
+  const tacticalFeatures = (tacticWeights || inspectTactics || counterWeights || inspectCounters)
+    ? teamTacticFeatures(state, monsters, catalog, skillPlans, field, options, times, actor,
+      Boolean(counterWeights || inspectCounters), requireCombo) : null;
 
   const statCache = new Map();
   function statsFor(battle, member) {
@@ -268,7 +277,10 @@ export function rankHardmodeTeamActions(state, monsters, { catalog, legacy = fal
 
   const forecastCache = new Map();
   const ranked = [];
-  for (const action of options.get(actor.id)) {
+  const actions = options.get(actor.id);
+  if (mayDelay(state, actor.side) && delayPenalty !== undefined) actions.push({ plan: { effect: 'delay', name: 'Zug verzögern',
+    activation: delayTurnCost(state, new Set(opponents.map(target => target.id))), noHaste: true }, targetIds: [] });
+  for (const action of actions) {
     const { plan, targetIds } = action;
     if (plan.randomTarget) continue;
     if (plan.effect === 'heal' && targetIds.every(id => members.get(id).hp === members.get(id).maxHP)) continue;
@@ -282,12 +294,13 @@ export function rankHardmodeTeamActions(state, monsters, { catalog, legacy = fal
     const sacrifice = statusProbability(plan.sacrificeChance ?? 0);
     const sacrificeCost = sacrifice ? sacrifice * (field.some(member => member.side === actor.side && member.id !== actor.id) || state.reserveIds?.[actor.side]?.length
       ? 26 + 30 * actor.hp / actor.maxHP + .22 * Math.min(120, bestAttack(actor)?.impact ?? 0) : 10000) : 0;
-    let impact = 0, knockouts = 0, interruption = 0, teamFollowUp = 0, statusValue = 0;
+    let impact = 0, knockouts = 0, interruption = 0, teamFollowUp = 0, statusValue = 0, focusValue = 0;
     const giftCoverage = new Map();
     const hostile = ['enemy', 'enemies'].includes(plan.target);
     const distribution = hostile ? targetDistribution(actor, targetIds) : new Map(targetIds.map(id => [id, 1]));
     for (const [id, inclusion] of distribution) {
       const target = members.get(id), wait = times.get(id) - clock;
+      if (plan.scramble) continue;
       if (plan.shift) {
         const stats = statsFor(state, target);
         const points = Math.min(28, 35 * statsFor(state, actor)[plan.shift.sourceStat] /
@@ -314,7 +327,8 @@ export function rankHardmodeTeamActions(state, monsters, { catalog, legacy = fal
         const points = plan.invert ? 80 * (Math.max(1, target.maxHP - target.hp) - target.hp) / target.maxHP
           : hostile ? inclusion * (threats.get(id) * 100 / (100 + wait) * .45 - 8) : (1 - target.hp / target.maxHP) * 45 - 10;
         statusValue += points;
-        targets.push({ id, wait, statusValue: detail(points) });
+        targets.push({ id, wait, statusValue: detail(points),
+          ...((counterWeights || inspectCounters) && plan.rotation && inclusion < 1 ? { inclusion } : {}) });
         continue;
       }
       if (plan.cleanse) {
@@ -361,6 +375,7 @@ export function rankHardmodeTeamActions(state, monsters, { catalog, legacy = fal
           hitChance: actor.stunGifts?.length ? koProbability(damageAt, 1) : 0 });
       }
       const { samples, amount, ko, hitChance } = forecastCache.get(key);
+      if (id === focusTargetId) focusValue = inclusion * (100 * amount / target.maxHP + 45 * ko);
       const threat = threats.get(id);
       // HP and a KO on a low-impact target are worth less than the same progress
       // against an opponent capable of turning the current battle.
@@ -439,13 +454,19 @@ export function rankHardmodeTeamActions(state, monsters, { catalog, legacy = fal
     const statusWeight = plan.haste ? weights.haste : plan.guardian ? weights.guardian
       : plan.stun || plan.sleep || plan.stunGift || plan.slow ? weights.control : weights.support;
     statusValue *= statusWeight;
+    const features = tacticalFeatures?.(plan, targetIds, targets);
+    if (plan.scramble && !(features?.[6] > 0)) continue;
+    const tacticScore = features ? features.reduce((sum, value, i) =>
+      sum + value * (i < 6 ? tacticWeights?.[i] ?? 0 : counterWeights?.[i - 6] ?? 0), 0) : 0;
     const score = impact + weights.knockout * knockouts + weights.prevention * interruption + weights.followUp * teamFollowUp +
-      statusValue - tempoCost - exposure - weights.sacrifice * sacrificeCost - (plan.reserveSacrifice ? 25 * weights.reserve : 0);
+      statusValue - tempoCost - exposure - weights.sacrifice * sacrificeCost - (plan.reserveSacrifice ? 25 * weights.reserve : 0) -
+      (plan.effect === 'delay' ? delayPenalty : 0) + tacticScore;
+    const focus = { ...(focusValue > 0 ? { focusScore: focusValue } : {}), ...((inspectTactics || inspectCounters) ? { features } : {}) };
     if (!explain) {
-      ranked.push({ action, score });
+      ranked.push({ action, score, ...focus });
       continue;
     }
-    ranked.push({ action, score, summary: { ability: plan.name, effect: plan.effect, targets, cost, readyAgain,
+    ranked.push({ action, score, ...focus, summary: { ability: plan.name, effect: plan.effect, targets, cost, readyAgain,
       ...(targets.some(row => row.inclusion !== undefined) ? { requestedIds: targetIds } : {}),
       score: detail(score), impact: detail(impact), knockouts: detail(weights.knockout * knockouts), interruption: detail(weights.prevention * interruption),
       teamFollowUp: detail(weights.followUp * teamFollowUp), tempoCost: detail(tempoCost), exposure: detail(exposure),

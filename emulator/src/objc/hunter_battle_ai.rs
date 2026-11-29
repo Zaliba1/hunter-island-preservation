@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
-//! Bridge Hunter Island's native NPC turns to the locally embedded Hardmode V2 policy.
+//! Bridge Hunter Island's native NPC turns to the embedded Hardmode policies.
 use super::{id, msg, msg_class, nil, release, ObjC};
+use crate::abi::GuestFunction;
 use crate::frameworks::foundation::ns_string;
 use crate::libc::stdlib::arc4random;
 use crate::mem::Ptr;
@@ -15,6 +16,8 @@ use std::ptr::NonNull;
 const SCRIPT: &str = concat!(include_str!("../hunter_ai_model.js"), "\0");
 const INFINITE_DURATION: i32 = i32::MAX;
 const CATALOG_LIMIT: u64 = 16 * 1024 * 1024;
+const BATTLE_START: u32 = 0x82a01;
+const TURN_COMPLETE: u32 = 0xb827d;
 
 extern "C" {
     fn hunter_ai_new(script: *const c_char, length: usize) -> *mut c_void;
@@ -61,6 +64,52 @@ pub(super) struct State {
     compatible: Option<bool>,
     policy: Option<Result<Runtime, String>>,
     fallback_logged: bool,
+    waits: WaitChain,
+}
+
+#[derive(Default)]
+struct WaitChain {
+    count: u32,
+    sides: u8,
+}
+
+impl WaitChain {
+    fn count(&self) -> u32 {
+        if self.sides == 0b11 { self.count } else { 0 }
+    }
+
+    fn record(&mut self, delay_side: Option<u8>) {
+        if let Some(side) = delay_side {
+            self.count = self.count.saturating_add(1);
+            self.sides |= 1 << side;
+        } else {
+            *self = Self::default();
+        }
+    }
+}
+
+pub(super) fn observe_arena_turn(env: &mut Environment, living: id, imp: GuestFunction) {
+    match imp.addr_with_thumb_bit() {
+        BATTLE_START => env.objc.hunter_battle_ai.waits = WaitChain::default(),
+        TURN_COMPLETE => {
+            let regs = *env.cpu.regs();
+            let flags = env.cpu.cpsr();
+            let ability: id = msg![env; living queuedAbility];
+            let name: id = msg![env; ability fullName];
+            let delay_side = if name != nil && ns_string::to_rust_string(env, name) == "Utility.Delay" {
+                let battle: id = msg_class![env; Battle sharedInstance];
+                let team: id = msg![env; battle teamForLiving:living];
+                let side: u8 = msg![env; team teamNumber];
+                (team != nil && side < 2).then_some(side)
+            } else {
+                None
+            };
+            env.objc.hunter_battle_ai.waits.record(delay_side);
+            *env.cpu.regs_mut() = regs;
+            env.cpu.set_cpsr(flags);
+        }
+        _ => (),
+    }
 }
 
 fn bytes(env: &Environment, address: u32, length: u32) -> Option<&[u8]> {
@@ -269,14 +318,28 @@ fn member(env: &mut Environment, battle: id, living: id, active: bool) -> Option
     Some(state)
 }
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Move {
-    slot: i32,
-    target_ids: Vec<String>,
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Policy {
+    V2,
+    V3,
+    V6,
 }
 
-fn take_turn(env: &mut Environment, ai: id, actor: id, battle: id, arena: bool) -> Result<bool, String> {
+fn select_policy(additional_arena: bool, roguelike: bool, scripted_hardmode: bool) -> Option<Policy> {
+    if additional_arena { Some(Policy::V6) }
+    else if roguelike { Some(Policy::V3) }
+    else if scripted_hardmode { Some(Policy::V2) }
+    else { None }
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+enum Move {
+    Ability { slot: i32, target_ids: Vec<String> },
+    Delay,
+}
+
+fn take_turn(env: &mut Environment, ai: id, actor: id, battle: id, policy: Policy) -> Result<bool, String> {
     if env.objc.hunter_battle_ai.policy.is_none() {
         let policy = load_policy(env);
         env.objc.hunter_battle_ai.policy = Some(policy);
@@ -324,21 +387,34 @@ fn take_turn(env: &mut Environment, ai: id, actor: id, battle: id, arena: bool) 
         }
     }
     let allow_retreat: bool = msg![env; battle allowRetreat];
+    let version = format!("{policy:?}");
     let snapshot = json!({
         "actorId": actor_id, "order": order, "allowRetreat": allow_retreat, "teams": snapshot_teams,
-        "slots": abilities.keys().collect::<Vec<_>>(), "arena": arena,
+        "slots": abilities.keys().collect::<Vec<_>>(), "version": version,
+        "idleWaits": env.objc.hunter_battle_ai.waits.count(),
     });
     let runtime = env.objc.hunter_battle_ai.policy.as_ref().unwrap().as_ref().map_err(Clone::clone)?;
     let output = runtime.call(CStr::from_bytes_with_nul(b"hunterAiChoose\0").unwrap(), &snapshot.to_string())?;
     let choices: Vec<Move> = serde_json::from_str(&output).map_err(|err| err.to_string())?;
     for choice in choices {
-        let Some(&ability) = abilities.get(&choice.slot) else { continue; };
-        let selected: Option<Vec<_>> = choice.target_ids.iter().map(|key| targets.get(key).copied()).collect();
+        let (slot, target_ids) = match choice {
+            Move::Ability { slot, target_ids } => (slot, target_ids),
+            Move::Delay if policy == Policy::V6 => {
+                // Same ability and arguments as the Delay button in the original battle UI.
+                let ability: id = msg_class![env; MonsterTurnPanel buildDelayAbilityForMonster:actor];
+                if ability == nil { continue; }
+                () = msg![env; actor queAbility:ability withArguments:nil abilityPeformEnvironment:battle];
+                if env.options.capture_frames { log!("Hardmode {policy:?} native turn: delay"); }
+                return Ok(true);
+            }
+            Move::Delay => continue,
+        };
+        let Some(&ability) = abilities.get(&slot) else { continue; };
+        let selected: Option<Vec<_>> = target_ids.iter().map(|key| targets.get(key).copied()).collect();
         if let Some(selected) = selected {
             if use_ability(env, ai, actor, battle, ability, &selected) {
                 if env.options.capture_frames {
-                    let version = if arena { "V3" } else { "V2" };
-                    log!("Hardmode {version} native turn: slot {} targets {:?}", choice.slot, choice.target_ids);
+                    log!("Hardmode {policy:?} native turn: slot {slot} targets {target_ids:?}");
                 }
                 return Ok(true);
             }
@@ -456,21 +532,19 @@ pub(super) fn try_assign(env: &mut Environment, ai: id, actor: id) -> bool {
         return false;
     }
     let arena = super::hunter_additional_arena::is_current(env, encounter);
-    let v3 = arena || (env.options.hunter_roguelike && encounter != nil);
-    let eligible = v3 || (env.options.hunter_hardmode_v2 && scripted_encounter(env, battle, encounter));
-    let version = if v3 { "V3" } else { "V2" };
+    let roguelike = env.options.hunter_roguelike && encounter != nil;
+    let scripted_hardmode = !arena && !roguelike && env.options.hunter_hardmode_v2
+        && scripted_encounter(env, battle, encounter);
+    let Some(policy) = select_policy(arena, roguelike, scripted_hardmode) else { return false; };
     if env.options.capture_frames {
-        log!("Hardmode {version} encounter: {:?}, enabled={eligible}", class_name(env, encounter));
+        log!("Hardmode {policy:?} encounter: {:?}", class_name(env, encounter));
     }
-    if !eligible {
-        return false;
-    }
-    match take_turn(env, ai, actor, battle, v3) {
+    match take_turn(env, ai, actor, battle, policy) {
         Ok(true) => true,
         result => {
             if !env.objc.hunter_battle_ai.fallback_logged || env.options.capture_frames {
                 let reason = result.err().unwrap_or_else(|| "no legal policy move".into());
-                log!("Hardmode {version} native fallback: {reason}");
+                log!("Hardmode {policy:?} native fallback: {reason}");
                 env.objc.hunter_battle_ai.fallback_logged = true;
             }
             false
@@ -480,10 +554,31 @@ pub(super) fn try_assign(env: &mut Environment, ai: id, actor: id) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::Runtime;
+    use super::{select_policy, Policy, Runtime, WaitChain};
 
     #[test]
     fn embedded_hardmode_loads_in_the_native_runtime() {
         assert!(Runtime::new().is_ok());
+    }
+
+    #[test]
+    fn additional_arena_takes_priority_over_campaign_policies() {
+        assert_eq!(select_policy(true, true, true), Some(Policy::V6));
+        assert_eq!(select_policy(true, false, false), Some(Policy::V6));
+        assert_eq!(select_policy(false, true, true), Some(Policy::V3));
+        assert_eq!(select_policy(false, false, true), Some(Policy::V2));
+        assert_eq!(select_policy(false, false, false), None);
+    }
+
+    #[test]
+    fn idle_waits_require_both_sides_and_end_on_another_action() {
+        let mut waits = WaitChain::default();
+        waits.record(Some(1));
+        waits.record(Some(1));
+        assert_eq!(waits.count(), 0);
+        waits.record(Some(0));
+        assert_eq!(waits.count(), 3);
+        waits.record(None);
+        assert_eq!(waits.count(), 0);
     }
 }

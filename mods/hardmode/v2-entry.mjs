@@ -3,10 +3,15 @@ import { buildBattleContent } from '@browser/import/battle-content.mjs';
 import { createTeamBattle, teamStats } from '@browser/engine/team-battle.mjs';
 import { rankHardmodeTeamActions } from '@browser/engine/team-ai.mjs';
 import { chooseSearchTeamAction } from '@browser/engine/team-search.mjs';
-import { EVOLVED_HARDMODE_WEIGHTS, EVOLVED_HARDMODE_V2_SEARCH, EVOLVED_HARDMODE_V3 } from '@browser/engine/evolved-hardmode.mjs';
+import { EVOLVED_HARDMODE_WEIGHTS, EVOLVED_HARDMODE_V2_SEARCH, EVOLVED_HARDMODE_V3, EVOLVED_HARDMODE_V6 } from '@browser/engine/evolved-hardmode.mjs';
 import { combatSkillOptions } from '@browser/engine/combat-skills.mjs';
 
 let model;
+const profiles = {
+  V2: { weights: EVOLVED_HARDMODE_WEIGHTS, search: EVOLVED_HARDMODE_V2_SEARCH },
+  V3: EVOLVED_HARDMODE_V3,
+  V6: EVOLVED_HARDMODE_V6,
+};
 globalThis.hunterAiLoad = text => {
   const content = buildBattleContent(JSON.parse(text));
   const monsters = new Map(content.monsters.map(monster => [monster.id, monster]));
@@ -32,6 +37,8 @@ function assemble(snapshot) {
   state.events = [];
   state.eventSequence = 0;
   state.allowRetreat = snapshot.allowRetreat;
+  state.allowDelay = snapshot.version === 'V6';
+  state.nativeIdleWaits = snapshot.idleWaits;
   for (const member of state.combatants) {
     const current = live.get(member.id);
     const { hp, stats, enteredAt, kills, hasteEffects, sleepEffects, guardEffects, poisonEffects, buffs, stunGifts, venomGifts } = current;
@@ -51,19 +58,23 @@ globalThis.hunterAiChoose = text => {
   const snapshot = JSON.parse(text);
   const state = assemble(snapshot);
   const { monsters, skillPlans, catalog, legacy } = model;
-  const profile = snapshot.arena ? EVOLVED_HARDMODE_V3 : { weights: EVOLVED_HARDMODE_WEIGHTS, search: EVOLVED_HARDMODE_V2_SEARCH };
+  const profile = profiles[snapshot.version];
   const rules = { catalog, legacy, statuses: true, weights: profile.weights, skillPlans, explain: false };
   const selected = chooseSearchTeamAction(state, monsters, rules, profile.search);
   const alternatives = rankHardmodeTeamActions(state, monsters, rules).map(row => row.action);
   const moves = [], seen = new Set();
   for (const { plan, targetIds } of [selected, ...alternatives]) {
+    if (plan.effect === 'delay') {
+      moves.push({ kind: 'delay' });
+      continue;
+    }
     if (!/^usable[1-9]\d*$/.test(plan.slot)) continue;
     const slot = Number(plan.slot.slice(6));
     if (!snapshot.slots.includes(slot)) continue;
     const key = JSON.stringify([slot, targetIds]);
     if (seen.has(key)) continue;
     seen.add(key);
-    moves.push({ slot, targetIds, name: plan.name });
+    moves.push({ kind: 'ability', slot, targetIds });
   }
   return JSON.stringify(moves);
 };
