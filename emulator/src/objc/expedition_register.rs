@@ -396,13 +396,17 @@ fn updraft_caught(env: &mut Environment, save: id) -> bool {
     caught
 }
 
-fn prepare_habitat_encounter(env: &mut Environment, event: id) {
-    let populator: id = msg![env; event monsterPopulator];
-    if populator == nil { return; }
+pub(super) fn habitat_configuration(env: &mut Environment, populator: id) -> id {
+    if populator == nil { return nil; }
     let dictionary = env.objc.get_known_class("NSDictionary", &mut env.mem);
     let is_dictionary: bool = msg![env; populator isKindOfClass:dictionary];
-    if !is_dictionary { return; }
-    let habitat = field(env, populator, "expeditionHabitat");
+    if !is_dictionary { return nil; }
+    field(env, populator, "expeditionHabitat")
+}
+
+fn prepare_habitat_encounter(env: &mut Environment, event: id) {
+    let populator: id = msg![env; event monsterPopulator];
+    let habitat = habitat_configuration(env, populator);
     if habitat == nil { return; }
     let variants = field(env, habitat, "levelEncounters");
     let count: u32 = msg![env; variants count];

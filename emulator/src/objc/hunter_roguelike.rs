@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Hunter Island 2.02 gameplay rules. IMPs, call sites and ivars are for the
 //! ARMv7 image checked by the resource overlay before the game is launched.
-use super::{hunter_battle_ai, hunter_additional_arena, id, msg, msg_class, nil, release, retain};
+#[path = "hunter_roguelike_silver.rs"]
+mod dungeon_silver;
+
+use super::{expedition_register, hunter_battle_ai, hunter_additional_arena, id, msg, msg_class, nil, release, retain};
 use crate::abi::GuestFunction;
 use crate::cpu::Cpu;
 use crate::expansion::roguelike_bonus;
@@ -19,6 +22,12 @@ const XP_POPUP: u32 = 0xd1e25;
 const WORLD_VICTORY: u32 = 0x9bc91;
 const TOWN_VICTORY: u32 = 0x17f80d;
 const BUILD_ENCOUNTER_DATA: u32 = 0x8c265;
+const DUNGEON_ENCOUNTER_DATA_RETURN: u32 = 0x90c77;
+const START_BATTLE_EVENT_DATA_RETURN: u32 = 0x1800b3;
+const SCENE_WITH_ENCOUNTER: u32 = 0x16d511;
+const START_BATTLE_EVENT_SCENE_RETURN: u32 = 0x180507;
+const DELAYED_BATTLE_EVENT_SCENE_RETURN: u32 = 0x1805ad;
+const ENCOUNTER_DEALLOC: u32 = 0x964fd;
 const HAS_RECIPE: u32 = 0xdf4c9;
 const RECIPE_COUNT: u32 = 0xdf489;
 const UNSCHEDULE_UPDATE: u32 = 0x432a9;
@@ -45,11 +54,25 @@ impl Rewards {
     }
 }
 
+fn battle_rewards(habitat: bool, normal: bool, scripted: bool) -> Rewards {
+    if habitat {
+        Rewards::Wild
+    } else if normal {
+        Rewards::Normal
+    } else if scripted {
+        Rewards::Story
+    } else {
+        Rewards::Wild
+    }
+}
+
 #[derive(Default)]
 pub(super) struct State {
     regions: Option<BTreeMap<String, u8>>,
     map_bonus: u8,
     rewards: Rewards,
+    habitat_encounters: HashSet<id>,
+    dungeon_treasure_rooms: Option<Vec<id>>,
     preview_wheel: Option<id>,
     preview_cards: Vec<(id, id)>,
 }
@@ -72,6 +95,7 @@ fn objects(env: &mut Environment, array: id) -> Vec<id> {
 
 fn prepare_battle(env: &mut Environment, battle: id) {
     let encounter: id = msg![env; battle encounter];
+    let quest: id = msg![env; battle questKey];
     let class = hunter_battle_ai::class_name(env, encounter);
     let ordinary_arena = matches!(class, Some("ArenaEncounter" | "TournamentEncounter"));
     let world = class == Some("WorldEncounter");
@@ -80,14 +104,9 @@ fn prepare_battle(env: &mut Environment, battle: id) {
     let local = !matches!(class, None | Some("MultiplayerEncounter"));
     let custom_arena = hunter_additional_arena::is_current(env, encounter);
     let scripted = local && hunter_battle_ai::scripted_encounter(env, battle, encounter);
-    let quest: id = msg![env; battle questKey];
-    let rewards = if !local || (ordinary_arena && quest == nil) || custom_arena {
-        Rewards::Normal
-    } else if scripted {
-        Rewards::Story
-    } else {
-        Rewards::Wild
-    };
+    let habitat = env.objc.hunter_roguelike.habitat_encounters.contains(&encounter);
+    let normal = !local || (ordinary_arena && quest == nil) || custom_arena;
+    let rewards = battle_rewards(habitat, normal, scripted);
     env.objc.hunter_roguelike.rewards = rewards;
     if !scripted {
         if env.options.capture_frames { log!("Hunter Roguelike battle: enemies unchanged, rewards {rewards:?}"); }
@@ -163,13 +182,12 @@ fn adjust_victory_loot(env: &mut Environment, encounter: id, offset: u32) {
     }
 }
 
-fn adjust_dungeon_loot(env: &mut Environment, data: id) {
+fn adjust_generated_silver(env: &mut Environment, data: id, rewards: Rewards) {
     let monsters: id = msg![env; data monsters];
     let count: u32 = msg![env; monsters count];
     if count == 0 { return; }
     let items: id = msg![env; data items];
     if items == nil { return; }
-    let scripted: bool = msg![env; data wasFixedEncounter];
     let scaled: id = msg_class![env; NSMutableArray array];
     let type_key = get_static_str(env, "type");
     let args_key = get_static_str(env, "arguments");
@@ -178,15 +196,22 @@ fn adjust_dungeon_loot(env: &mut Environment, data: id) {
     for item in objects(env, items) {
         let kind: id = msg![env; item objectForKey:type_key];
         let silver: bool = msg![env; kind isEqualToString:silver_name];
-        let item = if !silver { item } else if !scripted { continue; } else {
+        let item = if !silver { item } else {
             let args: id = msg![env; item objectForKey:args_key];
             let amount: id = msg![env; args objectForKey:amount_key];
             let amount: i32 = msg![env; amount intValue];
-            msg_class![env; Silver pileOfSilverCreationDictionaryForAmount:(amount.saturating_mul(2))]
+            let amount = rewards.amount(amount.max(0) as u32).min(i32::MAX as u32) as i32;
+            if amount == 0 { continue; }
+            msg_class![env; Silver pileOfSilverCreationDictionaryForAmount:amount]
         };
         () = msg![env; scaled addObject:item];
     }
     () = msg![env; data setItems:scaled];
+}
+
+fn is_habitat_event(env: &mut Environment, event: id) -> bool {
+    let populator: id = msg![env; event monsterPopulator];
+    expedition_register::habitat_configuration(env, populator) != nil
 }
 
 fn guide_gold_wheel(env: &mut Environment, wheel: id, frame: u32) -> Option<id> {
@@ -254,10 +279,31 @@ fn display_opacity(env: &mut Environment, node: id, depth: u8) -> u8 {
 }
 
 pub(super) fn before_guest_call(env: &mut Environment, receiver: id, imp: GuestFunction) -> bool {
+    if dungeon_silver::before_guest_call(env, receiver, imp) {
+        return true;
+    }
     let address = imp.addr_with_thumb_bit();
     let regs = *env.cpu.regs();
     let lr = regs[Cpu::LR];
+    let habitat_scene = env.options.zalibas_expansion && address == SCENE_WITH_ENCOUNTER
+        && matches!(lr, START_BATTLE_EVENT_SCENE_RETURN | DELAYED_BATTLE_EVENT_SCENE_RETURN);
+    if habitat_scene {
+        let flags = env.cpu.cpsr();
+        // The immediate path keeps the event in r8. The fade callback keeps it in r5.
+        let event_register = if lr == START_BATTLE_EVENT_SCENE_RETURN { 8 } else { 5 };
+        let encounter = id::from_bits(regs[2]);
+        if encounter != nil && is_habitat_event(env, id::from_bits(regs[event_register])) {
+            env.objc.hunter_roguelike.habitat_encounters.insert(encounter);
+        }
+        *env.cpu.regs_mut() = regs;
+        env.cpu.set_cpsr(flags);
+        return false;
+    }
     match address {
+        ENCOUNTER_DEALLOC => {
+            env.objc.hunter_roguelike.habitat_encounters.remove(&receiver);
+            return false;
+        }
         MONSTER_XP_AWARD if lr == 0x16ee73 && env.objc.hunter_roguelike.rewards == Rewards::Wild => {
             env.cpu.regs_mut()[0] = 0;
             return true;
@@ -320,6 +366,7 @@ pub(super) fn before_guest_call(env: &mut Environment, receiver: id, imp: GuestF
 }
 
 pub(super) fn after_guest_call(env: &mut Environment, receiver: id, imp: GuestFunction) {
+    dungeon_silver::after_guest_call(env, imp);
     let address = imp.addr_with_thumb_bit();
     let lr = env.cpu.regs()[Cpu::LR];
     if address == EGG_SLOT_DISPLAY && lr == EGG_PREVIEW_DISPLAY_CALL {
@@ -330,10 +377,24 @@ pub(super) fn after_guest_call(env: &mut Environment, receiver: id, imp: GuestFu
             env.objc.hunter_roguelike.preview_wheel = Some(wheel);
             env.objc.hunter_roguelike.preview_cards.push((receiver, display));
         }
-    } else if address == BUILD_ENCOUNTER_DATA && lr == 0x90c77 {
+    } else if address == BUILD_ENCOUNTER_DATA && lr == DUNGEON_ENCOUNTER_DATA_RETURN {
         let regs = *env.cpu.regs();
         let flags = env.cpu.cpsr();
-        adjust_dungeon_loot(env, id::from_bits(regs[0]));
+        let data = id::from_bits(regs[0]);
+        let scripted: bool = msg![env; data wasFixedEncounter];
+        let rewards = battle_rewards(false, false, scripted);
+        adjust_generated_silver(env, data, rewards);
+        *env.cpu.regs_mut() = regs;
+        env.cpu.set_cpsr(flags);
+    } else if env.options.zalibas_expansion && address == BUILD_ENCOUNTER_DATA
+        && lr == START_BATTLE_EVENT_DATA_RETURN
+    {
+        let regs = *env.cpu.regs();
+        let flags = env.cpu.cpsr();
+        // Strip silver before the event converts its data into loot for the scene.
+        if is_habitat_event(env, id::from_bits(regs[8])) {
+            adjust_generated_silver(env, id::from_bits(regs[0]), Rewards::Wild);
+        }
         *env.cpu.regs_mut() = regs;
         env.cpu.set_cpsr(flags);
     }
@@ -342,6 +403,16 @@ pub(super) fn after_guest_call(env: &mut Environment, receiver: id, imp: GuestFu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn habitat_rewards_override_scripted_and_normal_rewards() {
+        assert_eq!(battle_rewards(true, false, true), Rewards::Wild);
+        assert_eq!(battle_rewards(true, false, false), Rewards::Wild);
+        assert_eq!(battle_rewards(true, true, true), Rewards::Wild);
+        assert_eq!(battle_rewards(false, false, true), Rewards::Story);
+        assert_eq!(battle_rewards(false, false, false), Rewards::Wild);
+        assert_eq!(battle_rewards(false, true, true), Rewards::Normal);
+    }
 
     #[test]
     fn encounter_rewards_are_independent_of_normal_rewards() {
