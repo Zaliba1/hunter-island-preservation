@@ -221,6 +221,8 @@ Type mismatch when sending message {} to {:?}!
             {
                 return;
             }
+            // The additional arena handles its own loss and skips the guest implementation.
+            super::hunter_defeats::observe(env, receiver, guest_imp);
             if env.options.hunter_additional_arena
                 && (super::hunter_additional_arena::register_menu_touch(env, receiver, guest_imp)
                     || super::hunter_additional_arena::before_guest_call(env, receiver, guest_imp))
