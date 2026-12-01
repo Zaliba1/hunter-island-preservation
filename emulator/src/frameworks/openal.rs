@@ -61,6 +61,22 @@ impl State {
     }
 }
 
+#[cfg(target_os = "android")]
+pub(super) fn set_playback_paused(env: &Environment, paused: bool) {
+    let update_device = if paused {
+        al::alcDevicePauseSOFT
+    } else {
+        al::alcDeviceResumeSOFT
+    };
+    let devices = env.framework_state.openal.devices.values().copied();
+    let audio_toolbox_device = env.framework_state.audio_toolbox.playback_device();
+    for device in devices.chain(audio_toolbox_device) {
+        // The guest owns the mapped devices and AudioToolbox owns its own
+        // device. No guest calls can run while updating them.
+        unsafe { update_device(device) };
+    }
+}
+
 /// Opaque type in guest memory standing in for [ALCdevice] in host memory.
 struct GuestALCdevice {
     _filler: u8,

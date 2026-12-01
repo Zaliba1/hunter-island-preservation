@@ -3,6 +3,7 @@
 use super::{id, msg, nil, release};
 use crate::environment::ThreadId;
 use crate::frameworks::foundation::{ns_data, ns_string};
+use crate::monster_origin::{self as origin, Ingredient, Origin, Sources};
 use crate::preservation::{self, Record};
 use crate::test_profile::Mode;
 use crate::Environment;
@@ -34,6 +35,15 @@ const ADD_BENCH: u32 = 0x7cb95;
 const FUSION_ADD_RETURN: u32 = 0x1a034d;
 const FUSION_BASE_ADD_RETURN: u32 = 0xfe383;
 const CAPTURE_CLONE_RETURN: u32 = 0x96b45;
+const RETAINED_CAPTURE_RETURN: u32 = 0x96b8b;
+const EGG_KEEP_RETURN: u32 = 0xaf123;
+const MONSTER_JOIN_INIT: u32 = 0xb1901;
+const EGG_GENERATOR_INIT: u32 = 0x1bdb71;
+const EGG_GENERATE: u32 = 0x1bdbd1;
+const MAP_SET_POI: u32 = 0x13a5c9;
+const SCENE_WITH_ENCOUNTER: u32 = 0x16d511;
+const IMMEDIATE_SCENE_RETURN: u32 = 0x180507;
+const DELAYED_SCENE_RETURN: u32 = 0x1805ad;
 const ENCOUNTER_FIELD: &str = "_r9";
 
 #[derive(Clone, Debug)]
@@ -61,6 +71,9 @@ pub(crate) struct State {
     fusion_nodes: HashMap<ThreadId, Vec<(id, bool)>>,
     frames: Vec<Frame>,
     pub(super) monsters: HashMap<id, String>,
+    origins: HashMap<id, Origin>,
+    acquisition_context: HashMap<id, Sources>,
+    expansion_area: bool,
     encounters: HashMap<id, Evidence>,
     current_encounter: Option<Evidence>,
     last_saved: [u8; 32],
@@ -69,6 +82,8 @@ pub(crate) struct State {
 impl State {
     pub(crate) fn forget(&mut self, object: id) {
         self.monsters.remove(&object);
+        self.origins.remove(&object);
+        self.acquisition_context.remove(&object);
         self.encounters.remove(&object);
     }
     fn tick(&mut self) {
@@ -88,6 +103,8 @@ impl State {
         self.record = Some(Record::new(*uuid::Uuid::new_v4().as_bytes(), 1));
         self.last_saved = [0; 32];
         self.monsters.clear();
+        self.origins.clear();
+        self.expansion_area = false;
         self.encounters.clear();
         self.current_encounter = None;
         self.last_tick = Some(Instant::now());
@@ -113,6 +130,7 @@ fn compatible(env: &mut Environment) -> bool {
     let addresses = [
         0xdc760, 0xdccc0, 0xdd7cc, 0x163c48, 0x163a2c, 0x849d0, 0xbbe00, 0x800dc, 0x7fe98, 0x91390,
         0x9607c, 0xbb508, 0x96b28, 0x1a0044, 0x1a0338, 0xfe0e8, 0xfe36e, 0x7cb94,
+        0xaf0b0, 0xb1900, 0x1bdb70, 0x1bdbd0, 0x13a5c8, 0x16d510, 0x180500, 0x1805a0,
     ];
     let mut code = Vec::new();
     let mut yes = valid_game(env);
@@ -131,8 +149,8 @@ fn compatible(env: &mut Environment) -> bool {
         }
         yes &= preservation::hash(&code)
             == [
-                154, 177, 62, 30, 92, 183, 54, 87, 234, 106, 80, 248, 246, 170, 165, 22, 5, 174,
-                131, 16, 152, 176, 212, 122, 213, 127, 103, 15, 163, 66, 245, 184,
+                50, 188, 209, 135, 165, 78, 152, 135, 82, 255, 254, 99, 109, 117, 211, 139,
+                112, 77, 254, 143, 154, 214, 202, 200, 251, 193, 75, 85, 168, 151, 47, 122,
             ];
     }
     env.objc.hunter_history.compatible = Some(yes);
@@ -208,6 +226,55 @@ fn bytes(env: &mut Environment, object: id) -> Option<Vec<u8>> {
         return None;
     }
     Some(ns_data::to_rust_slice(env, object).to_vec())
+}
+
+fn has_marker(env: &mut Environment, arguments: id, marker: &str) -> bool {
+    let class = env.objc.get_known_class("NSDictionary", &mut env.mem);
+    let is_dictionary: bool = msg![env; arguments isKindOfClass:class];
+    is_dictionary && get(env, arguments, marker) != nil
+}
+
+pub(super) fn note_source(env: &mut Environment, object: id, sources: Sources) {
+    if object != nil && sources != 0 {
+        *env.objc.hunter_history.acquisition_context.entry(object).or_default() |= sources;
+    }
+}
+
+fn object_origin(env: &mut Environment, monster: id, species: &str, fallback: Sources) -> (String, Origin) {
+    let state = &mut env.objc.hunter_history;
+    let uid = state.monsters.entry(monster).or_insert_with(origin::new_id).clone();
+    let origin = state.origins.entry(monster).or_insert_with(|| {
+        state.record.as_ref().filter(|record| record.lineages.contains_key(&uid))
+            .map(|record| Origin::from_history(&uid, species, &record.lineages))
+            .unwrap_or_else(|| Origin::new(species, fallback))
+    }).clone();
+    (uid, origin)
+}
+
+pub(super) fn mark_acquisition(env: &mut Environment, monster: id, sources: Sources) {
+    if let Some(species) = monster_species(env, monster) {
+        object_origin(env, monster, &species, sources);
+    }
+}
+
+fn fusion_source(env: &mut Environment, species: &str) -> Sources {
+    let catalog = origin::catalog();
+    let mut source = if env.options.zalibas_expansion && catalog.expansion_recipes.iter().any(|id| id == species) {
+        origin::EXPANSION_RECIPE
+    } else {
+        origin::BASE
+    };
+    if env.options.hunter_roguelike && catalog.hidden_recipes.iter().any(|id| id == species) {
+        let save: id = crate::objc::msg_class![env; UserSavedData sharedInstance];
+        let recipe_key = ns_string::get_static_str(env, "combineRecipes");
+        let recipes: id = msg![env; save propertyValueForKey:recipe_key];
+        let known = get(env, recipes, species);
+        let learned: bool = msg![env; known boolValue];
+        if !learned {
+            source = (source & !origin::BASE) | origin::ROGUELIKE_RECIPE;
+        }
+    }
+    source
 }
 pub(super) fn monster_species(env: &mut Environment, monster: id) -> Option<String> {
     if monster == nil
@@ -295,6 +362,7 @@ fn grant_fresh_collection(env: &mut Environment, player: id, mode: Mode) {
             assert_eq!(actual, level, "Incorrect testing monster level");
             // Direct storage avoids capture/reward dialogs during the intro.
             () = msg![env;bench addObject:monster];
+            mark_acquisition(env, monster, origin::TEST_COLLECTION);
         }
         () = msg![env;highest setObject:number forKey:name];
         release(env, name);
@@ -311,6 +379,9 @@ pub(super) struct Hook {
     source: Option<String>,
     ingredients: Option<Vec<(String, Option<String>)>>,
     code_join: bool,
+    origin: Option<Origin>,
+    parents: Vec<Ingredient>,
+    acquisition: Sources,
 }
 
 pub(super) fn interesting(address: u32) -> bool {
@@ -331,6 +402,11 @@ pub(super) fn interesting(address: u32) -> bool {
             | PICK_INGREDIENT_BASE
             | ADD_BENCH
             | SPIRIT_XP
+            | MONSTER_JOIN_INIT
+            | EGG_GENERATOR_INIT
+            | EGG_GENERATE
+            | MAP_SET_POI
+            | SCENE_WITH_ENCOUNTER
     )
 }
 
@@ -348,7 +424,9 @@ pub(super) fn before(env: &mut Environment, receiver: id, address: u32) -> Optio
     if !interesting(address) || !compatible(env) {
         return None;
     }
-    let args = [env.cpu.regs()[2], env.cpu.regs()[3]];
+    let registers = *env.cpu.regs();
+    let args = [registers[2], registers[3]];
+    let lr = registers[crate::cpu::Cpu::LR];
     let mut hook = Hook {
         address,
         receiver,
@@ -357,6 +435,9 @@ pub(super) fn before(env: &mut Environment, receiver: id, address: u32) -> Optio
         source: None,
         ingredients: None,
         code_join: false,
+        origin: None,
+        parents: Vec::new(),
+        acquisition: 0,
     };
     let flags = enabled(env);
     env.objc.hunter_history.tick();
@@ -419,7 +500,10 @@ pub(super) fn before(env: &mut Environment, receiver: id, address: u32) -> Optio
                 }
             }
         }
-        EVOLVE => hook.source = env.objc.hunter_history.monsters.get(&receiver).cloned(),
+        EVOLVE => {
+            hook.source = env.objc.hunter_history.monsters.get(&receiver).cloned();
+            hook.origin = env.objc.hunter_history.origins.get(&receiver).cloned();
+        }
         PICK_INGREDIENT | PICK_INGREDIENT_BASE => {
             env.objc
                 .hunter_history
@@ -437,9 +521,48 @@ pub(super) fn before(env: &mut Environment, receiver: id, address: u32) -> Optio
                 record.redeem(&uid, &short, true);
             }
         }
+        MONSTER_JOIN_INIT if env.options.zalibas_expansion => {
+            let stack = crate::mem::ConstPtr::from_bits(registers[crate::cpu::Cpu::SP]);
+            let arguments: id = env.mem.read(stack);
+            if has_marker(env, arguments, origin::REWARD_MARKER) { hook.acquisition = origin::EXPANSION_REWARD; }
+        }
+        EGG_GENERATOR_INIT if env.options.zalibas_expansion => {
+            if has_marker(env, id::from_bits(args[0]), origin::EGG_MARKER) { hook.acquisition = origin::EXPANSION_EGG; }
+        }
+        MAP_SET_POI if env.options.zalibas_expansion => {
+            let point = id::from_bits(args[0]);
+            env.objc.hunter_history.expansion_area = point != nil && {
+                let name = ns_string::to_rust_string(env, point);
+                origin::catalog().areas.iter().any(|id| id == &*name)
+            };
+        }
+        SCENE_WITH_ENCOUNTER if env.options.zalibas_expansion => {
+            if matches!(lr, IMMEDIATE_SCENE_RETURN | DELAYED_SCENE_RETURN) {
+                let index = if lr == IMMEDIATE_SCENE_RETURN { 8 } else { 5 };
+                let event = id::from_bits(registers[index]);
+                let populator: id = msg![env; event monsterPopulator];
+                if super::expedition_register::habitat_configuration(env, populator) != nil {
+                    note_source(env, id::from_bits(args[0]), origin::EXPANSION_TRACK);
+                }
+            }
+        }
         ADD_BENCH => {
-            let lr = env.cpu.regs()[crate::cpu::Cpu::LR];
             hook.code_join = lr == JOIN_BENCH_RETURN && code_pickup(env, 10, crate::gravestone::JOIN);
+            hook.acquisition = if hook.code_join {
+                origin::GRAVESTONE
+            } else if lr == JOIN_BENCH_RETURN {
+                env.objc.hunter_history.acquisition_context.get(&id::from_bits(registers[10]))
+                    .copied().unwrap_or(origin::BASE)
+            } else if lr == EGG_KEEP_RETURN {
+                let egg = id::from_bits(registers[4]);
+                let provider: id = msg![env; egg prizeWon];
+                env.objc.hunter_history.acquisition_context.get(&provider).copied().unwrap_or(origin::BASE)
+            } else {
+                match lr {
+                    RETAINED_CAPTURE_RETURN | FUSION_ADD_RETURN | FUSION_BASE_ADD_RETURN => origin::UNKNOWN,
+                    _ => origin::BASE,
+                }
+            };
             if let Some(&(node, hi)) = env
                 .objc
                 .hunter_history
@@ -465,10 +588,16 @@ pub(super) fn before(env: &mut Environment, receiver: id, address: u32) -> Optio
                             for index in 0..count {
                                 let monster: id = msg![env;list objectAtIndex:index];
                                 let species = monster_species(env, monster)?;
-                                let uid = env.objc.hunter_history.monsters.get(&monster).cloned();
-                                ingredients.push((species, uid));
+                                let (id, tag) = object_origin(env, monster, &species, origin::UNKNOWN);
+                                let recorded = env.objc.hunter_history.record.as_ref()
+                                    .is_some_and(|record| record.lineages.contains_key(&id));
+                                ingredients.push((species.clone(), recorded.then(|| id.clone())));
+                                hook.parents.push(Ingredient { id: Some(id), species, sources: tag.sources() });
                             }
-                            if ingredients.iter().any(|(_, uid)| uid.is_some()) {
+                            if ingredients.iter().any(|(_, uid)| uid.is_some())
+                                || (env.options.zalibas_expansion
+                                    && super::expedition_register::kamiwyrm_ingredients(&ingredients))
+                            {
                                 hook.ingredients = Some(ingredients);
                             }
                         }
@@ -482,6 +611,7 @@ pub(super) fn before(env: &mut Environment, receiver: id, address: u32) -> Optio
             // r10 holds the original captured object at this verified call site.
             let source = id::from_bits(env.cpu.regs()[10]);
             hook.source = env.objc.hunter_history.monsters.get(&source).cloned();
+            hook.origin = env.objc.hunter_history.origins.get(&source).cloned();
         }
         ENCOUNTER => {
             let dict = id::from_bits(args[0]);
@@ -533,42 +663,62 @@ pub(super) fn after(env: &mut Environment, hook: Hook) {
                 nodes.pop();
             }
         }
+        MONSTER_JOIN_INIT | EGG_GENERATOR_INIT => {
+            note_source(env, result, hook.acquisition);
+        }
+        EGG_GENERATE if result != nil => {
+            let sources = env.objc.hunter_history.acquisition_context.get(&hook.receiver).copied();
+            if let Some(sources) = sources {
+                let class = env.objc.get_known_class("NSArray", &mut env.mem);
+                let array: bool = msg![env; result isKindOfClass:class];
+                if array {
+                    let count: u32 = msg![env; result count];
+                    for index in 0..count {
+                        let provider: id = msg![env; result objectAtIndex:index];
+                        note_source(env, provider, sources);
+                    }
+                }
+            }
+        }
         ADD_BENCH if hook.code_join => {
             let monster = id::from_bits(hook.args[0]);
             let bench: id = msg![env;(hook.receiver) monstersOnBench];
             let accepted: bool = msg![env;bench containsObject:monster];
             if let Some(short) = monster_species(env, monster).filter(|_| accepted) {
                 let s = &mut env.objc.hunter_history;
+                let uid = origin::new_id();
                 if let Some(record) = s.record.as_mut() {
-                    let uid = uuid::Uuid::new_v4().simple().to_string();
                     record.redeem(&uid, &short, false);
-                    s.monsters.insert(monster, uid);
                 }
+                s.monsters.insert(monster, uid);
+                s.origins.insert(monster, Origin::new(&short, origin::GRAVESTONE));
             }
         }
         ADD_BENCH => {
+            let monster = id::from_bits(hook.args[0]);
+            let Some(species) = monster_species(env, monster) else { return };
+            let bench: id = msg![env;(hook.receiver) monstersOnBench];
+            let accepted: bool = msg![env;bench containsObject:monster];
+            if !accepted { return; }
+            if hook.parents.is_empty() {
+                object_origin(env, monster, &species, hook.acquisition.max(origin::UNKNOWN));
+            } else {
+                let acquired = fusion_source(env, &species);
+                let state = &mut env.objc.hunter_history;
+                state.monsters.entry(monster).or_insert_with(origin::new_id);
+                state.origins.insert(monster, Origin::fusion(&species, acquired, hook.parents));
+            }
             if let Some(ingredients) = hook.ingredients {
-                let monster = id::from_bits(hook.args[0]);
-                if let Some(species) = monster_species(env, monster) {
-                    let bench: id = msg![env;(hook.receiver) monstersOnBench];
-                    let accepted: bool = msg![env;bench containsObject:monster];
-                    if accepted {
-                        let s = &mut env.objc.hunter_history;
-                        let uid = s
-                            .monsters
-                            .get(&monster)
-                            .cloned()
-                            .unwrap_or_else(|| uuid::Uuid::new_v4().simple().to_string());
-                        if s.record
-                            .as_mut()
-                            .is_some_and(|r| r.fuse(&uid, &species, &ingredients))
-                        {
-                            s.monsters.insert(monster, uid);
-                            if env.options.capture_frames {
-                                log!("SAVE_HISTORY_FUSION object={monster:?} species={species}");
-                            }
-                        }
-                    }
+                if env.options.zalibas_expansion {
+                    super::expedition_register::record_kamiwyrm_fusion(env, &species, &ingredients);
+                }
+                if !ingredients.iter().any(|(_, uid)| uid.is_some()) { return; }
+                let s = &mut env.objc.hunter_history;
+                let uid = &s.monsters[&monster];
+                if s.record.as_mut().is_some_and(|r| r.fuse(uid, &species, &ingredients))
+                    && env.options.capture_frames
+                {
+                    log!("SAVE_HISTORY_FUSION object={monster:?} species={species}");
                 }
             }
         }
@@ -616,32 +766,23 @@ pub(super) fn after(env: &mut Environment, hook: Hook) {
         }
         CAPTURE => {
             let monster = id::from_bits(hook.args[0]);
-            if let Some(species) = monster_species(env, monster).filter(|s| starter(s)) {
+            if let Some(species) = monster_species(env, monster) {
+                let encounter: id = msg![env; (hook.receiver) encounter];
+                let state = &env.objc.hunter_history;
+                let mut sources = state.acquisition_context.get(&encounter).copied().unwrap_or(0);
+                if env.options.zalibas_expansion && state.expansion_area { sources |= origin::EXPANSION_AREA; }
+                let evidence = state.current_encounter.as_ref()
+                    .filter(|e| e.selected && e.species == species).map(|e| e.number);
+                if evidence.is_some() { sources |= origin::RARE_DRAGON; }
+                let (uid, _) = object_origin(env, monster, &species, if sources == 0 { origin::BASE } else { sources });
                 let active = env.options.hunter_rare_dragons;
-                let evidence = env
-                    .objc
-                    .hunter_history
-                    .current_encounter
-                    .as_ref()
-                    .filter(|e| e.selected && e.species == species)
-                    .cloned();
-                if active || evidence.is_some() {
+                if starter(&species) && (active || evidence.is_some()) {
                     if env.options.capture_frames {
                         log!("SAVE_HISTORY_CAPTURE object={monster:?} species={species}");
                     }
                     let s = &mut env.objc.hunter_history;
-                    let uid = s
-                        .monsters
-                        .entry(monster)
-                        .or_insert_with(|| uuid::Uuid::new_v4().simple().to_string())
-                        .clone();
                     if let Some(r) = s.record.as_mut() {
-                        r.capture(
-                            &uid,
-                            &species,
-                            active,
-                            evidence.map(|e| e.number).unwrap_or(0),
-                        );
+                        r.capture(&uid, &species, active, evidence.unwrap_or(0));
                     }
                 }
             }
@@ -649,6 +790,9 @@ pub(super) fn after(env: &mut Environment, hook: Hook) {
         EVOLVE | FACTORY if result != nil => {
             if let Some(source) = hook.source {
                 env.objc.hunter_history.monsters.insert(result, source);
+            }
+            if let Some(origin) = hook.origin {
+                env.objc.hunter_history.origins.insert(result, origin);
             }
         }
         SERIALIZE if result != nil => {
@@ -665,24 +809,13 @@ pub(super) fn after(env: &mut Environment, hook: Hook) {
                     );
                 }
             }
-            if let Some(uid) = env
-                .objc
-                .hunter_history
-                .monsters
-                .get(&hook.receiver)
-                .cloned()
-            {
+            let building = env.objc.hunter_history.building.get(&env.current_thread).copied().unwrap_or(0) > 0;
+            if building || env.objc.hunter_history.monsters.contains_key(&hook.receiver) {
                 if let Some(species) = monster_species(env, hook.receiver) {
+                    let (uid, origin) = object_origin(env, hook.receiver, &species, origin::UNKNOWN);
                     set_bytes(env, result, preservation::MONSTER_FIELD, uid.as_bytes());
-                    if env
-                        .objc
-                        .hunter_history
-                        .building
-                        .get(&env.current_thread)
-                        .copied()
-                        .unwrap_or(0)
-                        > 0
-                    {
+                    set_bytes(env, result, origin::FIELD, &origin.encode());
+                    if building {
                         if let Some(r) = env.objc.hunter_history.record.as_mut() {
                             r.observe_form(&uid, &species);
                         }
@@ -691,19 +824,20 @@ pub(super) fn after(env: &mut Environment, hook: Hook) {
             }
         }
         RESTORE if result != nil => {
-            let data = get(
-                env,
-                id::from_bits(hook.args[0]),
-                preservation::MONSTER_FIELD,
-            );
-            if let Some(data) = bytes(env, data) {
-                if data.len() == 32 && data.iter().all(|b| b.is_ascii_hexdigit()) {
-                    if monster_species(env, result).is_some() {
-                        env.objc
-                            .hunter_history
-                            .monsters
-                            .insert(result, String::from_utf8(data).unwrap());
-                    }
+            let dict = id::from_bits(hook.args[0]);
+            let stored_id = get(env, dict, preservation::MONSTER_FIELD);
+            let uid = bytes(env, stored_id).and_then(|bytes| String::from_utf8(bytes).ok())
+                .filter(|uid| origin::valid_id(uid));
+            if let Some(species) = monster_species(env, result) {
+                if let Some(uid) = uid {
+                    let data = get(env, dict, origin::FIELD);
+                    let tag = bytes(env, data).and_then(|bytes| Origin::decode(&bytes));
+                    let state = &mut env.objc.hunter_history;
+                    state.monsters.insert(result, uid);
+                    if let Some(tag) = tag { state.origins.insert(result, tag); }
+                    object_origin(env, result, &species, origin::UNKNOWN);
+                } else if env.objc.hunter_history.loading.get(&env.current_thread).copied().unwrap_or(0) > 0 {
+                    object_origin(env, result, &species, origin::UNKNOWN);
                 }
             }
         }
@@ -806,6 +940,7 @@ pub(crate) fn write_plist(env: &mut Environment, root: &mut Value) -> Result<(),
         .ok_or("Save sequence overflow")?;
     staged.previous_save = s.last_saved;
     staged.tag_spirits(root);
+    origin::stamp_snapshot(root, &staged);
     staged.game_hash = preservation::game_hash(root)?;
     let blob = match staged.encode() {
         Ok(blob) => blob,
@@ -920,6 +1055,8 @@ mod tests {
             .hunter_history
             .monsters
             .insert(original, "0123456789abcdef0123456789abcdef".into());
+        let tag = Origin::new("Earthdragon01", origin::RARE_DRAGON | origin::EXPANSION_TRACK);
+        env.objc.hunter_history.origins.insert(original, tag.clone());
         env.cpu.regs_mut()[10] = original.to_bits();
         env.cpu.regs_mut()[crate::cpu::Cpu::LR] = CAPTURE_CLONE_RETURN;
         let hook = before(&mut env, nil, FACTORY).unwrap();
@@ -940,6 +1077,8 @@ mod tests {
             env.objc.hunter_history.monsters[&original],
             env.objc.hunter_history.monsters[&evolved]
         );
+        assert_eq!(env.objc.hunter_history.origins[&owned], tag);
+        assert_eq!(env.objc.hunter_history.origins[&evolved], tag);
     }
     #[test]
     fn slots_are_strict_and_never_match_settings_or_traversal() {
@@ -997,6 +1136,9 @@ mod tests {
                 source: None,
                 ingredients: None,
                 code_join: false,
+                origin: None,
+                parents: Vec::new(),
+                acquisition: 0,
             },
         );
     }
@@ -1187,12 +1329,24 @@ mod tests {
             r.spawned_species.insert(i.to_string(), 1);
         }
         let mut saved = root();
+        let id = origin::new_id();
+        let parent = origin::new_id();
+        let mut monster = plist::Dictionary::new();
+        monster.insert("name".into(), "Monsters.EvolvedFusion".into());
+        origin::write(&mut monster, &id, &Origin::fusion("Fusion", origin::BASE, vec![Ingredient {
+            id: Some(parent.clone()), species: "TrackCatch".into(), sources: origin::EXPANSION_TRACK,
+        }]));
+        saved.as_dictionary_mut().unwrap().get_mut("playerData").unwrap()
+            .as_dictionary_mut().unwrap().insert("savedMonsters".into(), Value::Array(vec![monster.into()]));
         frame(&mut env, true);
         write_plist(&mut env, &mut saved).unwrap();
         complete(&mut env, true);
         let report = preservation::inspect_plist(&saved);
         assert_eq!(report["status"], "inconsistent_or_incomplete");
         assert_eq!(report["counts"]["silver_exchanged"], 50);
+        assert_eq!(report["owned_monsters"][0]["id"], id);
+        assert_eq!(report["owned_monsters"][0]["sources"], serde_json::json!(["base_game", "expansion_track"]));
+        assert_eq!(report["owned_monsters"][0]["ingredients"][0]["id"], parent);
         assert!(env.objc.hunter_history.record.as_ref().unwrap().incomplete);
         assert_eq!(env.objc.hunter_history.record.as_ref().unwrap().origin, 2);
     }

@@ -273,7 +273,9 @@ mod tests {
     fn packaged_recipe_has_six_languages_and_map_changes() {
         let bytes = include_bytes!("expansion.json.gz");
         let recipe: Recipe = serde_json::from_reader(GzDecoder::new(&bytes[..])).unwrap();
-        assert_eq!(recipe.resources.len(), 54);
+        assert_eq!(recipe.resources.len(), 55);
+        assert!(recipe.resources.contains_key("over-88x90.plist"));
+        assert!(recipe.resources.contains_key("over-90x90.plist"));
         assert_eq!(recipe.resources.keys().filter(|name| name.ends_with(".strings")).count(), 6);
         assert_eq!(recipe.cells.values().map(Vec::len).sum::<usize>(), 184);
     }

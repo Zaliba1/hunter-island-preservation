@@ -23,6 +23,7 @@ pub const UITouchPhaseBegan: UITouchPhase = 0;
 pub const UITouchPhaseMoved: UITouchPhase = 1;
 pub const UITouchPhaseStationary: UITouchPhase = 2;
 pub const UITouchPhaseEnded: UITouchPhase = 3;
+pub const UITouchPhaseCancelled: UITouchPhase = 4;
 
 #[derive(Default)]
 pub struct State {
@@ -118,7 +119,7 @@ pub fn handle_event(env: &mut Environment, event: Event) {
     match event {
         Event::TouchesDown(map) => handle_touches_down(env, map),
         Event::TouchesMove(map) => handle_touches_move(env, map),
-        Event::TouchesUp(map) => handle_touches_up(env, map),
+        Event::TouchesUp(map) => finish_touches(env, map, UITouchPhaseEnded),
         _ => unreachable!(),
     }
 }
@@ -408,7 +409,25 @@ fn handle_touches_move(env: &mut Environment, map: HashMap<FingerId, Coords>) {
     release(env, pool);
 }
 
-fn handle_touches_up(env: &mut Environment, map: HashMap<FingerId, Coords>) {
+#[cfg(any(target_os = "android", test))]
+pub(super) fn cancel_touches(env: &mut Environment) {
+    let map: HashMap<_, _> = env
+        .framework_state
+        .uikit
+        .ui_touch
+        .current_touches
+        .iter()
+        .map(|(&finger, &touch)| {
+            let location = env.objc.borrow::<UITouchHostObject>(touch).location;
+            (finger, (location.x, location.y))
+        })
+        .collect();
+    if !map.is_empty() {
+        finish_touches(env, map, UITouchPhaseCancelled);
+    }
+}
+
+fn finish_touches(env: &mut Environment, map: HashMap<FingerId, Coords>, phase: UITouchPhase) {
     let pool: id = msg_class![env; NSAutoreleasePool new];
 
     let timestamp: NSTimeInterval = {
@@ -464,8 +483,10 @@ fn handle_touches_up(env: &mut Environment, map: HashMap<FingerId, Coords>) {
         host_object.previous_location = host_object.location;
         host_object.location = location;
         host_object.timestamp = timestamp;
-        assert_eq!(host_object.phase, UITouchPhaseStationary);
-        host_object.phase = UITouchPhaseEnded;
+        if phase == UITouchPhaseEnded {
+            assert_eq!(host_object.phase, UITouchPhaseStationary);
+        }
+        host_object.phase = phase;
 
         let _: () = msg![env; touches addObject:touch];
 
@@ -490,13 +511,12 @@ fn handle_touches_up(env: &mut Environment, map: HashMap<FingerId, Coords>) {
     autorelease(env, event);
 
     for (view, touches) in view_touches {
-        log_dbg!(
-            "Sending [{:?} touchesEnded:{:?} withEvent:{:?}]",
-            view,
-            touches,
-            event
-        );
-        let _: () = msg![env; view touchesEnded:touches withEvent:event];
+        if phase == UITouchPhaseCancelled {
+            let _: () = msg![env; view touchesCancelled:touches withEvent:event];
+        } else {
+            log_dbg!("Sending [{view:?} touchesEnded:{touches:?} withEvent:{event:?}]");
+            let _: () = msg![env; view touchesEnded:touches withEvent:event];
+        }
     }
 
     release(env, pool);
@@ -556,5 +576,32 @@ mod lifetime_tests {
             baseline,
             "Input objects grow after completed input cycles"
         );
+    }
+
+    #[test]
+    fn cancelling_touches_releases_input_and_allows_touch_after_resume() {
+        let mut env = Environment::new_without_app(
+            crate::options::Options {
+                headless: true,
+                ..Default::default()
+            },
+            crate::image::Image::from_pixel_vec(vec![0; 4], (1, 1)),
+        )
+        .unwrap();
+        let finger = FingerId::Diagnostic;
+        handle_event(
+            &mut env,
+            Event::TouchesDown(HashMap::from([(finger, (10.0, 10.0))])),
+        );
+        let touch = env.framework_state.uikit.ui_touch.current_touches[&finger];
+        cancel_touches(&mut env);
+        assert!(env
+            .framework_state
+            .uikit
+            .ui_touch
+            .current_touches
+            .is_empty());
+        assert!(env.objc.get_host_object(touch).is_none());
+        cycle(&mut env);
     }
 }

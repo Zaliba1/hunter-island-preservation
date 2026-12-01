@@ -26,9 +26,9 @@ Zalibas Expansion, skipping the arena wait and Additional Arena Fights can be en
 alongside it. The launcher disables silver exchange, gravestone codes, more
 frequent starter dragons and the three testing collections while Roguelike is on.
 
-- Ordinary wild battles award zero experience and silver. Captures and other loot follow the encounter's rules.
+- Ordinary wild battles and Expansion capture trails award zero experience and silver and retain their authored enemy levels. Captures and other loot follow the encounter's rules.
 - Scripted story and side battles award twice the experience and silver specified by the game's battle reward logic.
-- Scripted enemy levels increase by **+1, +3, +5, +7, +9, +11, +13** across the seven regions, up to the game's level cap. Towns and dungeon entrances follow nearby overworld areas.
+- Scripted enemy levels increase by **+1, +3, +5, +7, +9, +11, +13** across the seven regions, up to the game's level cap. Towns and dungeon entrances follow nearby overworld areas. Additional Arena Fights retain level 75 on both sides.
 - The enemy AI uses Hardmode V3 in wild, story and regular arena battles. Additional Arena Fights use Hardmode V6. The original game handles turns that the active policy cannot model.
 - Golden egg spins land on one of the rare rewards shown on the right. The game generates those rewards for each spin.
 - All authored fusion recipes in the selected campaign are available from the beginning. Ingredients are still consumed by the native fusion system.

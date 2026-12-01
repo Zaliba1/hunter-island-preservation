@@ -66,6 +66,10 @@ fn battle_rewards(habitat: bool, normal: bool, scripted: bool) -> Rewards {
     }
 }
 
+fn uses_regional_bonus(scripted: bool, habitat: bool, custom_arena: bool) -> bool {
+    scripted && !habitat && !custom_arena
+}
+
 #[derive(Default)]
 pub(super) struct State {
     regions: Option<BTreeMap<String, u8>>,
@@ -108,7 +112,7 @@ fn prepare_battle(env: &mut Environment, battle: id) {
     let normal = !local || (ordinary_arena && quest == nil) || custom_arena;
     let rewards = battle_rewards(habitat, normal, scripted);
     env.objc.hunter_roguelike.rewards = rewards;
-    if !scripted {
+    if !uses_regional_bonus(scripted, habitat, custom_arena) {
         if env.options.capture_frames { log!("Hunter Roguelike battle: enemies unchanged, rewards {rewards:?}"); }
         return;
     }
@@ -266,6 +270,7 @@ fn guide_gold_wheel(env: &mut Environment, wheel: id, frame: u32) -> Option<id> 
         let name = (name != nil).then(|| to_rust_string(env, name)).unwrap_or_default();
         log!("Hunter Roguelike gold egg: {name} from {:?}", names);
     }
+    super::hunter_history::note_source(env, provider, crate::monster_origin::ROGUELIKE_EGG);
     Some(provider)
 }
 
@@ -412,6 +417,14 @@ mod tests {
         assert_eq!(battle_rewards(false, false, true), Rewards::Story);
         assert_eq!(battle_rewards(false, false, false), Rewards::Wild);
         assert_eq!(battle_rewards(false, true, true), Rewards::Normal);
+    }
+
+    #[test]
+    fn authored_habitats_and_normalized_arena_keep_their_levels() {
+        assert!(uses_regional_bonus(true, false, false));
+        assert!(!uses_regional_bonus(true, true, false));
+        assert!(!uses_regional_bonus(true, false, true));
+        assert!(!uses_regional_bonus(false, false, false));
     }
 
     #[test]

@@ -58,6 +58,26 @@ Unknown fields must survive the new emulator's own load/save cycle. An older
 emulator can discard supplemental fields when it reconstructs a save; a later
 missing record must be treated as unknown, never as an unmodified run.
 
+## Monster origin in the inspector
+
+The inspector lists individual monsters in `owned_monsters`. New acquisitions
+receive an ID and a source in the normal save. Old specimens without recorded
+evidence receive an ID and an unknown origin when next saved. Existing
+gravestone and affected starter-dragon records can identify older specimens.
+
+An evolved monster keeps its ID. A fusion has its own ID and lists each
+consumed ingredient by ID and species, together with the sources inherited
+through that ingredient. The new record includes the route used to acquire the
+result. The per-monster records retain these sources when the diagnostic
+journal is shortened. The inspector also lists spirit entries separately.
+
+The native Expansion identifies its capture tracks, new areas, quest grants,
+changed egg pools and recipe rewards. Roguelike identifies steered egg draws and
+early use of hidden recipes. Newly supplied test-collection monsters have their
+own origin. In the reward build, the arena and shop reward eggs are also marked.
+The source reflects the observed acquisition path. For example, bypassing a
+tournament wait contributes to the saved mod history.
+
 ## Evidence limits
 
 This is **not authenticated anti-cheat evidence**. The player owns the client,

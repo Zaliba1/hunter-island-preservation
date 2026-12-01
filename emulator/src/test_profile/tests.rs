@@ -118,7 +118,15 @@ fn test_collection_is_idempotent_and_preserves_party_story_and_equipment() {
         d["props"].as_dictionary().unwrap()["lastTown"],
         "unchanged-town".into()
     );
-    assert_eq!(p["savedMonsters"].as_array().unwrap()[0], promoted);
+    let mut existing = p["savedMonsters"].as_array().unwrap()[0].clone();
+    let fields = existing.as_dictionary_mut().unwrap();
+    fields.remove(preservation::MONSTER_FIELD);
+    fields.remove(crate::monster_origin::FIELD);
+    assert_eq!(existing, promoted);
+    let owners = crate::monster_origin::inspect(&data, None);
+    assert_eq!(owners[0]["classification"], "unknown");
+    assert_eq!(owners[1]["sources"], serde_json::json!(["test_collection"]));
+    assert_ne!(owners[0]["id"], owners[1]["id"]);
     assert_eq!(
         p["savedGemsInLicense"],
         old["playerData"].as_dictionary().unwrap()["savedGemsInLicense"]

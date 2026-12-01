@@ -268,6 +268,7 @@ pub enum FingerId {
 }
 pub type Coords = (f32, f32);
 
+#[derive(Default)]
 struct DpadState {
     left: bool,
     right: bool,
@@ -300,6 +301,91 @@ pub enum Event {
     /// take over.
     EnterDebugger,
     TextInput(TextInputEvent),
+}
+
+#[cfg(any(target_os = "android", test))]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum AndroidResume {
+    Foreground,
+    Terminating,
+    GraphicsReset,
+}
+
+#[cfg(any(target_os = "android", test))]
+fn wait_for_android_foreground(
+    mut next_event: impl FnMut() -> sdl2::event::Event,
+    has_pending: impl Fn(sdl2::event::EventType) -> bool,
+) -> AndroidResume {
+    use sdl2::event::{Event, EventType};
+
+    loop {
+        match next_event() {
+            Event::Quit { .. } | Event::AppTerminating { .. } => return AndroidResume::Terminating,
+            Event::RenderDeviceReset { .. } => return AndroidResume::GraphicsReset,
+            Event::AppDidEnterForeground { .. } => {
+                // SDL queues the foreground and reset events in the same pump
+                // cycle if it has to replace the EGL context.
+                if has_pending(EventType::Quit) || has_pending(EventType::AppTerminating) {
+                    return AndroidResume::Terminating;
+                }
+                if has_pending(EventType::RenderDeviceReset) {
+                    return AndroidResume::GraphicsReset;
+                }
+                return AndroidResume::Foreground;
+            }
+            _ => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod android_resume_tests {
+    use super::{wait_for_android_foreground, AndroidResume};
+    use sdl2::event::{Event, EventType};
+
+    #[test]
+    fn two_background_cycles_wait_until_did_enter_foreground() {
+        let cycle = || {
+            [
+                Event::AppDidEnterBackground { timestamp: 0 },
+                Event::AppWillEnterForeground { timestamp: 0 },
+                Event::AppDidEnterForeground { timestamp: 0 },
+            ]
+        };
+        let mut events = cycle().into_iter().chain(cycle());
+        for _ in 0..2 {
+            assert_eq!(
+                wait_for_android_foreground(|| events.next().unwrap(), |_| false),
+                AndroidResume::Foreground
+            );
+        }
+        assert!(events.next().is_none());
+    }
+
+    #[test]
+    fn activity_destruction_or_egl_reset_takes_precedence_over_foreground() {
+        for event in [
+            Event::Quit { timestamp: 0 },
+            Event::AppTerminating { timestamp: 0 },
+        ] {
+            assert_eq!(
+                wait_for_android_foreground(|| event.clone(), |_| false),
+                AndroidResume::Terminating
+            );
+        }
+        for (pending, expected) in [
+            (EventType::AppTerminating, AndroidResume::Terminating),
+            (EventType::RenderDeviceReset, AndroidResume::GraphicsReset),
+        ] {
+            assert_eq!(
+                wait_for_android_foreground(
+                    || Event::AppDidEnterForeground { timestamp: 0 },
+                    |kind| kind == pending
+                ),
+                expected
+            );
+        }
+    }
 }
 
 pub enum BatteryState {
@@ -359,6 +445,8 @@ pub struct Window {
     /// terminate).
     high_priority_event: Option<Event>,
     enable_event_polling: bool,
+    #[cfg(target_os = "android")]
+    pub(crate) android_suspended_time: Duration,
     #[cfg(target_os = "macos")]
     max_height: u32,
     #[cfg(target_os = "macos")]
@@ -409,6 +497,10 @@ impl Window {
         // integer-scaled OpenGL frame again at 125% or 150% display scaling.
         #[cfg(target_os = "windows")]
         sdl2::hint::set("SDL_WINDOWS_DPI_AWARENESS", "permonitorv2");
+        // SDL reads this when the video subsystem starts. It detaches the
+        // surface and waits on Android's resume semaphore in our pause loop.
+        #[cfg(target_os = "android")]
+        sdl2::hint::set("SDL_ANDROID_BLOCK_ON_PAUSE", "1");
         let sdl_ctx = sdl2::init().unwrap();
         let video_ctx = sdl_ctx.video().unwrap();
 
@@ -425,9 +517,6 @@ impl Window {
             let attr = video_ctx.gl_attr();
             attr.set_context_version(1, 1);
             attr.set_context_profile(sdl2::video::GLProfile::GLES);
-
-            // Disable blocking of event loop when app is paused.
-            sdl2::hint::set("SDL_ANDROID_BLOCK_ON_PAUSE", "0");
         }
 
         // Separate mouse and touch events
@@ -522,6 +611,8 @@ impl Window {
             last_polled: Instant::now() - Duration::from_secs(1),
             high_priority_event: None,
             enable_event_polling: true,
+            #[cfg(target_os = "android")]
+            android_suspended_time: Duration::ZERO,
             #[cfg(target_os = "macos")]
             max_height,
             #[cfg(target_os = "macos")]
@@ -540,13 +631,7 @@ impl Window {
             device_orientation,
             controller_ctx,
             controllers: Vec::new(),
-            dpad_state: DpadState {
-                left: false,
-                right: false,
-                up: false,
-                down: false,
-                active: false,
-            },
+            dpad_state: DpadState::default(),
             stick_active: false,
             _sensor_ctx: sensor_ctx,
             accelerometer,
@@ -720,6 +805,13 @@ impl Window {
             }
 
             self.event_queue.push_back(match event {
+                #[cfg(target_os = "android")]
+                E::Quit { .. } => {
+                    self.high_priority_event = Some(Event::Quit);
+                    self.enable_event_polling = false;
+                    return;
+                }
+                #[cfg(not(target_os = "android"))]
                 E::Quit { .. } => Event::Quit,
                 E::MouseButtonDown {
                     x,
@@ -903,11 +995,20 @@ impl Window {
                     log!("Received app-will-resign-active event.");
                     assert!(self.high_priority_event.is_none());
                     self.high_priority_event = Some(Event::AppWillResignActive);
-                    // For some reason, if we don't pause event polling, we will
-                    // never finish handling the event.
-                    // TODO: Add a mechanism for re-enabling polling, if at some
-                    // point we support returning touchHLE to the foreground.
+                    // The guest must see this before another SDL pump can wait
+                    // for the foreground. UIKit will cancel active touches.
                     self.enable_event_polling = false;
+                    #[cfg(target_os = "android")]
+                    {
+                        self.event_queue.clear();
+                        self.dpad_state = DpadState::default();
+                        self.stick_active = false;
+                        self.virtual_cursor_last = None;
+                        self.virtual_cursor_last_unsticky = None;
+                        self.virtual_accelerometer_last = None;
+                        return;
+                    }
+                    #[cfg(not(target_os = "android"))]
                     continue;
                 }
                 E::AppTerminating { .. } => {
@@ -1128,6 +1229,30 @@ impl Window {
         self.high_priority_event
             .take()
             .or_else(|| self.event_queue.pop_front())
+    }
+
+    #[cfg(target_os = "android")]
+    pub(crate) fn wait_for_android_resume(&mut self) -> AndroidResume {
+        assert!(self.on_main_stack && !self.enable_event_polling);
+        let started = Instant::now();
+        let resume = wait_for_android_foreground(
+            || {
+                use sdl2::event::Event;
+                let event = self.event_pump.wait_event();
+                match event {
+                    Event::ControllerDeviceAdded { which, .. } => self.controller_added(which),
+                    Event::ControllerDeviceRemoved { which, .. } => self.controller_removed(which),
+                    _ => {}
+                }
+                event
+            },
+            |event_type| unsafe {
+                sdl2_sys::SDL_HasEvent(event_type as u32) == sdl2_sys::SDL_bool::SDL_TRUE
+            },
+        );
+        self.android_suspended_time += started.elapsed();
+        self.enable_event_polling = resume == AndroidResume::Foreground;
+        resume
     }
 
     fn controller_added(&mut self, joystick_idx: u32) {

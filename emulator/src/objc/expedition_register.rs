@@ -23,6 +23,9 @@ const START_EXPEDITION_BATTLE: u32 = 0x180015;
 const COUNT_COLLECTED: u32 = 0x1af1d9;
 const PREFIX: &str = "Expedition.Formenregister/";
 const KAMIWYRM: &str = "Crystaldragon02";
+const ORBLING: &str = "Crystaldragon01";
+const KAMIWYRM_FUSION: &str = "Expedition.KamiwyrmFusion.V1";
+const ORBLINGS_PER_FUSION: usize = 7;
 
 const BATTLE_START: u32 = 0x82a01;
 const BATTLE_END: u32 = 0x829ed;
@@ -293,10 +296,7 @@ pub(super) fn try_handle(env: &mut Environment, receiver: id, imp: GuestFunction
         let result = if is_track {
             Some(u32::from(updraft_caught(env, receiver)))
         } else if matches {
-            let species = get_static_str(env, KAMIWYRM);
-            let template: id = msg_class![env; MonsterpediaBookData bookTemplateMonsterWithShortTypeName:species];
-            let owned: bool = template != nil && msg![env; receiver hasMonster:template];
-            Some(u32::from(owned))
+            Some(u32::from(kamiwyrm_fused(env, receiver)))
         } else {
             None
         };
@@ -441,6 +441,89 @@ fn prepare_habitat_encounter(env: &mut Environment, event: id) {
     log!("Expedition habitat {}: misses {} -> {}, target {}", to_rust_string(env, counter_key), misses, next_misses, found);
 }
 
+pub(super) fn kamiwyrm_ingredients(ingredients: &[(String, Option<String>)]) -> bool {
+    ingredients.len() == ORBLINGS_PER_FUSION
+        && ingredients.iter().all(|(species, _)| species == ORBLING)
+}
+
+pub(super) fn record_kamiwyrm_fusion(env: &mut Environment, species: &str, ingredients: &[(String, Option<String>)]) {
+    if species != KAMIWYRM || !kamiwyrm_ingredients(ingredients) {
+        return;
+    }
+    let save: id = msg_class![env; UserSavedData sharedInstance];
+    if save != nil {
+        set_kamiwyrm_fused(env, save);
+    }
+}
+
+fn set_kamiwyrm_fused(env: &mut Environment, save: id) {
+    let key = get_static_str(env, KAMIWYRM_FUSION);
+    let value: id = msg_class![env; NSNumber numberWithBool:true];
+    () = msg![env; save setPropertyValue:value forKey:key];
+    () = msg![env; save setSaveFileDirty];
+}
+
+fn kamiwyrm_fused(env: &mut Environment, save: id) -> bool {
+    let key = get_static_str(env, KAMIWYRM_FUSION);
+    let value: id = msg![env; save propertyValueForKey:key];
+    if value != nil {
+        return msg![env; value boolValue];
+    }
+
+    let finished_key = get_static_str(env, "finishedQuests");
+    let finished: id = msg![env; save valueOfFlag:finished_key];
+    let active_key = get_static_str(env, "activeQuests");
+    let active: id = msg![env; save valueOfFlag:active_key];
+    let homecoming_started = ["Expedition.HiHeimkehr1", "Expedition.HiHeimkehr2"].into_iter().any(|name| {
+        let quest = get_static_str(env, name);
+        let done: bool = msg![env; finished containsObject:quest];
+        done || msg![env; active containsObject:quest]
+    });
+    let active_save: id = msg_class![env; UserSavedData sharedInstance];
+    let recorded = save == active_save && env.objc.hunter_history.record.as_ref().is_some_and(|history| {
+        history.lineages.values().any(|entry| entry.origin_species == KAMIWYRM
+            && entry.fused_at_event != 0 && kamiwyrm_ingredients(&entry.ingredients))
+    });
+    if homecoming_started || recorded {
+        set_kamiwyrm_fused(env, save);
+        return true;
+    }
+    let register = get_static_str(env, "Expedition.HiRegister359");
+    let registered: bool = msg![env; finished containsObject:register];
+    if save != active_save || !registered {
+        return false;
+    }
+    let species = get_static_str(env, KAMIWYRM);
+    let template: id = msg_class![env; MonsterpediaBookData bookTemplateMonsterWithShortTypeName:species];
+    let owned: bool = template != nil && msg![env; save hasMonster:template];
+    if !owned {
+        return false;
+    }
+    let player: id = msg_class![env; Player sharedInstance];
+    let bench: id = msg![env; player monstersOnBench];
+    let party: id = msg![env; player monstersFromBattingOrderWithAlive:false];
+    if bench == nil || party == nil {
+        return false;
+    }
+    // The 359 reward and its prerequisites grant seven protected Orbling.
+    // Legitimate older fusions consumed them. Count both containers once.
+    let mut orblings = HashSet::new();
+    for array in [bench, party] {
+        let count: u32 = msg![env; array count];
+        for i in 0..count {
+            let monster: id = msg![env; array objectAtIndex:i];
+            if super::hunter_history::monster_species(env, monster).as_deref() == Some(ORBLING) {
+                orblings.insert(monster);
+                if orblings.len() >= ORBLINGS_PER_FUSION {
+                    return false;
+                }
+            }
+        }
+    }
+    set_kamiwyrm_fused(env, save);
+    true
+}
+
 fn prevent_orbling_release(env: &mut Environment, display: id) -> bool {
     let marker = env.bundle.bundle_path().join("HiTakranDrain.plist");
     if !env.fs.is_file(&marker) { return false; }
@@ -449,7 +532,7 @@ fn prevent_orbling_release(env: &mut Environment, display: id) -> bool {
     let name: id = msg![env; monster name];
     if name == nil { return false; }
     let full = to_rust_string(env, name);
-    if full.rsplit('.').next() != Some("Crystaldragon01") { return false; }
+    if full.rsplit('.').next() != Some(ORBLING) { return false; }
     let key = get_static_str(env, "ExpeditionOrblingSafe");
     let _: id = msg_class![env; MonsterHatchPopup showPopupForLocalizedMessageName:key];
     log!("Expedition: kept earned Orbling in the party on release request");
@@ -484,4 +567,19 @@ fn count_for_register(env: &mut Environment, quest: id) -> Option<u32> {
     }
     log!("Expedition register: {found}/359 forms");
     Some(found)
+}
+
+#[cfg(test)]
+mod kamiwyrm_tests {
+    use super::*;
+
+    #[test]
+    fn genuine_fusion_accepts_seven_orbling_without_provenance_tags() {
+        let mut ingredients = vec![(ORBLING.to_owned(), None); ORBLINGS_PER_FUSION];
+        assert!(kamiwyrm_ingredients(&ingredients));
+        ingredients[0].0 = KAMIWYRM.to_owned();
+        assert!(!kamiwyrm_ingredients(&ingredients));
+        ingredients.remove(0);
+        assert!(!kamiwyrm_ingredients(&ingredients));
+    }
 }

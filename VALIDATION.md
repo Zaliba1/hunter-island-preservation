@@ -1,4 +1,12 @@
-# Validation for 0.2.0-preview.9-fsr.1
+# Validation for 0.2.0-preview.19
+
+The Windows, Android and macOS check reports accompany their release archives
+and identify the exact source commit. Android tests cover the build and APK.
+The Android pause path still needs a physical-device playtest. On macOS, the
+launcher, isolation and graphics fixtures establish the automated coverage.
+Original-IPA play on a Mac remains a separate device test.
+
+## Previous validation: 0.2.0-preview.9-fsr.1
 
 Windows development checks covered the F9/F10/F11 transitions through SDL
 and all three F9 selections in the packaged game. A Radeon RX 7800 XT rendered

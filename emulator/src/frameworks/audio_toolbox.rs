@@ -5,6 +5,8 @@
  */
 //! The Audio Toolbox framework.
 
+#[cfg(target_os = "android")]
+use crate::audio::openal::alc_types::ALCdevice;
 use crate::audio::openal::{OpenAL, OpenALContext, OpenALManager};
 
 /// Macro for checking if an argument is null and returning `paramErr` if so.
@@ -58,6 +60,14 @@ pub struct State {
     extended_audio_file: extended_audio_file::State,
 }
 impl State {
+    #[cfg(target_os = "android")]
+    pub(super) fn playback_device(&self) -> Option<*mut ALCdevice> {
+        self.al_context
+            .0
+            .as_ref()
+            .map(OpenALContext::GetContextsDevice)
+    }
+
     pub fn make_al_context_current<'s, 'manager: 's>(
         &'s mut self,
         manager: &'manager mut OpenALManager,

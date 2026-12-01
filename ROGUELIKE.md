@@ -5,8 +5,10 @@ Entpacke das Windows-ZIP vollständig und öffne **Start Hunter Island.exe**. W�
 | Kampf | XP und Silber | Gegnerlevel |
 | --- | --- | --- |
 | Gewöhnliche Wildbegegnung | 0 | Originallevel |
+| Fangspur in Zalibas Expansion | 0 | Festgelegte Fangspurlevel |
 | Hauptgeschichte, Nebenquests und andere geskriptete Begegnungen | Doppelte Kampfbelohnungen | Regionaler Bonus |
-| Reguläre Kolosseumsrunden und zusätzliche Arenakämpfe | Originalbelohnungen | Regionaler Bonus |
+| Reguläre Kolosseumsrunden | Originalbelohnungen | Regionaler Bonus |
+| Zusätzliche Arenakämpfe | Bestehende Arenaregel | Beide Teams bleiben auf Level 75 und Rang S |
 
 Alle Fangspuren in Zalibas Expansion geben 0 XP und 0 Silber. Das gilt auch, wenn das Zielmonster erscheint.
 

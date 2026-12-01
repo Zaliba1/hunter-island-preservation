@@ -1,6 +1,10 @@
-# Unreleased
+# 0.2.0-preview.19 — Android pause and monster origins
 
+- Home, Recents and app switching pause the Android game and audio. Returning to the live process resumes the session.
+- The save inspector reports persistent monster IDs and the recorded source of each specimen. Evolution preserves its ID. Fusion records a new ID, the IDs of its ingredients and their inherited origins.
+- The First Journey checks the recorded fusion of seven Orbling. In Finam, Greenmane appears in the upper pasture and Copperhorn at the edge under the appropriate conditions. The guard points toward the pasture in all six languages.
 - Additional Arena Fights run Hardmode V6 in the emulator on Windows, Android and Apple Silicon Mac. V6 can use the original Delay action. Other Roguelike fights use Hardmode V3.
+- Additional Arena Fights set the teams to level 75 and rarity S when Roguelike is enabled.
 - Zalibas Expansion capture trails give zero XP and silver in Roguelike, including encounters with the target monster. Quest battles still award double XP and silver.
 - Roguelike remembers the silver amounts on a dungeon floor from the first visit. Later visits only offer unopened silver amounts from that floor.
 - Every Hunter Island 2.02 campaign records completed losses separately for adventure, rank trials, regular Colosseum and additional arena fights. Counts use optional properties in the existing game-save format.
