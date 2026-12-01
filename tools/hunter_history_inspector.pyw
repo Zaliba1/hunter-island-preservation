@@ -50,6 +50,14 @@ def main():
         lines.append('')
         for name, value in data.get('counts', {}).items():
             lines.append(f'{name.replace("_", " ")}: {value}')
+        lines += ['', 'Owned monsters and spirits']
+        for monster in data.get('owned_monsters', []):
+            ident = monster['id'] or f'legacy slot {monster["slot"]}'
+            sources = ', '.join(source.replace('_', ' ') for source in monster['sources'])
+            lines.append(f'{monster["species"]} · {ident} · {sources}')
+            for ingredient in monster['ingredients']:
+                parent = ingredient['id'] or 'unknown identity'
+                lines.append(f'  {ingredient["species"]} · {parent}')
         lines += ['', 'Full report:', json.dumps(data, indent=2)]
         result.delete('1.0', 'end')
         result.insert('end', '\n'.join(lines))

@@ -43,7 +43,7 @@ def fixed_battle(formation, background, on_win):
         'class':'DefaultMonsterPopulator','arguments':{'levelScalor':1,'fixedEncounters':[encounter]}})
 
 PORTRAITS={'Karen':'Priestess','Charles':'FusionMaster','Albert':'FusionMaster','Werkmeister':'Soldier',
-           'Schmied':'Soldier','Töpferin':'Priestess'}
+           'Schmied':'Soldier','Töpferin':'Priestess','Wache':'SaffadelA'}
 DUNGEONS={
     'over-126x73':('HiTakranDrain','CaveCombat.jpg',30,['Wartungsgang','Kristallnische','Geröllhalle','Absetzbecken']),
     'over-16x43':('HiTowerWorks','SpaceShipCombat.jpg',60,['Wachtor','Teststeg','Schmelzofen','Montagehalle','Schrottgraben','Kalibrierkammer','Entladungsraum']),
@@ -72,6 +72,7 @@ FLOOR_GATES={
 }
 # Speakers who can identify a sanctuary once its habitat is open.
 HABITAT_GUIDES = [
+    ('over-92x90', 'Wache', 'Earthdino01', '{4.5,14}', 'Gestern habe ich Greenmane beim Grasen gesehen. Nimm von Finam aus den Weg nach Westen. Gleich hinter der felsigen Hangkante liegt die Weide.'),
     ('over-39x83', 'Karen', 'Blacklion01', '{6.5,8}', 'Nördlich von Windon mündet ein kalter Seitenbach in den Wozan. Schau dort nach Bluecub.'),
     ('over-92x90', 'Garjes', 'Fireelasmotherium01', '{6.5,6}', 'Am Hang ist die Kante blank gescheuert. Copperhorn kommt dort zum Scharren her.'),
     ('over-92x90', 'Garjes', 'Icetriceratops01', '{6.5,6}', 'In der kalten Mulde hinter Heorot liegen die Abdrücke von Iceratops.'),
@@ -533,9 +534,14 @@ class Campaign:
                     args=node['arguments']
                     if locked.intersection(args['monsters']):
                         args['monsters']=[m for m in args['monsters'] if m not in locked] or alternatives.copy()
+                        args['hiExpansionEggPool']=True
                 elif kind=='RandomMonsterEggSlotGenerator':
                     args=node['arguments']
-                    args['excludeList']=list(dict.fromkeys(args.get('excludeList',[])+sorted(locked)))
+                    before=args.get('excludeList',[])
+                    after=list(dict.fromkeys(before+sorted(locked)))
+                    if set(after)!=set(before):
+                        args['excludeList']=after
+                        args['hiExpansionEggPool']=True
                 else:
                     for item in node.values():apply(item)
         for name in ('GameSettings','Items'):
@@ -545,7 +551,7 @@ class Campaign:
     def install_rewards(self):
         self.record('ExpeditionOrblingSafeTitleKey','Orbling bleibt bei dir')
         self.record('ExpeditionOrblingSafeMessageKey','Du hast dieses Orbling für eine besondere Leistung erhalten. Hebe es für die Fusion bei Charles auf.')
-        orb=reward('MonsterJoin',shortType='Crystaldragon01',jobLevel=1,tier=5)
+        orb=reward('MonsterJoin',shortType='Crystaldragon01',jobLevel=1,tier=5,hiExpeditionReward=True)
         self.r['VsRewards'][:]=[v for v in self.r['VsRewards'] if v.get('reward',{}).get('arguments',{}).get('shortType')!='Crystaldragon01'
                                 and v.get('reward',{}).get('arguments',{}).get('combineName')!='Crystaldragon02']
         # Each reward is a single retail GiveItems event. Its unique identifier
@@ -646,7 +652,7 @@ class Campaign:
             pop={'class':'DefaultMonsterPopulator','arguments':{'levelScalor':1,'fixedEncounters':[{
                 'chanceToAppear':1,'breeder':{'type':'Normal','arguments':{'blocksRetreat':True,'allowCapture':False}},
                 'monsters':[native_monster({'monsterId':protector,'level':75})],
-                'treasureData':treasure(reward('MonsterJoin',shortType=egg['id'],jobLevel=1,tier=4))}]}}
+                'treasureData':treasure(reward('MonsterJoin',shortType=egg['id'],jobLevel=1,tier=4,hiExpeditionReward=True))}]}}
             fight=event('StartBattle',combatBackground=background,monsterPopulator=pop)
             next_offer=self.prompt(key,'Brutstation in Orlen',egg['name']+' vor den Nesträubern schützen? Nein zeigt das nächste Gelege.',fight,next_offer)
         self.r['Towns']['over-26x111']['buildings'].append({'class':'GameFlowEventsMenuItem','position':'{6.0,7.2}',

@@ -491,17 +491,21 @@ pub fn game_hash(value: &plist::Value) -> Result<[u8; 32], String> {
 }
 
 pub fn inspect_plist(value: &plist::Value) -> serde_json::Value {
+    let inspected = |mut report: serde_json::Value, history: Option<&Record>| {
+        report["owned_monsters"] = serde_json::json!(crate::monster_origin::inspect(value, history.map(|r| &r.lineages)));
+        report
+    };
     let Some(blob) = value
         .as_dictionary()
         .and_then(|d| d.get(FIELD))
         .and_then(plist::Value::as_data)
     else {
-        return serde_json::json!({"status":"history_missing","prior_history_unknown":true,"local_history_is_not_authenticated":true});
+        return inspected(serde_json::json!({"status":"history_missing","prior_history_unknown":true,"local_history_is_not_authenticated":true}), None);
     };
     match Record::decode(blob) {
         Ok(r) => {
             if game_hash(value).ok() != Some(r.game_hash) {
-                return serde_json::json!({"status":"save_payload_mismatch","local_history_is_not_authenticated":true});
+                return inspected(serde_json::json!({"status":"save_payload_mismatch","local_history_is_not_authenticated":true}), None);
             }
             let mut report = r.report();
             let mut ids = std::collections::BTreeSet::new();
@@ -533,10 +537,10 @@ pub fn inspect_plist(value: &plist::Value) -> serde_json::Value {
                 owned(spirits, &mut ids);
             }
             report["owned_lineage_ids"] = serde_json::json!(ids);
-            report
+            inspected(report, Some(&r))
         }
         Err(e) => {
-            serde_json::json!({"status":"invalid_history","reason":e,"local_history_is_not_authenticated":true})
+            inspected(serde_json::json!({"status":"invalid_history","reason":e,"local_history_is_not_authenticated":true}), None)
         }
     }
 }

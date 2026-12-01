@@ -24,10 +24,14 @@ validation scope.
 
 ## Runtime limits
 
-Other GPUs, the full story, all combat effects, long sessions and background
-resume require further tests. The current Home/background policy exits the
-game cleanly. Android cloud backup is disabled. APKs use neither Internet nor
-broad shared-storage permission.
+Home, Recents, and app switching suspend the current game and pause audio.
+Returning to a live game continues the same session, including battles.
+Android may reclaim the game process in the background. After process death
+or a lost EGL context, starting the game loads the last saved checkpoint.
+
+Other GPUs, the full story, all combat effects, and long sessions require
+further tests. Android cloud backup is disabled. APKs use neither Internet
+nor broad shared-storage permission.
 
 Source delivery and library replacement/relinking are described in
 ANDROID-SOURCE.md and ANDROID-LICENSES.md.

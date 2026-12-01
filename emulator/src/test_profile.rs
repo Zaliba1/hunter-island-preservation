@@ -230,7 +230,11 @@ fn populate(save: &mut Value, catalog: &Catalog, mode: Mode) -> Result<(), Strin
         .collect();
     for (full, _) in &catalog.monsters {
         if present.insert(full.clone()) {
-            owned.push(object(full, "Monsters.plist", true, mode.level()));
+            let mut monster = object(full, "Monsters.plist", true, mode.level());
+            let species = full.rsplit('.').next().unwrap_or(full);
+            use crate::monster_origin::{self as origin, Origin, TEST_COLLECTION};
+            origin::write(dict(&mut monster)?, &origin::new_id(), &Origin::new(species, TEST_COLLECTION));
+            owned.push(monster);
         }
     }
     if mode == Mode::Full {
@@ -285,6 +289,8 @@ fn populate(save: &mut Value, catalog: &Catalog, mode: Mode) -> Result<(), Strin
         // into the regular bench or invent capture/evolution records for them.
         if !spirit.contains_key("xp") {
             spirit.insert("xp".into(), 1.into());
+            use crate::monster_origin::{self as origin, Origin, TEST_COLLECTION};
+            origin::write(spirit, &origin::new_id(), &Origin::new(short, TEST_COLLECTION));
         }
     }
     let recipes = ensure_dictionary(props,"combineRecipes")?;
@@ -317,6 +323,7 @@ fn populate(save: &mut Value, catalog: &Catalog, mode: Mode) -> Result<(), Strin
     if !record.test_profile || record.test_profile_modes & mode.bit() == 0 { record.id = *uuid::Uuid::new_v4().as_bytes(); }
     record.test_profile = true;
     record.test_profile_modes |= mode.bit();
+    crate::monster_origin::stamp_snapshot(save, &record);
     record.game_hash = preservation::game_hash(save)?;
     dict(save)?.insert(preservation::FIELD.into(), Value::Data(record.encode()?));
     Ok(())

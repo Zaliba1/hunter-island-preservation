@@ -14,6 +14,8 @@ pub use al_sys::al_types;
 pub use al_sys::alc_defines::*;
 pub use al_sys::alc_types;
 pub use al_sys::{alcCloseDevice, alcGetError, alcGetString, alcOpenDevice};
+#[cfg(target_os = "android")]
+pub use al_sys::{alcDevicePauseSOFT, alcDeviceResumeSOFT};
 
 use al_types::*;
 

@@ -54,6 +54,7 @@ mod objc;
 mod options;
 mod paths;
 pub mod preservation;
+mod monster_origin;
 mod expansion;
 mod gravestone;
 mod test_profile;

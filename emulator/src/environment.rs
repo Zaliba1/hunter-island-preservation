@@ -989,6 +989,16 @@ impl Environment {
         }
     }
 
+    /// Monotonic time available to the guest, excluding Android suspension.
+    pub fn guest_uptime(&self) -> Duration {
+        let elapsed = self.startup_time.elapsed();
+        #[cfg(target_os = "android")]
+        if let Some(window) = &self.window {
+            return elapsed.saturating_sub(window.android_suspended_time);
+        }
+        elapsed
+    }
+
     /// Get a shared reference to the window. Panics if touchHLE is running in
     /// headless mode.
     pub fn window(&self) -> &window::Window {

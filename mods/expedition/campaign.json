@@ -5970,7 +5970,7 @@
     },
     {
       "species": "Earthdino01",
-      "place": "over-90x90",
+      "place": "over-88x90",
       "room": "Hangweide",
       "requires": [
         "Geat.MessageToFinam"

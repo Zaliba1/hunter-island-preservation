@@ -12,7 +12,7 @@ use crate::frameworks::foundation::ns_string::{from_rust_string, get_static_str}
 use crate::frameworks::foundation::{ns_array, ns_string, NSInteger, NSUInteger};
 use crate::mem::MutPtr;
 use crate::objc::{
-    autorelease, id, msg, msg_class, nil, objc_classes, release, retain, todo_objc_setter,
+    autorelease, id, msg, msg_class, msg_send, nil, objc_classes, release, retain, todo_objc_setter,
     ClassExports, HostObject, NSZonePtr,
 };
 use crate::window::DeviceOrientation;
@@ -183,8 +183,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     // when a URL is opened, e.g. Super Monkey Ball keeps opening the URL every
     // frame! Super Monkey Ball also doesn't check whether opening failed, so
     // it's probably best to always exit.
-    exit(env);
-    true
+    exit(env)
 }
 
 // TODO: ignore touches
@@ -399,17 +398,12 @@ pub(super) fn UIApplicationMain(
     // become active.
     {
         let pool: id = msg_class![env; NSAutoreleasePool new];
-        let delegate: id = msg![env; ui_application delegate];
-        if env
-            .objc
-            .object_has_method_named(&env.mem, delegate, "applicationDidBecomeActive:")
-        {
-            () = msg![env; delegate applicationDidBecomeActive:ui_application];
-        }
-
-        let center: id = msg_class![env; NSNotificationCenter defaultCenter];
-        let notif_name = get_static_str(env, UIApplicationDidBecomeActiveNotification);
-        () = msg![env; center postNotificationName:notif_name object:ui_application userInfo:nil];
+        notify_lifecycle(
+            env,
+            ui_application,
+            "applicationDidBecomeActive:",
+            UIApplicationDidBecomeActiveNotification,
+        );
 
         if env
             .framework_state
@@ -445,57 +439,107 @@ pub(super) fn UIApplicationMain(
     let _: () = msg![env; run_loop run];
 }
 
-/// Tell the app it's about to quit and then exit.
-pub(super) fn exit(env: &mut Environment) {
-    let ui_application: id = msg_class![env; UIApplication sharedApplication];
-
+fn notify_lifecycle(env: &mut Environment, application: id, method: &str, name: &'static str) {
+    let delegate: id = msg![env; application delegate];
+    if let Some(selector) = env
+        .objc
+        .lookup_selector(method)
+        .filter(|&selector| env.objc.object_has_method(&env.mem, delegate, selector))
+    {
+        let _: () = msg_send(env, (delegate, selector, application));
+    }
     let center: id = msg_class![env; NSNotificationCenter defaultCenter];
+    let name = get_static_str(env, name);
+    () = msg![env; center postNotificationName:name object:application userInfo:nil];
+}
 
-    {
-        let pool: id = msg_class![env; NSAutoreleasePool new];
+fn synchronize_defaults(env: &mut Environment) {
+    // The app picker uses a synthetic bundle without its own user defaults.
+    if !env.is_app_picker {
+        let user_defaults: id = msg_class![env; NSUserDefaults standardUserDefaults];
+        let _: bool = msg![env; user_defaults synchronize];
+    }
+}
 
-        // Skip NSUserDefaults code while in the app picker, otherwise we get
-        // a strange error when existing touchHLE due to the fake bundle.
-        if !env.is_app_picker {
-            // Apple's docs (used to) vaguely mention that `synchronize` is
-            // invoked on periodic intervals.
-            // Second best - and implemented here - is to save before app exits.
-            // TODO: call `synchronize` periodically
-            let user_defaults: id = msg_class![env; NSUserDefaults standardUserDefaults];
-            let _: bool = msg![env; user_defaults synchronize];
-        }
+/// Tell the app it's about to quit and then exit.
+pub(super) fn exit(env: &mut Environment) -> ! {
+    let application: id = msg_class![env; UIApplication sharedApplication];
+    let pool: id = msg_class![env; NSAutoreleasePool new];
+    synchronize_defaults(env);
+    notify_lifecycle(
+        env,
+        application,
+        "applicationWillResignActive:",
+        UIApplicationWillResignActiveNotification,
+    );
+    let _: () = msg![env; pool drain];
+    terminate(env, application);
+}
 
-        let delegate: id = msg![env; ui_application delegate];
-        if env
-            .objc
-            .object_has_method_named(&env.mem, delegate, "applicationWillResignActive:")
-        {
-            () = msg![env; delegate applicationWillResignActive:ui_application];
-        }
-
-        let notif_name = get_static_str(env, UIApplicationWillResignActiveNotification);
-        () = msg![env; center postNotificationName:notif_name object:ui_application userInfo:nil];
-
-        let _: () = msg![env; pool drain];
-    };
-
-    {
-        let pool: id = msg_class![env; NSAutoreleasePool new];
-        let delegate: id = msg![env; ui_application delegate];
-        if env
-            .objc
-            .object_has_method_named(&env.mem, delegate, "applicationWillTerminate:")
-        {
-            () = msg![env; delegate applicationWillTerminate:ui_application];
-        }
-
-        let notif_name = get_static_str(env, UIApplicationWillTerminateNotification);
-        () = msg![env; center postNotificationName:notif_name object:ui_application userInfo:nil];
-
-        let _: () = msg![env; pool drain];
-    };
-
+fn terminate(env: &mut Environment, application: id) -> ! {
+    let pool: id = msg_class![env; NSAutoreleasePool new];
+    notify_lifecycle(
+        env,
+        application,
+        "applicationWillTerminate:",
+        UIApplicationWillTerminateNotification,
+    );
+    let _: () = msg![env; pool drain];
     std::process::exit(0);
+}
+
+#[cfg(target_os = "android")]
+pub(super) fn pause_for_android(env: &mut Environment) {
+    use crate::frameworks::openal::set_playback_paused;
+    use crate::window::AndroidResume;
+
+    log!("Android is suspending the game.");
+    super::ui_touch::cancel_touches(env);
+    let application: id = msg_class![env; UIApplication sharedApplication];
+    let pool: id = msg_class![env; NSAutoreleasePool new];
+    notify_lifecycle(
+        env,
+        application,
+        "applicationWillResignActive:",
+        UIApplicationWillResignActiveNotification,
+    );
+    notify_lifecycle(
+        env,
+        application,
+        "applicationDidEnterBackground:",
+        UIApplicationDidEnterBackgroundNotification,
+    );
+    synchronize_defaults(env);
+    let _: () = msg![env; pool drain];
+    set_playback_paused(env, true);
+
+    // Waiting on the host stack also suspends scheduling of other guest threads.
+    let resume = env.on_parent_stack_in_coroutine(|window, _| window.wait_for_android_resume());
+    match resume {
+        AndroidResume::Foreground => {}
+        AndroidResume::Terminating => terminate(env, application),
+        AndroidResume::GraphicsReset => {
+            log!("Android lost the EGL context while the game was suspended.");
+            terminate(env, application);
+        }
+    }
+
+    set_playback_paused(env, false);
+    let pool: id = msg_class![env; NSAutoreleasePool new];
+    notify_lifecycle(
+        env,
+        application,
+        "applicationWillEnterForeground:",
+        UIApplicationWillEnterForegroundNotification,
+    );
+    notify_lifecycle(
+        env,
+        application,
+        "applicationDidBecomeActive:",
+        UIApplicationDidBecomeActiveNotification,
+    );
+    let _: () = msg![env; pool drain];
+    log!("Android resumed the existing game session.");
 }
 
 /// App life-cycle notifications
