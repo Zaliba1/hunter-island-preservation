@@ -10,6 +10,24 @@ import zipfile
 BAD_PARTS={'touchHLE_sandbox','profiles','games','backups','logs','Debugpakete','private','profile','temp'}
 BAD_SUFFIX={'.ipa','.pdb','.etl','.wav','.mp3','.m4a','.partial','.p12','.jks','.keystore','.key'}
 SKIP={'.git','.build','.dependencies','dist','__pycache__','.venv','target'}
+
+def without_public_markers(data):
+    data = data.lower()
+    # These are published project identifiers and permanent save property names.
+    markers = (
+        "https://github.com/zaliba1/hunter-island-preservation",
+        "Zalibas Expansion",
+        "--zalibas-expansion",
+        "zalibas_expansion",
+        "ZalibasExpansion.PendingArenaGold.v1",
+        "ZalibasExpansion.PendingEggs.v1",
+        "ZalibasExpansion.PendingGoldCaptures.v1",
+    )
+    for marker in markers:
+        for encoding in ("utf-8", "utf-16-le"):
+            data = data.replace(marker.lower().encode(encoding), b"<public identifier>")
+    return data
+
 def audit(root,release=False):
     root=Path(root).resolve();errors=[];count=0
     embedded_count=0
@@ -19,17 +37,7 @@ def audit(root,release=False):
     if home:markers.extend([home.lower().encode(),home.replace('\\','/').lower().encode(),home.replace('\\','\\\\').lower().encode()])
     markers=[m for m in markers if len(m)>3]
     def check_data(label,data):
-        data=data.lower()
-        # The repository URL is the account identity explicitly chosen for
-        # publication. Local paths and all other private markers still fail.
-        public_url = b"https://github.com/zaliba1/hunter-island-preservation"
-        data=data.replace(public_url, b"https://github.com/project-owner/project")
-        data=data.replace(public_url.decode().encode("utf-16-le"),
-                          "https://github.com/project-owner/project".encode("utf-16-le"))
-        # Public mod title and its two fixed program identifiers.
-        for title in ("Zalibas Expansion", "--zalibas-expansion", "zalibas_expansion"):
-            for encoding in ("utf-8", "utf-16-le"):
-                data=data.replace(title.lower().encode(encoding), b"<mod>")
+        data=without_public_markers(data)
         if Path(label).name.lower() == "touchhle.exe":
             # LLVM packs option-comparison constants together in the PE.
             # Match both neighboring fragments, never a bare account name.

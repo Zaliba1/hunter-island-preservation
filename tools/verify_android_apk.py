@@ -2,6 +2,7 @@
 from pathlib import Path,PurePosixPath
 import hashlib,json,os,re,shutil,struct,subprocess,zipfile
 import argparse
+from audit_public import without_public_markers
 parser=argparse.ArgumentParser()
 parser.add_argument('--apk',type=Path,required=True)
 parser.add_argument('--sdk-root',type=Path,required=True)
@@ -34,13 +35,7 @@ with zipfile.ZipFile(apk) as archive:
   assert not name.is_absolute() and '..' not in name.parts and '\\' not in info.filename
   assert name.suffix.lower() not in {'.ipa','.p12','.jks','.keystore','.partial','.pdb'}
   assert not any(p in name.parts for p in ('touchHLE_sandbox','games','profiles','backups','logs'))
-  data=archive.read(info);lower=data.lower()
-  url=b'https://github.com/zaliba1/hunter-island-preservation'
-  lower=lower.replace(url,b'https://github.com/project-owner/project')
-  lower=lower.replace(url.decode().encode('utf-16-le'),'https://github.com/project-owner/project'.encode('utf-16-le'))
-  for title in ('Zalibas Expansion','--zalibas-expansion','zalibas_expansion'):
-   for encoding in ('utf-8','utf-16-le'):
-    lower=lower.replace(title.lower().encode(encoding),b'<mod>')
+  data=archive.read(info);lower=without_public_markers(data)
   assert not any(pattern in lower for pattern in patterns),('Known private marker',info.filename)
   if name.suffix=='.so':
    assert name.parts[:2]==('lib','arm64-v8a') and len(name.parts)==3
