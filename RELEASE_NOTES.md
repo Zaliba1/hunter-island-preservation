@@ -1,3 +1,9 @@
+# 0.2.0-preview.22 — Faster battle decisions
+
+- Roguelike V6 asks the game to validate its best last attack before running the full search when a knockout is guaranteed on the opponent's next turn. It ranks fallback moves when the preferred moves are unavailable.
+- Battle forecasts supply their existing reserve-entry and revenge rolls directly, so the search can simulate each forecast once.
+- In Windows comparisons of eight captured battle positions, both builds proposed the same moves in the same order. The largest Tower battles can still pause while V6 searches.
+
 # 0.2.0-preview.21 — Roguelike catch-up
 
 - Roguelike halves XP after the encounter's existing reward multiplier. Each level below a defeated opponent adds 7.5% to that opponent's reduced XP contribution. A level 40 monster facing a level 50 opponent receives 87.5% of the usual XP in a fight with the standard reward multiplier.
