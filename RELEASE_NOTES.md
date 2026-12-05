@@ -1,3 +1,9 @@
+# 0.2.0-preview.21 — Roguelike catch-up
+
+- Roguelike halves XP after the encounter's existing reward multiplier. Each level below a defeated opponent adds 7.5% to that opponent's reduced XP contribution. A level 40 monster facing a level 50 opponent receives 87.5% of the usual XP in a fight with the standard reward multiplier.
+- Newly captured monsters reach at least the average opponent level of the latest main-story battle, rounded up, minus 12. A main-story battle averaging level 50 sets the floor at level 38.
+- Existing Roguelike slots continue in the same profile. For older saves, the game estimates the capture floor from recorded story scenes until the next main-story battle supplies the actual enemy levels.
+
 # 0.2.0-preview.20 — Roguelike V6 and Expansion rewards
 
 - Every Roguelike opponent uses Hardmode V6. If the next player monster has a guaranteed knockout and the opponent has one attack left, V6 prioritizes the highest expected damage. It uses live combat stats, including Ocarina effects.
