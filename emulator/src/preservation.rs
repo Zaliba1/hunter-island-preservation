@@ -491,6 +491,12 @@ pub fn game_hash(value: &plist::Value) -> Result<[u8; 32], String> {
 }
 
 pub fn inspect_plist(value: &plist::Value) -> serde_json::Value {
+    let mut report = inspect_history(value);
+    report["statistics"] = crate::hunter_statistics::inspect_save(value);
+    report
+}
+
+fn inspect_history(value: &plist::Value) -> serde_json::Value {
     let inspected = |mut report: serde_json::Value, history: Option<&Record>| {
         report["owned_monsters"] = serde_json::json!(crate::monster_origin::inspect(value, history.map(|r| &r.lineages)));
         report

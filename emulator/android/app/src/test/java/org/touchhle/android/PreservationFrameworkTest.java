@@ -90,7 +90,7 @@ public class PreservationFrameworkTest {
                 Robolectric.buildActivity(LauncherActivity.class).setup()) {
             LauncherActivity activity = controller.get();
             View root = activity.getWindow().getDecorView();
-            android.widget.CheckBox roguelike = (android.widget.CheckBox) button(root, "Roguelike (separate campaign, Hardmode V3)");
+            android.widget.CheckBox roguelike = (android.widget.CheckBox) button(root, "Roguelike (separate campaign, Hardmode V6)");
             android.widget.CheckBox exchange = (android.widget.CheckBox) button(root, "Exchange silver for gold (50:1)");
             android.widget.CheckBox cooldown = (android.widget.CheckBox) button(root, "Skip the 12-hour arena wait · Recommended by the developer");
             android.widget.CheckBox expansion = (android.widget.CheckBox) button(root, "Zalibas Expansion · Recommended by the developer");

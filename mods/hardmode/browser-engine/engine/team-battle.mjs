@@ -265,8 +265,9 @@ function selectNext(state, monsters, command = {}, legacy = false) {
         effect.carry = tick.carry;
         if (!tick.amount) continue;
         const source = state.combatants.find(combatant => combatant.id === effect.sourceId) ?? member;
-        const damage = fixedHit(state, source, member, monsters, { amount: tick.amount, kind: effect.stat,
-          element: effect.element ?? definition(monsters, member.monsterId).element, sourceLevel: effect.sourceLevel, legacy });
+        const damage = effect.nativeHp ? Math.min(member.hp, tick.amount)
+          : fixedHit(state, source, member, monsters, { amount: tick.amount, kind: effect.stat,
+            element: effect.element ?? definition(monsters, member.monsterId).element, sourceLevel: effect.sourceLevel, legacy });
         member.hp -= damage;
         event(state, 'poisonDamage', { actorId: source.id, targetId: member.id, damage });
         afterHit(state, member);

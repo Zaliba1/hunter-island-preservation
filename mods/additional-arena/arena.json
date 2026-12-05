@@ -204,7 +204,7 @@
   "locales": {
     "en": {
       "title": "Additional Arena Fights",
-      "choose": "Choose an opponent. Level 75 · Rank S · Same ocarina",
+      "choose": "Choose an opponent. Level 75 · Rank S · Opponent: Gold Ocarina",
       "previous": "Previous",
       "next": "Next",
       "close": "Close",
@@ -221,11 +221,13 @@
         "Tib’s Birthday Guard",
         "Omega Minefield",
         "Stasis Elite"
-      ]
+      ],
+      "practice": "Your party contains duplicate Arkadion species. Select the same opponent again to start a practice battle with no rewards, stats or achievements.",
+      "endurance_duplicates": "The endurance tournament allows only one Arkadion of each species."
     },
     "de": {
       "title": "Zusätzliche Arenakämpfe",
-      "choose": "Wähle einen Gegner. Level 75 · S-Rang · Gleiche Okarina",
+      "choose": "Wähle einen Gegner. Level 75 · S-Rang · Gegner mit Goldokarina",
       "previous": "Zurück",
       "next": "Weiter",
       "close": "Schließen",
@@ -242,11 +244,13 @@
         "Tibs Geburtstagsgarde",
         "Minenfeld Omega",
         "Stasis-Elite"
-      ]
+      ],
+      "practice": "Dein Team enthält doppelte Arkadion-Arten. Wähle denselben Gegner noch einmal, um einen Testkampf ohne Belohnungen, Statistiken oder Erfolge zu starten.",
+      "endurance_duplicates": "Für das Ausdauerturnier darf jede Arkadion-Art nur einmal im Team stehen."
     },
     "fr": {
       "title": "Combats d’arène supplémentaires",
-      "choose": "Choisis un adversaire. Niveau 75 · Rang S · Même ocarina",
+      "choose": "Choisis un adversaire. Niveau 75 · Rang S · Adversaire équipé de l’Orcarina",
       "previous": "Précédent",
       "next": "Suivant",
       "close": "Fermer",
@@ -263,11 +267,13 @@
         "La garde d’anniversaire de Tib",
         "Le champ de mines Oméga",
         "L’élite de la stase"
-      ]
+      ],
+      "practice": "Ton équipe contient des espèces d’Arkadions en double. Sélectionne à nouveau le même adversaire pour un combat d’essai sans récompense, statistique ni succès.",
+      "endurance_duplicates": "Le tournoi d’endurance autorise un seul Arkadion de chaque espèce."
     },
     "es": {
       "title": "Combates de arena adicionales",
-      "choose": "Elige un rival. Nivel 75 · Rango S · Misma ocarina",
+      "choose": "Elige un rival. Nivel 75 · Rango S · Rival con Ocarina Oro",
       "previous": "Anterior",
       "next": "Siguiente",
       "close": "Cerrar",
@@ -284,11 +290,13 @@
         "La guardia de cumpleaños de Tib",
         "Campo minado Omega",
         "Élite de la estasis"
-      ]
+      ],
+      "practice": "Tu equipo contiene especies de arkadiones repetidas. Selecciona de nuevo al mismo rival para librar un combate de prueba sin recompensas, estadísticas ni logros.",
+      "endurance_duplicates": "El torneo de resistencia admite un solo arkadion de cada especie."
     },
     "it": {
       "title": "Combattimenti extra nell’arena",
-      "choose": "Scegli un avversario. Livello 75 · Rango S · Stessa ocarina",
+      "choose": "Scegli un avversario. Livello 75 · Rango S · Avversario con Ocarina d’Oro",
       "previous": "Indietro",
       "next": "Avanti",
       "close": "Chiudi",
@@ -305,11 +313,13 @@
         "La guardia di compleanno di Tib",
         "Campo minato Omega",
         "Élite della stasi"
-      ]
+      ],
+      "practice": "La tua squadra contiene specie di Arkadion duplicate. Seleziona di nuovo lo stesso avversario per una prova senza premi, statistiche o obiettivi.",
+      "endurance_duplicates": "Il torneo di resistenza ammette un solo Arkadion per specie."
     },
     "ja": {
       "title": "闘技場の追加バトル",
-      "choose": "対戦相手を選んでください。レベル75・Sランク・同じオカリナ",
+      "choose": "対戦相手を選んでください。レベル75・Sランク・対戦相手は金のオカリナを装備",
       "previous": "前へ",
       "next": "次へ",
       "close": "閉じる",
@@ -326,7 +336,9 @@
         "ティブの誕生日親衛隊",
         "オメガ地雷原",
         "ステイシス精鋭隊"
-      ]
+      ],
+      "practice": "チームに同じ種類のアルカディオンがいます。同じ相手をもう一度選ぶと、報酬・戦績・実績に反映されない練習戦を始めます。",
+      "endurance_duplicates": "耐久トーナメントでは同じ種類のアルカディオンを複数編成できません。"
     }
   }
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import { buildBattleContent } from '@browser/import/battle-content.mjs';
 import { createTeamBattle, teamStats } from '@browser/engine/team-battle.mjs';
-import { rankHardmodeTeamActions } from '@browser/engine/team-ai.mjs';
+import { rankHardmodeTeamActions, rankLastAttacks } from '@browser/engine/team-ai.mjs';
 import { chooseSearchTeamAction } from '@browser/engine/team-search.mjs';
 import { EVOLVED_HARDMODE_WEIGHTS, EVOLVED_HARDMODE_V2_SEARCH, EVOLVED_HARDMODE_V3, EVOLVED_HARDMODE_V6 } from '@browser/engine/evolved-hardmode.mjs';
 import { combatSkillOptions } from '@browser/engine/combat-skills.mjs';
@@ -41,9 +41,10 @@ function assemble(snapshot) {
   state.nativeIdleWaits = snapshot.idleWaits;
   for (const member of state.combatants) {
     const current = live.get(member.id);
-    const { hp, stats, enteredAt, kills, hasteEffects, sleepEffects, guardEffects, poisonEffects, buffs, stunGifts, venomGifts } = current;
+    const { hp, stats, enteredAt, kills, hasteEffects, sleepEffects, guardEffects, poisonEffects, buffs, stunGifts, venomGifts,
+      blockDeathUntil, nativeSlots } = current;
     Object.assign(member, { hp, maxHP: Math.max(hp, stats.MaxHP), enteredAt, kills, targetPriority: current.targetPriority ?? member.targetPriority,
-      hasteEffects, sleepEffects, guardEffects, poisonEffects, buffs, stunGifts, venomGifts });
+      hasteEffects, sleepEffects, guardEffects, poisonEffects, buffs, stunGifts, venomGifts, blockDeathUntil, nativeSlots });
   }
   for (const member of state.combatants) {
     const current = live.get(member.id);
@@ -60,10 +61,20 @@ globalThis.hunterAiChoose = text => {
   const { monsters, skillPlans, catalog, legacy } = model;
   const profile = profiles[snapshot.version];
   const rules = { catalog, legacy, statuses: true, weights: profile.weights, skillPlans, explain: false };
-  const selected = chooseSearchTeamAction(state, monsters, rules, profile.search);
   const alternatives = rankHardmodeTeamActions(state, monsters, rules).map(row => row.action);
+  const last = snapshot.roguelike && snapshot.version === 'V6' ? rankLastAttacks(state, monsters, rules) : [];
+  let selected;
+  try {
+    selected = chooseSearchTeamAction(state, monsters, rules, profile.search);
+  } catch (error) {
+    if (!snapshot.roguelike || !alternatives.length) throw error;
+    selected = alternatives[0];
+  }
   const moves = [], seen = new Set();
-  for (const { plan, targetIds } of [selected, ...alternatives]) {
+  const finish = new Set(last);
+  for (const action of [...last, selected, ...alternatives]) {
+    if (!action) continue;
+    const { plan, targetIds } = action;
     if (plan.effect === 'delay') {
       moves.push({ kind: 'delay' });
       continue;
@@ -74,7 +85,7 @@ globalThis.hunterAiChoose = text => {
     const key = JSON.stringify([slot, targetIds]);
     if (seen.has(key)) continue;
     seen.add(key);
-    moves.push({ kind: 'ability', slot, targetIds });
+    moves.push({ kind: 'ability', slot, targetIds, ...(finish.has(action) ? { lastAttack: true } : {}) });
   }
   return JSON.stringify(moves);
 };

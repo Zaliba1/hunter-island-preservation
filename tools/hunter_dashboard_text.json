@@ -1,0 +1,44 @@
+{
+  "en": {
+    "title": "Save dashboard", "ipa": "Choose IPA…", "save": "Choose save…", "empty": "No file selected", "inspect": "Read save", "export": "Export report…",
+    "tiles": "Overworld encounters", "history": "Save history", "milestone": "Achievement", "progress": "Progress", "status": "Status", "tile": "Tile", "unresolved": "Without a result",
+    "adventure": "Adventure", "rank_tests": "Rank tests", "colosseum": "Arena", "high_end_teams": "Additional teams", "read_prompt": "Choose both files to view your records.", "untracked": "There are no recorded wild encounters in this save yet.",
+    "bad_save": "The save could not be read.", "bad_export": "The report could not be exported.", "missing": "The save inspector executable could not be found.", "privacy": "Files are read locally. Records begin when tracking is enabled.",
+    "history_note": "Local history cannot establish a clean run or serve as anti-cheat evidence."
+  },
+  "de": {
+    "title": "Spielstand-Dashboard", "ipa": "IPA auswählen…", "save": "Spielstand auswählen…", "empty": "Keine Datei ausgewählt", "inspect": "Spielstand lesen", "export": "Bericht exportieren…",
+    "tiles": "Oberweltbegegnungen", "history": "Spielstandverlauf", "milestone": "Erfolg", "progress": "Fortschritt", "status": "Status", "tile": "Feld", "unresolved": "Ohne Ergebnis",
+    "adventure": "Abenteuer", "rank_tests": "Rangprüfungen", "colosseum": "Kolosseum", "high_end_teams": "Zusatzteams", "read_prompt": "Wähle beide Dateien aus, um deine Einträge zu sehen.", "untracked": "Für diesen Spielstand sind bisher keine wilden Begegnungen erfasst.",
+    "bad_save": "Der Spielstand konnte nicht gelesen werden.", "bad_export": "Der Bericht konnte nicht exportiert werden.", "missing": "Das Programm zum Lesen von Spielständen wurde nicht gefunden.", "privacy": "Das Dashboard liest die Dateien lokal. Die Aufzeichnung beginnt mit aktiviertem Tracking.",
+    "history_note": "Der lokale Verlauf belegt weder einen unveränderten Durchlauf noch die Einhaltung von Wettbewerbsregeln."
+  },
+  "fr": {
+    "title": "Tableau de la sauvegarde", "ipa": "Choisir l’IPA…", "save": "Choisir la sauvegarde…", "empty": "Aucun fichier sélectionné", "inspect": "Lire la sauvegarde", "export": "Exporter le rapport…",
+    "tiles": "Rencontres sur la carte", "history": "Historique", "milestone": "Succès", "progress": "Progression", "status": "État", "tile": "Case", "unresolved": "Sans résultat",
+    "adventure": "Aventure", "rank_tests": "Épreuves de rang", "colosseum": "Arène", "high_end_teams": "Équipes supplémentaires", "read_prompt": "Choisis les deux fichiers pour consulter tes résultats.", "untracked": "Aucune rencontre sauvage n’a encore été enregistrée dans cette sauvegarde.",
+    "bad_save": "Impossible de lire la sauvegarde.", "bad_export": "Impossible d’exporter le rapport.", "missing": "Le programme de lecture des sauvegardes est introuvable.", "privacy": "Les fichiers sont lus en local. L’enregistrement commence dès l’activation du suivi.",
+    "history_note": "L’historique local ne permet pas de prouver qu’une partie a été jouée sans modification ou sans triche."
+  },
+  "es": {
+    "title": "Panel de la partida", "ipa": "Elegir el archivo IPA…", "save": "Elegir partida guardada…", "empty": "Ningún archivo seleccionado", "inspect": "Leer partida", "export": "Exportar informe…",
+    "tiles": "Encuentros en el mapa", "history": "Historial", "milestone": "Logro", "progress": "Progreso", "status": "Estado", "tile": "Casilla", "unresolved": "Sin resultado",
+    "adventure": "Aventura", "rank_tests": "Pruebas de rango", "colosseum": "Arena", "high_end_teams": "Equipos adicionales", "read_prompt": "Elige los dos archivos para consultar tus registros.", "untracked": "En esta partida aún no se ha registrado ningún encuentro salvaje.",
+    "bad_save": "No se pudo leer la partida guardada.", "bad_export": "No se pudo exportar el informe.", "missing": "No se encuentra el programa de lectura de partidas.", "privacy": "Los archivos se leen en tu equipo. El registro empieza al activar el seguimiento.",
+    "history_note": "El historial local no acredita que una partida se haya jugado sin modificaciones ni trampas."
+  },
+  "it": {
+    "title": "Pannello del salvataggio", "ipa": "Scegli il file IPA…", "save": "Scegli il salvataggio…", "empty": "Nessun file selezionato", "inspect": "Leggi il salvataggio", "export": "Esporta il resoconto…",
+    "tiles": "Incontri sulla mappa", "history": "Cronologia", "milestone": "Traguardo", "progress": "Progresso", "status": "Stato", "tile": "Casella", "unresolved": "Senza esito",
+    "adventure": "Avventura", "rank_tests": "Prove di grado", "colosseum": "Arena", "high_end_teams": "Squadre extra", "read_prompt": "Scegli entrambi i file per consultare i tuoi risultati.", "untracked": "Questo salvataggio non contiene ancora incontri selvatici registrati.",
+    "bad_save": "Impossibile leggere il salvataggio.", "bad_export": "Impossibile esportare il resoconto.", "missing": "Il programma di lettura dei salvataggi non è stato trovato.", "privacy": "I file vengono letti sul tuo dispositivo. La registrazione inizia quando attivi il monitoraggio.",
+    "history_note": "La cronologia locale non certifica che la partita sia stata giocata senza modifiche o trucchi."
+  },
+  "ja": {
+    "title": "セーブデータの記録", "ipa": "IPAを選択…", "save": "セーブデータを選択…", "empty": "ファイルが選択されていません", "inspect": "セーブデータを読み込む", "export": "レポートを書き出す…",
+    "tiles": "マップの遭遇記録", "history": "セーブ履歴", "milestone": "実績", "progress": "進捗", "status": "状態", "tile": "マス", "unresolved": "結果なし",
+    "adventure": "冒険", "rank_tests": "ランク試験", "colosseum": "闘技場", "high_end_teams": "追加チーム", "read_prompt": "記録を確認するには、両方のファイルを選択してください。", "untracked": "このセーブデータには野生バトルの記録がまだありません。",
+    "bad_save": "セーブデータを読み込めませんでした。", "bad_export": "レポートを書き出せませんでした。", "missing": "セーブデータの読み込みプログラムが見つかりません。", "privacy": "ファイルは端末内で読み込みます。計測を有効にした時点から記録されます。",
+    "history_note": "ローカルの履歴だけでは、改変や不正のないプレイだったことは証明できません。"
+  }
+}
