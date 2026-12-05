@@ -1,4 +1,12 @@
-# Validation for 0.2.0-preview.21
+# Validation for 0.2.0-preview.22
+
+The platform and Roguelike save check reports identify the exact source
+commit and package hashes. The performance report compares identical
+captured combat positions in the Windows QuickJS runtime. The save report
+covers copied Preview 21 slots with and without Zalibas Expansion. The
+Android and Apple Silicon reports cover automated package and platform tests.
+
+## Previous validation: 0.2.0-preview.21
 
 The platform and Roguelike save check reports accompany their release archives
 and identify the exact source commit and Windows engine. The compatibility
