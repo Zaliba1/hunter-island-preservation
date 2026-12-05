@@ -2,18 +2,20 @@
 
 Entpacke das Windows-ZIP vollständig und öffne **Start Hunter Island.exe**. Wähle deine Hunter-Island-2.02-IPA aus und aktiviere unter **Erweitert** die Option **Roguelike**. Für das Basisspiel und für Zalibas Expansion gibt es jeweils einen eigenen Roguelike-Spielstand.
 
-| Kampf | XP und Silber | Gegnerlevel |
-| --- | --- | --- |
-| Gewöhnliche Wildbegegnung | 0 | Originallevel |
-| Fangspur in Zalibas Expansion | 0 | Festgelegte Fangspurlevel |
-| Hauptgeschichte, Nebenquests und andere geskriptete Begegnungen | 160 % der Originalbeträge | Regionaler Bonus |
-| Reguläre Kolosseumsrunden | 80 % der Originalbeträge | Regionaler Bonus |
-| Zusätzliche Arenakämpfe | 80 % etwaiger XP und Silber, eigene Arena-Prämien | Beide Teams auf Level 75 und Rang S |
-| Zusatzarena als Testkampf | 0, kein Fortschritt für Prämien oder Erfolge | Beide Teams auf Level 75 und Rang S |
+| Kampf | EP vor Aufholbonus | Silber | Gegnerlevel |
+| --- | --- | --- | --- |
+| Gewöhnliche Wildbegegnung | 0 | 0 | Originallevel |
+| Fangspur in Zalibas Expansion | 0 | 0 | Festgelegte Fangspurlevel |
+| Hauptgeschichte, Nebenquests und andere geskriptete Begegnungen | 100 % des Originalbetrags | 160 % des Originalbetrags | Regionaler Bonus |
+| Reguläre Kolosseumsrunden | 50 % des Originalbetrags | 80 % des Originalbetrags | Regionaler Bonus |
+| Zusätzliche Arenakämpfe | 50 % etwaiger EP | 80 % etwaigen Silbers, eigene Arena-Prämien | Beide Teams auf Level 75 und Rang S |
+| Zusatzarena als Testkampf | 0 | 0, kein Fortschritt für Prämien oder Erfolge | Beide Teams auf Level 75 und Rang S |
 
 Alle Fangspuren in Zalibas Expansion geben 0 XP und 0 Silber. Das gilt auch, wenn das Zielmonster erscheint.
 
-Der Mod zieht 20 % von den Roguelike-Gutschriften für XP und Silber ab. Bei geskripteten Kämpfen gilt der Abschlag nach der bisherigen Verdopplung. Der Betrag wird auf ganze Einheiten abgerundet. Ein einzelner EP für ein Geisterwesen bleibt mindestens ein EP.
+Roguelike halbiert EP-Gutschriften. Für jede fehlende Stufe gegenüber einem besiegten Gegner kommen 7,5 % des reduzierten EP-Anteils dieses Gegners hinzu. Zehn fehlende Stufen erhöhen eine Grundrate von 50 % auf 87,5 %. Bei geskripteten Kämpfen wird die Halbierung auf die verdoppelten Quest-EP angewandt. Die Abrechnung rundet erst am Ende auf ganze Punkte ab. Positive Geister-EP haben einen Mindestwert von einem Punkt.
+
+Gefangene Monster erreichen mindestens den aufgerundeten Gegnerdurchschnitt des zuletzt begonnenen Hauptquestkampfs minus zwölf Stufen. Der Spielstand speichert den Durchschnitt einschließlich des regionalen Levelbonus. Für ältere Spielstände dienen bereits gesehene Hauptquest-Kampfszenen als Näherung, bis der nächste Hauptquestkampf die tatsächlichen Level speichert.
 
 Beim ersten Betreten einer Dungeon-Ebene speichert Roguelike die zufälligen Silbertruhen und ihre Beträge im Spielstand. Bei späteren Besuchen kann sich der Grundriss ändern. Die Ebene bietet weiterhin die ungeöffneten Silberbeträge der ersten Begehung. Bei gemischter Beute gilt die Sperre für den Silberanteil.
 
