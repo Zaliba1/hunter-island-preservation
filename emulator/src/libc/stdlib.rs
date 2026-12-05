@@ -241,6 +241,14 @@ pub(crate) fn arc4random(env: &mut Environment) -> u32 {
     env.libc_state.stdlib.arc4random
 }
 
+pub(crate) fn arc4random_seed(env: &Environment) -> u32 {
+    env.libc_state.stdlib.arc4random
+}
+
+pub(crate) fn replace_arc4random_seed(env: &mut Environment, seed: u32) -> u32 {
+    std::mem::replace(&mut env.libc_state.stdlib.arc4random, seed)
+}
+
 #[allow(non_camel_case_types)]
 #[derive(Debug)]
 #[repr(C, packed)]

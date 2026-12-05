@@ -1,0 +1,175 @@
+{
+  "replace": {
+    "SelfOnlyAbilityKey": {"de": "Diese Fähigkeit wirkt nur auf den Anwender."},
+    "SpendSilverAbilityFormatKey": {"de": "Kostet %d Silber und erhöht den Schaden um %d%%."},
+    "CapturePopupTitleKey": {"de": "Fangoptionen"},
+    "UncapturableKey": {"de": "Nicht\nfangbar", "fr": "Capture\nimpossible"},
+    "KnockbackKey": {"de": "Das Archedion wurde ans Ende seiner Aufstellung zurückgeworfen."},
+    "RemoveOnTurnEndKey": {"de": "Dieser Effekt endet am Ende des Zugs des betroffenen Archedions."},
+    "RemoveOnHurtKey": {
+      "en": "This effect ends when the target is hit, even if the hit deals no damage.",
+      "de": "Dieser Effekt endet bei einem Treffer, auch wenn er keinen Schaden verursacht.",
+      "es": "Este efecto termina al recibir un impacto, aunque no cause daño.",
+      "fr": "Cet effet prend fin dès que la cible est touchée, même si elle ne subit aucun dégât.",
+      "it": "Questo effetto termina quando il bersaglio viene colpito, anche se il colpo non infligge danni.",
+      "ja": "対象が攻撃を受けると、ダメージがなくてもこの効果は消える。"
+    },
+    "RemoveOnHurtXTimesFormatKey": {
+      "en": "This effect ends after the Arkadion is hit %d times. Hits that deal no damage also count.",
+      "de": "Dieser Effekt endet nach %d Treffern. Treffer ohne Schaden zählen mit.",
+      "es": "Este efecto termina cuando el Arkadion recibe %d impactos. Los impactos sin daño también cuentan.",
+      "fr": "Cet effet prend fin après %d coups reçus par l’Archadien. Les coups sans dégâts comptent aussi.",
+      "it": "Questo effetto termina dopo %d colpi subiti dall’Arkadion. Contano anche i colpi che non infliggono danni.",
+      "ja": "対象が %d 回攻撃を受けるとこの効果は消える。ダメージのない攻撃も回数に含まれる。"
+    },
+    "NoReplacementMembersTitleKey": {
+      "en": "No Arkadions in Reserve",
+      "de": "Keine Archedions in der Reserve",
+      "es": "Sin Arkadions en reserva",
+      "it": "Nessun Arkadion in riserva"
+    },
+    "NoReplacementMembersMessageKey": {
+      "en": "This skill requires an Arkadion in reserve.",
+      "de": "Für diese Fähigkeit brauchst du mindestens ein Archedion in der Reserve.",
+      "es": "Esta habilidad requiere al menos un Arkadion en reserva.",
+      "it": "Questa abilità richiede almeno un Arkadion in riserva."
+    },
+    "NumberEnemyTargetsFormatKey": {"de": "Wählbare Gegner: bis zu %d."},
+    "DamageMatchingElementsAbilityComponentKey": {"de": "Trifft auch Gegner mit demselben Element wie das gewählte Ziel."},
+    "DeathTriggerAllMessageKey": {"fr": "Les caractéristiques de cet Archadien augmentent à chaque K.-O. d’un autre Archadien, allié ou ennemi."},
+    "StunKey": {"es": "¡ATURDIDO!"},
+    "StunEffectFormatKey": {"es": "Retrasa el siguiente turno del objetivo en %d TU."},
+    "DefendWallCompleteChat1Key": {"fr": "&@$$Assistant$$&@Tu as perdu, Saffadelois. Va-t’en !"},
+    "NarvenChat1Key": {"de": "&@Narvel&@Arborus, der Herr des Grüns, hat große Macht über die Erde und die Pflanzen. Wir Teradin glauben, dass er der Vater aller Pflanzen ist und den Boden unserer Insel erschaffen hat."},
+    "CasperWelcomeChat1Key": {
+      "en": "&@Casper&@Your first day as a hunter, and you’ve already put together a team. My teaching must have paid off!",
+      "de": "&@Casper&@Dein erster Tag als Jäger und du hast schon eine Truppe zusammengestellt. Mein Unterricht hat sich wohl gelohnt!",
+      "es": "&@Casper&@Tu primer día de cazador y ya tienes un equipo. ¡Parece que mis lecciones han dado resultado!",
+      "fr": "&@Casper&@C’est ton premier jour de chasse et tu as déjà une équipe. Mes leçons ont porté leurs fruits !",
+      "it": "&@Casper&@È il tuo primo giorno da cacciatore e hai già messo insieme una squadra. Le mie lezioni sono servite!",
+      "ja": "&@キャスパー&@ハンターになったばかりなのに、もう仲間を集めたんだね。教えたかいがあったよ！"
+    },
+    "FirstEncounterChat1Key": {
+      "en": "&@$$Assistant$$&@A wild Arkadion! Let’s catch it. In this practice battle, you can keep going even if your HP reaches zero.",
+      "de": "&@$$Assistant$$&@Ein wildes Archedion! Versuchen wir, es zu fangen. In diesem Übungskampf kannst du auch mit null TP weitermachen.",
+      "es": "&@$$Assistant$$&@¡Un Arkadion salvaje! Vamos a capturarlo. En este combate de práctica puedes continuar aunque tus PV lleguen a cero.",
+      "fr": "&@$$Assistant$$&@Un Archadien sauvage ! Essayons de l’attraper. Dans ce combat d’entraînement, tu peux continuer même à zéro PV.",
+      "it": "&@$$Assistant$$&@Un Arkadion selvatico! Proviamo a catturarlo. In questo scontro di prova puoi continuare anche a zero PS.",
+      "ja": "&@$$Assistant$$&@野生のアルカディオンだ！捕まえてみよう。この練習バトルでは、HPが0になっても行動できるよ。"
+    },
+    "DI.DIRightAnswerChatKey": {
+      "en": "You solved the tombstone’s riddle.",
+      "de": "Du hast das Rätsel des Grabsteins gelöst.",
+      "es": "Has resuelto el acertijo de la lápida.",
+      "fr": "Vous avez résolu l’énigme de la pierre tombale.",
+      "it": "Hai risolto l’enigma della lapide.",
+      "ja": "墓石のなぞなぞに正解した。"
+    },
+    "PadeChat1Key": {
+      "de": "&@Pade&@Wusstest du, dass ein Angriff entweder physisch oder magisch ist?",
+      "es": "&@Pade&@¿Sabías que los ataques de los Arkadions pueden ser físicos o mágicos?",
+      "fr": "&@Pade&@Savais-tu qu’une attaque peut être physique ou magique ?",
+      "it": "&@Pade&@Lo sapevi che gli attacchi degli Arkadion possono essere fisici o magici?"
+    },
+    "PadeChat2Key": {
+      "de": "&@Pade&@Wenn physische Angriffe gegen einen Gegner wenig ausrichten, versuch es mit Magie. Bei anderen Gegnern kann es genau umgekehrt sein.",
+      "es": "&@Pade&@Si a un enemigo apenas le afectan los ataques físicos, prueba con magia. Con otros puede ocurrir al revés.",
+      "fr": "&@Pade&@Si les attaques physiques font peu d’effet sur un adversaire, essaie la magie. Pour d’autres, c’est l’inverse.",
+      "it": "&@Pade&@Se gli attacchi fisici sono poco efficaci contro un nemico, prova con la magia. Con altri nemici può succedere il contrario."
+    },
+    "CaptureLostTextKey": {
+      "en": "Captured Arkadions escaped before joining your team.",
+      "de": "Die gefangenen Archedions sind entkommen, bevor sie deiner Truppe beitreten konnten.",
+      "es": "Los Arkadions capturados escaparon antes de unirse a tu equipo.",
+      "fr": "Les Archadiens capturés se sont échappés avant de rejoindre votre équipe.",
+      "it": "Gli Arkadion catturati sono fuggiti prima di unirsi alla squadra.",
+      "ja": "捕まえたアルカディオンは仲間になる前に逃げ出した！"
+    },
+    "NotHurtEnough1Key": {"en": "Capture", "de": "Fang", "es": "Captura", "fr": "Capture", "it": "Cattura", "ja": "捕獲"},
+    "NotHurtEnough2Key": {"en": "Chance too low", "de": "Chance zu gering", "es": "Prob. muy baja", "fr": "Chance trop faible", "it": "Prob. troppo bassa", "ja": "成功率が低い"},
+    "TournamentTutorialChat1Key": {
+      "en": "&@$$Assistant$$&@This is the Battle Arena! After a win, the next battle opens in 12 hours. Complete every round in a class to move up.",
+      "de": "&@$$Assistant$$&@Das ist die Kampfarena! Nach einem Sieg wird der nächste Kampf in zwölf Stunden freigeschaltet. Gewinne alle Runden einer Klasse, um aufzusteigen.",
+      "es": "&@$$Assistant$$&@¡Esta es la Arena de Batalla! Tras ganar, el siguiente combate se abre en doce horas. Completa todas las rondas de una clase para ascender.",
+      "fr": "&@$$Assistant$$&@C’est l’arène de combat ! Après une victoire, le prochain combat s’ouvre au bout de douze heures. Remporte toutes les manches pour passer à la classe suivante.",
+      "it": "&@$$Assistant$$&@Questa è l’arena! Dopo una vittoria, il prossimo scontro si sblocca dopo dodici ore. Vinci tutti i turni della classe per avanzare.",
+      "ja": "&@$$Assistant$$&@ここはバトルアリーナだよ！勝利から12時間たつと次のバトルに挑戦できる。すべてのラウンドに勝つと上のクラスに進めるよ。"
+    },
+    "TavernQuestsAllFinishedChatKey": {
+      "de": "Hier gibt es gerade keine neuen Quests.",
+      "es": "Ahora mismo no hay misiones nuevas aquí.",
+      "fr": "Il n’y a pas de nouvelle quête ici pour le moment.",
+      "it": "Qui al momento non ci sono nuove missioni.",
+      "ja": "今ここで受けられる新しいクエストはありません。"
+    },
+    "License.CharScreenNextLicenseChatKey": {
+      "en": "For %@ rank, finish %d quests and register %d evolution families. You have finished %d quests and registered %d families.",
+      "de": "Für Rang %@ brauchst du %d abgeschlossene Quests und %d registrierte Evolutionsfamilien. Dein Stand: %d Quests und %d Familien.",
+      "es": "Para el rango %@, completa %d misiones y registra %d familias evolutivas. Llevas %d misiones y %d familias.",
+      "fr": "Pour le rang %@, terminez %d quêtes et recensez %d familles d’évolution. Vous avez terminé %d quêtes et recensé %d familles.",
+      "it": "Per il grado %@, completa %d missioni e registra %d famiglie evolutive. Hai completato %d missioni e registrato %d famiglie.",
+      "ja": "%@ ランクには、クエストを %d 件達成し、進化系統を %d 系統登録する必要があります。現在はクエスト %d 件、進化系統 %d 系統です。"
+    },
+    "RemoveOnHurtKey": {
+      "en": "The next hit removes this effect, even if it deals no damage.",
+      "de": "Der nächste Treffer entfernt den Effekt, auch wenn er keinen Schaden verursacht.",
+      "es": "El siguiente impacto elimina el efecto, aunque no cause daño.",
+      "fr": "Le prochain coup retire cet effet, même s’il n’inflige aucun dégât.",
+      "it": "Il prossimo colpo rimuove l’effetto, anche se non infligge danni.",
+      "ja": "ダメージが0でも、攻撃が1回当たると効果が消える。"
+    },
+    "RemoveOnHurtXTimesFormatKey": {
+      "en": "This effect expires after %d hits, including hits that deal no damage.",
+      "de": "Der Effekt endet nach %d Treffern, auch wenn sie keinen Schaden verursachen.",
+      "es": "El efecto termina tras %d impactos, incluidos los que no causan daño.",
+      "fr": "L’effet disparaît après %d coups, même si ces coups n’infligent aucun dégât.",
+      "it": "L’effetto termina dopo %d colpi, anche se non infliggono danni.",
+      "ja": "ダメージが0の攻撃も含め、%d 回当たると効果が消える。"
+    },
+    "DeathSentenceKey": {
+      "en": "The target is defeated at expiry if the caster is still active. Moving the target to reserve removes the effect.",
+      "de": "Bei Ablauf scheidet das Ziel aus, wenn der Anwender aktiv ist. Wechselt das Ziel auf die Reservebank, endet der Effekt sofort.",
+      "es": "Al terminar el efecto, el objetivo cae si el usuario sigue activo. Enviar al objetivo a la reserva elimina el efecto.",
+      "fr": "À la fin du délai, la cible est mise K.-O. si le lanceur est actif. Envoyer la cible en réserve retire l’effet.",
+      "it": "Alla scadenza, il bersaglio va K.O. se l’utilizzatore è ancora in campo. Mandare il bersaglio in riserva rimuove l’effetto.",
+      "ja": "効果が切れた時に使用者が場にいれば、対象は倒れる。対象が控えに下がると効果は消える。"
+    },
+    "FirstSpiritsMessageKey": {
+      "ja": "この特別なアークストーンで、強力な古代のアルカディオンを戦闘に召喚できます。町に戻ると再び召喚できるようになります。召喚するたびに、ブリンガーは強くなります。"
+    }
+  },
+  "add": {
+    "ExpansionStunFailedKey": {
+      "en": "Stun failed",
+      "de": "Betäubung fehlgeschlagen",
+      "es": "Aturdimiento fallido",
+      "fr": "Étourdissement raté",
+      "it": "Stordimento fallito",
+      "ja": "スタン失敗"
+    },
+    "TavernQuestsFullChatKey": {
+      "en": "Your quest log is full. Finish or abandon a quest before taking another.",
+      "de": "Dein Questbuch ist voll. Schließe eine Quest ab oder brich sie ab, bevor du eine weitere annimmst.",
+      "es": "Tu registro de misiones está lleno. Completa o abandona una misión antes de aceptar otra.",
+      "fr": "Votre journal est plein. Terminez ou abandonnez une quête avant d’en accepter une autre.",
+      "it": "Il registro è pieno. Completa o abbandona una missione prima di accettarne un’altra.",
+      "ja": "クエスト枠がいっぱいです。新しいクエストを受ける前に、進行中のクエストを完了するか中止してください。"
+    },
+    "SpiritTotemPickupAgainTitleKey": {
+      "en": "First One strengthened",
+      "de": "Ältester gestärkt",
+      "es": "Primero fortalecido",
+      "fr": "Premier Né renforcé",
+      "it": "Primario potenziato",
+      "ja": "ブリンガーが強化された"
+    },
+    "SpiritTotemPickupAgainMessageKey": {
+      "en": "The First One gained experience.",
+      "de": "Der Älteste hat Erfahrung gesammelt.",
+      "es": "El Primero ha ganado experiencia.",
+      "fr": "Le Premier Né a gagné de l’expérience.",
+      "it": "Il Primario ha guadagnato esperienza.",
+      "ja": "ブリンガーが経験値を獲得しました。"
+    }
+  }
+}

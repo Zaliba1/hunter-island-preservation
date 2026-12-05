@@ -68,7 +68,7 @@ pub(crate) struct State {
     slot: Option<u32>,
     loading: HashMap<ThreadId, u32>,
     building: HashMap<ThreadId, u32>,
-    fusion_nodes: HashMap<ThreadId, Vec<(id, bool)>>,
+    fusion_nodes: HashMap<ThreadId, Vec<FusionSelection>>,
     frames: Vec<Frame>,
     pub(super) monsters: HashMap<id, String>,
     origins: HashMap<id, Origin>,
@@ -371,6 +371,12 @@ fn grant_fresh_collection(env: &mut Environment, player: id, mode: Mode) {
     log!("Created fresh testing collection: {} forms, {} copies each, level {}, S rarity; no bonus resources.", catalog.len(), mode.copies(), level);
 }
 
+struct FusionSelection {
+    node: id,
+    laboratory: bool,
+    accepted_result: bool,
+}
+
 pub(super) struct Hook {
     address: u32,
     receiver: id,
@@ -379,6 +385,7 @@ pub(super) struct Hook {
     source: Option<String>,
     ingredients: Option<Vec<(String, Option<String>)>>,
     code_join: bool,
+    adds_fusion_result: bool,
     origin: Option<Origin>,
     parents: Vec<Ingredient>,
     acquisition: Sources,
@@ -435,6 +442,7 @@ pub(super) fn before(env: &mut Environment, receiver: id, address: u32) -> Optio
         source: None,
         ingredients: None,
         code_join: false,
+        adds_fusion_result: false,
         origin: None,
         parents: Vec::new(),
         acquisition: 0,
@@ -510,7 +518,11 @@ pub(super) fn before(env: &mut Environment, receiver: id, address: u32) -> Optio
                 .fusion_nodes
                 .entry(env.current_thread)
                 .or_default()
-                .push((receiver, address == PICK_INGREDIENT));
+                .push(FusionSelection {
+                    node: receiver,
+                    laboratory: address == PICK_INGREDIENT,
+                    accepted_result: false,
+                });
         }
         SPIRIT_XP if env.cpu.regs()[crate::cpu::Cpu::LR] == TOTEM_XP_RETURN
             && code_pickup(env, 4, crate::gravestone::TOTEM) => {
@@ -563,14 +575,17 @@ pub(super) fn before(env: &mut Environment, receiver: id, address: u32) -> Optio
                     _ => origin::BASE,
                 }
             };
-            if let Some(&(node, hi)) = env
+            if let Some(selection) = env
                 .objc
                 .hunter_history
                 .fusion_nodes
                 .get(&env.current_thread)
                 .and_then(|v| v.last())
             {
+                let node = selection.node;
+                let hi = selection.laboratory;
                 if (hi && lr == FUSION_ADD_RETURN) || (!hi && lr == FUSION_BASE_ADD_RETURN) {
+                    hook.adds_fusion_result = true;
                     let list: id = if hi {
                         msg![env;node ingredientsPicked]
                     } else {
@@ -654,13 +669,22 @@ pub(super) fn after(env: &mut Environment, hook: Hook) {
             env.objc.hunter_history.initial_collection = true;
         }
         PICK_INGREDIENT | PICK_INGREDIENT_BASE => {
-            if let Some(nodes) = env
+            let finished = env
                 .objc
                 .hunter_history
                 .fusion_nodes
                 .get_mut(&env.current_thread)
+                .and_then(Vec::pop);
+            // The guest removes the ingredients after adding the result.
+            // Commit only after the enclosing fusion call completes.
+            if env.options.zalibas_expansion
+                && finished.is_some_and(|selection| selection.accepted_result)
             {
-                nodes.pop();
+                let save: id = crate::objc::msg_class![env; UserSavedData sharedInstance];
+                if save != nil {
+                    () = msg![env; save setSaveFileDirty];
+                    () = msg![env; save safeSaveToFile];
+                }
             }
         }
         MONSTER_JOIN_INIT | EGG_GENERATOR_INIT => {
@@ -700,6 +724,13 @@ pub(super) fn after(env: &mut Environment, hook: Hook) {
             let bench: id = msg![env;(hook.receiver) monstersOnBench];
             let accepted: bool = msg![env;bench containsObject:monster];
             if !accepted { return; }
+            if hook.adds_fusion_result && env.options.zalibas_expansion {
+                if let Some(selection) = env.objc.hunter_history.fusion_nodes
+                    .get_mut(&env.current_thread).and_then(|nodes| nodes.last_mut())
+                {
+                    selection.accepted_result = true;
+                }
+            }
             if hook.parents.is_empty() {
                 object_origin(env, monster, &species, hook.acquisition.max(origin::UNKNOWN));
             } else {
@@ -1136,6 +1167,7 @@ mod tests {
                 source: None,
                 ingredients: None,
                 code_join: false,
+                adds_fusion_result: false,
                 origin: None,
                 parents: Vec::new(),
                 acquisition: 0,

@@ -25,6 +25,8 @@ use std::collections::HashMap;
 
 mod arc;
 mod expedition_register;
+mod expansion_display;
+mod expansion_save;
 #[cfg(any(target_os = "android", target_os = "windows"))]
 pub(crate) mod hunter_array_search;
 mod hunter_rare_dragons;
@@ -121,6 +123,8 @@ pub struct ObjC {
     hunter_additional_arena: hunter_additional_arena::State,
     updraft_encounter: bool,
     pub(crate) hunter_history: hunter_history::State,
+    expansion_display: expansion_display::State,
+    expansion_save: expansion_save::State,
 }
 
 impl ObjC {
@@ -161,6 +165,8 @@ impl ObjC {
             hunter_additional_arena: hunter_additional_arena::State::default(),
             updraft_encounter: false,
             hunter_history: hunter_history::State::default(),
+            expansion_display: expansion_display::State::default(),
+            expansion_save: expansion_save::State::default(),
         }
     }
 

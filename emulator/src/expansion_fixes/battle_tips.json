@@ -1,0 +1,49 @@
+{
+  "10": {
+    "de": ["Physisch und magisch", "Physische Angriffe treffen die Verteidigung, magische Angriffe die Resistenz. In der Fähigkeitsinfo steht die Angriffsart."],
+    "es": ["Ataques físicos y mágicos", "Los ataques físicos se calculan con la defensa. Los mágicos usan la resistencia. Consulta la información de la habilidad."],
+    "fr": ["Attaques physiques et magiques", "Les attaques physiques utilisent la défense de la cible. Les sorts utilisent sa résistance. Consultez la fiche de la capacité."],
+    "it": ["Attacchi fisici e magici", "Gli attacchi fisici usano la difesa del bersaglio. Quelli magici usano la resistenza. Controlla le informazioni della mossa."]
+  },
+  "11": {
+    "de": ["Bonusaktionen", "Ein höherer Buchstabenrang erhöht die Chance auf Bonusaktionen. E ist der niedrigste und S der höchste Rang."],
+    "es": ["Acciones adicionales", "Cuanto mayor sea el rango del Arkadion, más probable será una acción adicional. E es el más bajo y S el más alto."],
+    "fr": ["Actions bonus", "Un Archadien de rang élevé a davantage de chances de jouer une action bonus. E est le rang le plus bas et S le plus haut."],
+    "it": ["Azioni bonus", "Un Arkadion di grado alto ha più probabilità di ottenere un’azione bonus. E è il grado più basso e S il più alto."]
+  },
+  "12": {
+    "de": ["Ally-Fähigkeiten", "Ally-Fähigkeiten profitieren von passenden Elementen im Team."],
+    "es": ["Habilidades de aliado", "Las habilidades Ally se benefician de los elementos que comparten los aliados."],
+    "fr": ["Capacités d’allié", "Les capacités Ally gagnent en puissance quand les alliés partagent le même élément."],
+    "it": ["Abilità alleate", "Le abilità Ally diventano più forti quando gli alleati condividono lo stesso elemento."]
+  },
+  "13": {
+    "en": ["Void skills", "Element shields prevent matching damage. Hits consume shield charges, including hits that deal no damage. Some shields cost the caster their place in battle."],
+    "de": ["Elementschilde", "Elementschilde verhindern passenden Schaden. Treffer verbrauchen Ladungen, auch bei null Schaden. Manche Schilde kosten den Anwender seinen Platz im Kampf."],
+    "es": ["Escudos elementales", "Estos escudos anulan el daño del elemento indicado. Los impactos gastan cargas aunque no causen daño. Algunos requieren sacrificar al usuario."],
+    "fr": ["Boucliers élémentaires", "Ces boucliers annulent les dégâts de l’élément indiqué. Même un coup sans dégâts consomme une charge. Certains sacrifient le lanceur."],
+    "it": ["Scudi elementali", "Questi scudi annullano i danni dell’elemento indicato. Un colpo consuma una carica anche senza infliggere danni. Alcuni richiedono il sacrificio dell’utilizzatore."]
+  },
+  "14": {
+    "en": ["Stun Skin", "After its owner is knocked out, Stun Skin may delay opposing Arkadions. Some versions affect the entire opposing field and others choose a foe at random."],
+    "de": ["Stun Skin", "Beim K. o. des Trägers kann Stun Skin Gegner verzögern. Je nach Variante trifft es das ganze gegnerische Feld oder ein zufälliges Ziel."],
+    "es": ["Stun Skin", "Al caer su portador, Stun Skin puede retrasar a los rivales. Según la variante, afecta a todos los rivales activos o elige uno al azar."],
+    "fr": ["Stun Skin", "Quand son porteur est K.-O., Stun Skin peut retarder les adversaires. Selon la variante, il vise le camp adverse ou un ennemi au hasard."],
+    "it": ["Stun Skin", "Quando chi la possiede va K.O., Stun Skin può ritardare i nemici. A seconda della variante, colpisce gli avversari in campo o ne sceglie uno a caso."],
+    "ja": ["スタンスキン", "持ち主が倒れると、相手の行動を遅らせることがある。種類によって、場にいる相手全員かランダムに選ばれた相手に効果が出る。"]
+  },
+  "15": {
+    "en": ["Stun skills", "Stun adds TU to the target’s next turn. Some bosses can still be delayed, but take a smaller delay."],
+    "de": ["Betäubung", "Betäubung verzögert den nächsten Zug des Ziels. Auch manche Bosse lassen sich verzögern, allerdings um weniger TU."],
+    "es": ["Aturdimiento", "El aturdimiento añade TU al siguiente turno del objetivo. A algunos jefes se les puede retrasar, aunque en menor medida."],
+    "fr": ["Étourdissement", "L’étourdissement ajoute des TU avant le prochain tour de la cible. Certains boss subissent un délai réduit."],
+    "it": ["Stordimento", "Lo stordimento aggiunge TU al prossimo turno del bersaglio. Alcuni boss subiscono un ritardo ridotto."],
+    "ja": ["スタン", "スタンは次の行動までのTUを増やす。一部のボスにも効くが、増えるTUは少なくなる。"]
+  },
+  "16": {
+    "de": ["Rachefähigkeiten", "Einige Archedions können beim K. o. vergiften, betäuben oder Schaden verursachen."],
+    "es": ["Habilidades de venganza", "Algunos Arkadions pueden envenenar, aturdir o hacer daño cuando caen derrotados."],
+    "fr": ["Capacités de revanche", "Certains Archadiens peuvent empoisonner, étourdir ou infliger des dégâts en tombant K.-O."],
+    "it": ["Abilità di vendetta", "Alcuni Arkadion possono avvelenare, stordire o infliggere danni quando vanno K.O."]
+  }
+}
