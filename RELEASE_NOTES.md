@@ -1,3 +1,13 @@
+# 0.2.0-preview.20 — Roguelike V6 and Expansion rewards
+
+- Every Roguelike opponent uses Hardmode V6. If the next player monster has a guaranteed knockout and the opponent has one attack left, V6 prioritizes the highest expected damage. It uses live combat stats, including Ocarina effects.
+- Positive Roguelike silver and XP credits are reduced by 20% and rounded down after the encounter multiplier. Positive spirit XP has a minimum of one point.
+- Fang is catchable at full health in the opening Roguelike tutorial. Positive elemental Ocarina bonuses are capped at 20%.
+- Rare monsters have at least a 5% chance per monster draw on their first regular Roguelike overworld encounter field.
+- Ranked Additional Arena Fights require distinct monster forms, including reserves. Selecting the opponent again after the duplicate warning opens a practice fight without rewards, defeat counts or achievement progress.
+- Zalibas Expansion includes achievements, battle records, challenge and arena rewards, and campaign statistics. Existing Roguelike campaigns retain their save directories and slot format.
+- Zalibas Expansion saves confirmed purchases, gold-card catches, egg rewards, arena claims, fusion, and quest progress at the matching checkpoints. It restores saved XP within a level and applies the listed elemental Ocarina penalties in combat. This update also corrects the capture, healing and status displays and associated localized text.
+
 # 0.2.0-preview.19 — Android pause and monster origins
 
 - Home, Recents and app switching pause the Android game and audio. Returning to the live process resumes the session.

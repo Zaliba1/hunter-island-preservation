@@ -1,4 +1,13 @@
-# Validation for 0.2.0-preview.19
+# Validation for 0.2.0-preview.20
+
+The Windows, Android and macOS check reports accompany their release archives
+and identify the exact source commit. The save compatibility report records
+the exercised load, play, checkpoint and reload paths for private copies of
+existing Roguelike saves. Android updates retain the application ID and signing
+key. Physical Android gameplay and original-IPA gameplay on a Mac are separate
+device tests.
+
+## Previous validation: 0.2.0-preview.19
 
 The Windows, Android and macOS check reports accompany their release archives
 and identify the exact source commit. Android tests cover the build and APK.
