@@ -1,4 +1,12 @@
-# Validation for 0.2.0-preview.20
+# Validation for 0.2.0-preview.21
+
+The platform and Roguelike save check reports accompany their release archives
+and identify the exact source commit and Windows engine. The compatibility
+report covers existing Roguelike checkpoints with and without Zalibas Expansion.
+Original-IPA play is checked on Windows. The Android and Apple Silicon checks
+cover their packages and automated tests.
+
+## Previous validation: 0.2.0-preview.20
 
 The Windows, Android and macOS check reports accompany their release archives
 and identify the exact source commit. The save compatibility report records
