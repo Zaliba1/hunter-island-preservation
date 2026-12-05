@@ -16,6 +16,9 @@ import { damageMagnification, groupMagnification } from './damage-magnification.
 import { berserkPassive, charismaPassive, PassiveRandomRequired, reflectionPassive, revengePassive, statReflectionPassive,
   survivalPassive, targetPriorityPassive } from './passive-skills.mjs';
 
+// Only the internal search supplies fixed draws. Live commands still require their rolls.
+export const FORECAST_ROLLS = Symbol('forecastRolls');
+
 function randomValue(value) {
   if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) throw new Error('Ungültiger Testzufall.');
 }
@@ -214,9 +217,8 @@ function addSummon(state, source, plan, command, monsters, catalog) {
   event(state, 'summoned', { actorId: actor.id, targetId: summonedId, abilityName: plan.name });
   if (state.activeIds[side].length >= ORIGINAL_ACTIVE_SIZE) return;
   const incomingId = state.reserveIds[side].shift();
-  if (!Object.hasOwn(command.entryRolls ?? {}, incomingId)) throw new EntryRandomRequired(incomingId);
+  const roll = entryRoll(command, incomingId);
   const incoming = state.combatants.find(member => member.id === incomingId);
-  const roll = command.entryRolls[incomingId]; randomValue(roll);
   const speed = equippedStat(state, definition(monsters, incoming.monsterId), incoming.level, 'Speed');
   const delay = initialBattleDelay({ speed, randomUint32: roll, extra: incoming.extraEntryDelay ?? 0 });
   state.activeIds[side].push(incomingId);
@@ -227,8 +229,17 @@ function addSummon(state, source, plan, command, monsters, catalog) {
     scheduledTime: state.queue.entries.find(entry => entry.id === incomingId).time, randomUint32: roll });
 }
 
+function entryRoll(command, id) {
+  const roll = Object.hasOwn(command.entryRolls ?? {}, id) ? command.entryRolls[id] : command[FORECAST_ROLLS]?.entry;
+  if (roll === undefined) throw new EntryRandomRequired(id);
+  randomValue(roll);
+  return roll;
+}
+
 function triggerRevenge(state, victim, killer, command, monsters) {
   const random = (...parts) => {
+    const fixed = command[FORECAST_ROLLS]?.passive;
+    if (fixed !== undefined) return fixed;
     const key = JSON.stringify(parts);
     if (!Object.hasOwn(command.passiveRolls ?? {}, key)) throw new PassiveRandomRequired(key);
     const roll = command.passiveRolls[key]; randomValue(roll); return roll;
@@ -387,9 +398,7 @@ function leaveField(state, victim, command, monsters, cause, killer = null) {
     const incomingId = state.reserveIds[victim.side][0];
     let speed, roll, extra;
     if (incomingId !== undefined) {
-      roll = command.entryRolls && Object.hasOwn(command.entryRolls, incomingId) ? command.entryRolls[incomingId] : undefined;
-      if (roll === undefined) throw new EntryRandomRequired(incomingId);
-      randomValue(roll);
+      roll = entryRoll(command, incomingId);
       const incoming = state.combatants.find(c => c.id === incomingId);
       speed = equippedStat(state, definition(monsters, incoming.monsterId), incoming.level, 'Speed');
       extra = incoming.extraEntryDelay;

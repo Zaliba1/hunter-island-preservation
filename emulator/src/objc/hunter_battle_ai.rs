@@ -451,28 +451,36 @@ fn take_turn(env: &mut Environment, ai: id, actor: id, battle: id, policy: Polic
         "idleWaits": env.objc.hunter_battle_ai.waits.count(),
         "roguelike": env.options.hunter_roguelike,
     });
-    let runtime = env.objc.hunter_battle_ai.policy.as_ref().unwrap().as_ref().map_err(Clone::clone)?;
-    let output = runtime.call(CStr::from_bytes_with_nul(b"hunterAiChoose\0").unwrap(), &snapshot.to_string())?;
-    let choices: Vec<Move> = serde_json::from_str(&output).map_err(|err| err.to_string())?;
-    for choice in choices {
-        let (slot, target_ids, last_attack) = match choice {
-            Move::Ability { slot, target_ids, last_attack } => (slot, target_ids, last_attack),
-            Move::Delay if policy == Policy::V6 => {
-                if !queue_delay(env, actor, battle) { continue; }
-                if env.options.capture_frames { log!("Hardmode {policy:?} native turn: delay"); }
-                return Ok(true);
-            }
-            Move::Delay => continue,
-        };
-        let Some(&ability) = abilities.get(&slot) else { continue; };
-        let selected: Option<Vec<_>> = target_ids.iter().map(|key| targets.get(key).copied()).collect();
-        if let Some(selected) = selected {
-            if use_ability(env, ai, actor, battle, ability, &selected) {
-                if env.options.capture_frames {
-                    let kind = if last_attack { "last attack" } else { "native turn" };
-                    log!("Hardmode {policy:?} {kind}: slot {slot} targets {target_ids:?}");
+    let payload = snapshot.to_string();
+    let mut rejected_last_attack = false;
+    let mut attempted = std::collections::HashSet::new();
+    for method in [c"hunterAiChoose", c"hunterAiSearch", c"hunterAiFallback"] {
+        if method == c"hunterAiSearch" && !rejected_last_attack { continue; }
+        let runtime = env.objc.hunter_battle_ai.policy.as_ref().unwrap().as_ref().map_err(Clone::clone)?;
+        let output = runtime.call(method, &payload)?;
+        let choices: Vec<Move> = serde_json::from_str(&output).map_err(|err| err.to_string())?;
+        for choice in choices {
+            let (slot, target_ids, last_attack) = match choice {
+                Move::Ability { slot, target_ids, last_attack } => (slot, target_ids, last_attack),
+                Move::Delay if policy == Policy::V6 => {
+                    if !queue_delay(env, actor, battle) { continue; }
+                    if env.options.capture_frames { log!("Hardmode {policy:?} native turn: delay"); }
+                    return Ok(true);
                 }
-                return Ok(true);
+                Move::Delay => continue,
+            };
+            rejected_last_attack |= last_attack;
+            if !attempted.insert((slot, target_ids.clone())) { continue; }
+            let Some(&ability) = abilities.get(&slot) else { continue; };
+            let selected: Option<Vec<_>> = target_ids.iter().map(|key| targets.get(key).copied()).collect();
+            if let Some(selected) = selected {
+                if use_ability(env, ai, actor, battle, ability, &selected) {
+                    if env.options.capture_frames {
+                        let kind = if last_attack { "last attack" } else { "native turn" };
+                        log!("Hardmode {policy:?} {kind}: slot {slot} targets {target_ids:?}");
+                    }
+                    return Ok(true);
+                }
             }
         }
     }
