@@ -1,12 +1,13 @@
 # Release procedure
 
-1. Freeze one clean source commit and tag for both platforms.
+1. Freeze one clean source commit for all three platforms.
 2. Prepare pinned dependencies and build in a fresh source/build directory.
-3. Run engine, launcher and Android tests, package audits and import checks.
+3. Run engine and launcher tests, package audits and import checks. Exercise
+   changed save paths with copies of existing checkpoints before publishing.
 4. Export matching Source and SourceDependencies archives and compute hashes.
 5. Record actual runtime hashes, results and limits in VALIDATION.md.
-6. Upload Windows, APK, Source, SourceDependencies, license inventories and
-   SHA256SUMS.txt together as a prerelease.
+6. Publish the Windows ZIP, Android APK, Apple Silicon macOS ZIP, matching
+   sources, checks and SHA256SUMS.txt together as a prerelease.
 7. Verify the uploaded commit, files, hashes and intended visibility.
 
 The owner has requested that this repository be public. A source push does not
