@@ -1,7 +1,6 @@
-import { commandTeamBattle, mayDelay } from './team-battle.mjs';
+import { commandTeamBattle, FORECAST_ROLLS, mayDelay } from './team-battle.mjs';
 import { chooseHardmodeTeamAction, chooseStandardTeamAction, rankHardmodeTeamActions, teamActionCommand } from './team-ai.mjs';
-import { EntryRandomRequired, livingOnField } from './reserves.mjs';
-import { PassiveRandomRequired } from './passive-skills.mjs';
+import { livingOnField } from './reserves.mjs';
 import { hasteAt, poisonPressure } from './status-skills.mjs';
 import { bonusActionProbability } from './bonus-actions.mjs';
 import { branchChoices, branchOverride } from './team-branch-policy.mjs';
@@ -15,19 +14,9 @@ const ROLE_OFFSET = { hit: 0, status: 0x517cc1b7, sacrifice: 0x98cfd053, redirec
 function forecastCommand(state, action, roll, monsters, options, independentRolls, bonusRoll) {
   const command = teamActionCommand(state, action, (role, index) =>
     (roll + Math.imul(index, 0x9e3779b9) + (independentRolls ? ROLE_OFFSET[role] ?? 0 : 0)) >>> 0);
-  command.entryRolls = {};
-  command.passiveRolls = {};
+  command[FORECAST_ROLLS] = { entry: 0x80000000, passive: roll };
   if (bonusRoll !== undefined) command.bonusRandomUint32 = bonusRoll;
-  for (;;) {
-    try { return commandTeamBattle(state, command, monsters, options); }
-    catch (error) {
-      if (error instanceof EntryRandomRequired && !Object.hasOwn(command.entryRolls, error.combatantId)) {
-        command.entryRolls[error.combatantId] = 0x80000000;
-      } else if (error instanceof PassiveRandomRequired && !Object.hasOwn(command.passiveRolls, error.key)) {
-        command.passiveRolls[error.key] = roll;
-      } else throw error;
-    }
-  }
+  return commandTeamBattle(state, command, monsters, options);
 }
 
 export function searchValueFeatures(state, side) {

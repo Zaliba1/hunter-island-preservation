@@ -54,25 +54,9 @@ function assemble(snapshot) {
   return state;
 }
 
-globalThis.hunterAiChoose = text => {
-  if (!model) throw new Error('AI catalog not initialized');
-  const snapshot = JSON.parse(text);
-  const state = assemble(snapshot);
-  const { monsters, skillPlans, catalog, legacy } = model;
-  const profile = profiles[snapshot.version];
-  const rules = { catalog, legacy, statuses: true, weights: profile.weights, skillPlans, explain: false };
-  const alternatives = rankHardmodeTeamActions(state, monsters, rules).map(row => row.action);
-  const last = snapshot.roguelike && snapshot.version === 'V6' ? rankLastAttacks(state, monsters, rules) : [];
-  let selected;
-  try {
-    selected = chooseSearchTeamAction(state, monsters, rules, profile.search);
-  } catch (error) {
-    if (!snapshot.roguelike || !alternatives.length) throw error;
-    selected = alternatives[0];
-  }
+function nativeMoves(actions, slots, lastAttack = false) {
   const moves = [], seen = new Set();
-  const finish = new Set(last);
-  for (const action of [...last, selected, ...alternatives]) {
+  for (const action of actions) {
     if (!action) continue;
     const { plan, targetIds } = action;
     if (plan.effect === 'delay') {
@@ -81,11 +65,42 @@ globalThis.hunterAiChoose = text => {
     }
     if (!/^usable[1-9]\d*$/.test(plan.slot)) continue;
     const slot = Number(plan.slot.slice(6));
-    if (!snapshot.slots.includes(slot)) continue;
+    if (!slots.includes(slot)) continue;
     const key = JSON.stringify([slot, targetIds]);
     if (seen.has(key)) continue;
     seen.add(key);
-    moves.push({ kind: 'ability', slot, targetIds, ...(finish.has(action) ? { lastAttack: true } : {}) });
+    moves.push({ kind: 'ability', slot, targetIds, ...(lastAttack ? { lastAttack: true } : {}) });
   }
-  return JSON.stringify(moves);
-};
+  return moves;
+}
+
+function decide(text, phase) {
+  if (!model) throw new Error('AI catalog not initialized');
+  const snapshot = JSON.parse(text);
+  const state = assemble(snapshot);
+  const { monsters, skillPlans, catalog, legacy } = model;
+  const profile = profiles[snapshot.version];
+  const rules = { catalog, legacy, statuses: true, weights: profile.weights, skillPlans, explain: false };
+
+  if (phase === 'fallback') {
+    const ranked = rankHardmodeTeamActions(state, monsters, rules);
+    return JSON.stringify(nativeMoves(ranked.map(row => row.action), snapshot.slots));
+  }
+  // The host checks these attacks against the original game's targeting rules.
+  // Only run the full search if there is no usable last attack.
+  if (phase === 'preferred' && snapshot.roguelike && snapshot.version === 'V6') {
+    const moves = nativeMoves(rankLastAttacks(state, monsters, rules), snapshot.slots, true);
+    if (moves.length) return JSON.stringify(moves);
+  }
+  try {
+    const selected = chooseSearchTeamAction(state, monsters, rules, profile.search);
+    return JSON.stringify(nativeMoves([selected], snapshot.slots));
+  } catch (error) {
+    if (!snapshot.roguelike) throw error;
+    return '[]';
+  }
+}
+
+globalThis.hunterAiChoose = text => decide(text, 'preferred');
+globalThis.hunterAiSearch = text => decide(text, 'search');
+globalThis.hunterAiFallback = text => decide(text, 'fallback');

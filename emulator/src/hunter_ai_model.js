@@ -1342,6 +1342,9 @@ const { damageMagnification, groupMagnification } = _module12;
 const { berserkPassive, charismaPassive, PassiveRandomRequired, reflectionPassive, revengePassive, statReflectionPassive,
   survivalPassive, targetPriorityPassive } = _module20;
 
+// Only the internal search supplies fixed draws. Live commands still require their rolls.
+const FORECAST_ROLLS = Symbol('forecastRolls');
+
 function randomValue(value) {
   if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) throw new Error('Ungültiger Testzufall.');
 }
@@ -1540,9 +1543,8 @@ function addSummon(state, source, plan, command, monsters, catalog) {
   event(state, 'summoned', { actorId: actor.id, targetId: summonedId, abilityName: plan.name });
   if (state.activeIds[side].length >= ORIGINAL_ACTIVE_SIZE) return;
   const incomingId = state.reserveIds[side].shift();
-  if (!Object.hasOwn(command.entryRolls ?? {}, incomingId)) throw new EntryRandomRequired(incomingId);
+  const roll = entryRoll(command, incomingId);
   const incoming = state.combatants.find(member => member.id === incomingId);
-  const roll = command.entryRolls[incomingId]; randomValue(roll);
   const speed = equippedStat(state, definition(monsters, incoming.monsterId), incoming.level, 'Speed');
   const delay = initialBattleDelay({ speed, randomUint32: roll, extra: incoming.extraEntryDelay ?? 0 });
   state.activeIds[side].push(incomingId);
@@ -1553,8 +1555,17 @@ function addSummon(state, source, plan, command, monsters, catalog) {
     scheduledTime: state.queue.entries.find(entry => entry.id === incomingId).time, randomUint32: roll });
 }
 
+function entryRoll(command, id) {
+  const roll = Object.hasOwn(command.entryRolls ?? {}, id) ? command.entryRolls[id] : command[FORECAST_ROLLS]?.entry;
+  if (roll === undefined) throw new EntryRandomRequired(id);
+  randomValue(roll);
+  return roll;
+}
+
 function triggerRevenge(state, victim, killer, command, monsters) {
   const random = (...parts) => {
+    const fixed = command[FORECAST_ROLLS]?.passive;
+    if (fixed !== undefined) return fixed;
     const key = JSON.stringify(parts);
     if (!Object.hasOwn(command.passiveRolls ?? {}, key)) throw new PassiveRandomRequired(key);
     const roll = command.passiveRolls[key]; randomValue(roll); return roll;
@@ -1713,9 +1724,7 @@ function leaveField(state, victim, command, monsters, cause, killer = null) {
     const incomingId = state.reserveIds[victim.side][0];
     let speed, roll, extra;
     if (incomingId !== undefined) {
-      roll = command.entryRolls && Object.hasOwn(command.entryRolls, incomingId) ? command.entryRolls[incomingId] : undefined;
-      if (roll === undefined) throw new EntryRandomRequired(incomingId);
-      randomValue(roll);
+      roll = entryRoll(command, incomingId);
       const incoming = state.combatants.find(c => c.id === incomingId);
       speed = equippedStat(state, definition(monsters, incoming.monsterId), incoming.level, 'Speed');
       extra = incoming.extraEntryDelay;
@@ -2142,7 +2151,7 @@ function hasElementReserve(state, side, element, monsters) {
   return state.reserveIds?.[side]?.some(id => monsters.get(state.combatants.find(member => member.id === id).monsterId).element === element) ?? false;
 }
 
-return {teamStats,teamHit,createTeamBattle,delayTurnCost,mayDelay,commandTeamBattle,hasElementReserve};
+return {FORECAST_ROLLS,teamStats,teamHit,createTeamBattle,delayTurnCost,mayDelay,commandTeamBattle,hasElementReserve};
 })();
 const _module22 = (() => {
 const { combatSkillOptions } = _module8;
@@ -2893,10 +2902,9 @@ function branchOverride(choices, policy) {
 return {BRANCH_CONTEXT,branchChoices,branchGain,branchOverride};
 })();
 const _module23 = (() => {
-const { commandTeamBattle, mayDelay } = _module2;
+const { commandTeamBattle, FORECAST_ROLLS, mayDelay } = _module2;
 const { chooseHardmodeTeamAction, chooseStandardTeamAction, rankHardmodeTeamActions, teamActionCommand } = _module21;
-const { EntryRandomRequired, livingOnField } = _module13;
-const { PassiveRandomRequired } = _module20;
+const { livingOnField } = _module13;
 const { hasteAt, poisonPressure } = _module17;
 const { bonusActionProbability } = _module4;
 const { branchChoices, branchOverride } = _module24;
@@ -2910,19 +2918,9 @@ const ROLE_OFFSET = { hit: 0, status: 0x517cc1b7, sacrifice: 0x98cfd053, redirec
 function forecastCommand(state, action, roll, monsters, options, independentRolls, bonusRoll) {
   const command = teamActionCommand(state, action, (role, index) =>
     (roll + Math.imul(index, 0x9e3779b9) + (independentRolls ? ROLE_OFFSET[role] ?? 0 : 0)) >>> 0);
-  command.entryRolls = {};
-  command.passiveRolls = {};
+  command[FORECAST_ROLLS] = { entry: 0x80000000, passive: roll };
   if (bonusRoll !== undefined) command.bonusRandomUint32 = bonusRoll;
-  for (;;) {
-    try { return commandTeamBattle(state, command, monsters, options); }
-    catch (error) {
-      if (error instanceof EntryRandomRequired && !Object.hasOwn(command.entryRolls, error.combatantId)) {
-        command.entryRolls[error.combatantId] = 0x80000000;
-      } else if (error instanceof PassiveRandomRequired && !Object.hasOwn(command.passiveRolls, error.key)) {
-        command.passiveRolls[error.key] = roll;
-      } else throw error;
-    }
-  }
+  return commandTeamBattle(state, command, monsters, options);
 }
 
 function searchValueFeatures(state, side) {
@@ -3290,25 +3288,9 @@ function assemble(snapshot) {
   return state;
 }
 
-globalThis.hunterAiChoose = text => {
-  if (!model) throw new Error('AI catalog not initialized');
-  const snapshot = JSON.parse(text);
-  const state = assemble(snapshot);
-  const { monsters, skillPlans, catalog, legacy } = model;
-  const profile = profiles[snapshot.version];
-  const rules = { catalog, legacy, statuses: true, weights: profile.weights, skillPlans, explain: false };
-  const alternatives = rankHardmodeTeamActions(state, monsters, rules).map(row => row.action);
-  const last = snapshot.roguelike && snapshot.version === 'V6' ? rankLastAttacks(state, monsters, rules) : [];
-  let selected;
-  try {
-    selected = chooseSearchTeamAction(state, monsters, rules, profile.search);
-  } catch (error) {
-    if (!snapshot.roguelike || !alternatives.length) throw error;
-    selected = alternatives[0];
-  }
+function nativeMoves(actions, slots, lastAttack = false) {
   const moves = [], seen = new Set();
-  const finish = new Set(last);
-  for (const action of [...last, selected, ...alternatives]) {
+  for (const action of actions) {
     if (!action) continue;
     const { plan, targetIds } = action;
     if (plan.effect === 'delay') {
@@ -3317,14 +3299,45 @@ globalThis.hunterAiChoose = text => {
     }
     if (!/^usable[1-9]\d*$/.test(plan.slot)) continue;
     const slot = Number(plan.slot.slice(6));
-    if (!snapshot.slots.includes(slot)) continue;
+    if (!slots.includes(slot)) continue;
     const key = JSON.stringify([slot, targetIds]);
     if (seen.has(key)) continue;
     seen.add(key);
-    moves.push({ kind: 'ability', slot, targetIds, ...(finish.has(action) ? { lastAttack: true } : {}) });
+    moves.push({ kind: 'ability', slot, targetIds, ...(lastAttack ? { lastAttack: true } : {}) });
   }
-  return JSON.stringify(moves);
-};
+  return moves;
+}
+
+function decide(text, phase) {
+  if (!model) throw new Error('AI catalog not initialized');
+  const snapshot = JSON.parse(text);
+  const state = assemble(snapshot);
+  const { monsters, skillPlans, catalog, legacy } = model;
+  const profile = profiles[snapshot.version];
+  const rules = { catalog, legacy, statuses: true, weights: profile.weights, skillPlans, explain: false };
+
+  if (phase === 'fallback') {
+    const ranked = rankHardmodeTeamActions(state, monsters, rules);
+    return JSON.stringify(nativeMoves(ranked.map(row => row.action), snapshot.slots));
+  }
+  // The host checks these attacks against the original game's targeting rules.
+  // Only run the full search if there is no usable last attack.
+  if (phase === 'preferred' && snapshot.roguelike && snapshot.version === 'V6') {
+    const moves = nativeMoves(rankLastAttacks(state, monsters, rules), snapshot.slots, true);
+    if (moves.length) return JSON.stringify(moves);
+  }
+  try {
+    const selected = chooseSearchTeamAction(state, monsters, rules, profile.search);
+    return JSON.stringify(nativeMoves([selected], snapshot.slots));
+  } catch (error) {
+    if (!snapshot.roguelike) throw error;
+    return '[]';
+  }
+}
+
+globalThis.hunterAiChoose = text => decide(text, 'preferred');
+globalThis.hunterAiSearch = text => decide(text, 'search');
+globalThis.hunterAiFallback = text => decide(text, 'fallback');
 
 return {};
 })();
