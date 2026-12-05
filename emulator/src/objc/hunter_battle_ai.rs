@@ -88,8 +88,9 @@ impl WaitChain {
     }
 }
 
-pub(super) fn observe_arena_turn(env: &mut Environment, living: id, imp: GuestFunction) {
+pub(super) fn observe_turn(env: &mut Environment, living: id, imp: GuestFunction) {
     match imp.addr_with_thumb_bit() {
+        BATTLE_START | TURN_COMPLETE if !compatible(env) => (),
         BATTLE_START => env.objc.hunter_battle_ai.waits = WaitChain::default(),
         TURN_COMPLETE => {
             let regs = *env.cpu.regs();
@@ -120,7 +121,7 @@ fn word(env: &Environment, address: u32) -> Option<u32> {
     Some(u32::from_le_bytes(bytes(env, address, 4)?.try_into().ok()?))
 }
 
-fn ivar(env: &Environment, object: id, offset: u32) -> u32 {
+pub(super) fn ivar(env: &Environment, object: id, offset: u32) -> u32 {
     word(env, object.to_bits() + offset).unwrap_or(0)
 }
 
@@ -260,8 +261,12 @@ fn timed_effects(env: &mut Environment, member: id, state: &mut Value) {
                     let carry = f32::from_bits(ivar(env, component, 76));
                     if rate.is_finite() && rate > 0.0 && carry.is_finite() {
                         poison.push(json!({ "until": until, "rate": rate, "carry": carry,
-                            "sourceId": state["id"], "stat": "HP" }));
+                            "sourceId": state["id"], "nativeHp": true }));
                     }
+                }
+                Some("BlockDeathBuffComponent") => {
+                    let previous = state["blockDeathUntil"].as_i64().unwrap_or_default();
+                    state["blockDeathUntil"] = json!(previous.max(i64::from(until)));
                 }
                 Some("StunProcBuffComponent") => {
                     stun.push(json!(ivar(env, component, 68)));
@@ -314,20 +319,25 @@ fn member(env: &mut Environment, battle: id, living: id, active: bool) -> Option
         "id": unique_id(env, living).to_string(), "monsterId": species, "hp": hp.max(0),
         "level": level, "kills": kills, "enteredAt": -elapsed.max(0), "wait": wait.max(0), "stats": stats,
     });
-    if active { timed_effects(env, living, &mut state); }
+    if active {
+        timed_effects(env, living, &mut state);
+        if env.options.hunter_roguelike {
+            if let Some(abilities) = usable_abilities(env, living) {
+                state["nativeSlots"] = json!(abilities.keys().collect::<Vec<_>>());
+            }
+        }
+    }
     Some(state)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Policy {
     V2,
-    V3,
     V6,
 }
 
 fn select_policy(additional_arena: bool, roguelike: bool, scripted_hardmode: bool) -> Option<Policy> {
-    if additional_arena { Some(Policy::V6) }
-    else if roguelike { Some(Policy::V3) }
+    if additional_arena || roguelike { Some(Policy::V6) }
     else if scripted_hardmode { Some(Policy::V2) }
     else { None }
 }
@@ -335,8 +345,64 @@ fn select_policy(additional_arena: bool, roguelike: bool, scripted_hardmode: boo
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 enum Move {
-    Ability { slot: i32, target_ids: Vec<String> },
+    Ability { slot: i32, target_ids: Vec<String>, #[serde(default)] last_attack: bool },
     Delay,
+}
+
+fn usable_abilities(env: &mut Environment, actor: id) -> Option<std::collections::BTreeMap<i32, id>> {
+    let usable = env.objc.get_known_class("UsableAbility", &mut env.mem);
+    let ability_list: id = msg![env; actor abilities];
+    let mut abilities = std::collections::BTreeMap::new();
+    for ability in list(env, ability_list, 64)? {
+        let valid: bool = msg![env; ability isKindOfClass:usable];
+        if valid {
+            let slot: i32 = msg![env; ability slot];
+            if slot > 0 { abilities.insert(slot, ability); }
+        }
+    }
+    Some(abilities)
+}
+
+fn queue_delay(env: &mut Environment, actor: id, battle: id) -> bool {
+    let ability: id = msg_class![env; MonsterTurnPanel buildDelayAbilityForMonster:actor];
+    if ability == nil { return false; }
+    () = msg![env; actor queAbility:ability withArguments:nil abilityPeformEnvironment:battle];
+    true
+}
+
+// Keep Roguelike on the native V6 path even when a combatant or effect is not
+// in the model. Ask the game about legality before using an offensive move.
+fn v6_legal_fallback(env: &mut Environment, ai: id, actor: id, battle: id) -> bool {
+    let opponent: id = msg![env; battle enemyTeamForLiving:actor];
+    let active: id = msg![env; opponent targetableMembers];
+    let targets = list(env, active, 8).unwrap_or_default();
+    let mut attacks = Vec::new();
+    for (slot, ability) in usable_abilities(env, actor).unwrap_or_default() {
+        let picker: id = msg![env; ability targetPickerData];
+        let risky: bool = msg![env; picker randomAll];
+        let self_only: bool = msg![env; picker selfOnly];
+        let friends: i32 = msg![env; picker friendlyTargetsNeeded];
+        let required: i32 = msg![env; picker enemyTargetsNeeded];
+        let all: bool = msg![env; picker allEnemies];
+        if risky || self_only || friends > 0 || (!all && required < 1) { continue; }
+        let count = if all { targets.len() } else { (required as usize).min(targets.len()) };
+        if count > 0 { attacks.push((std::cmp::Reverse(count), slot, ability)); }
+    }
+    attacks.sort_by_key(|&(count, slot, _)| (count, slot));
+    for (std::cmp::Reverse(count), slot, ability) in attacks {
+        for mask in 1u32..1u32 << targets.len() {
+            if mask.count_ones() as usize != count { continue; }
+            let selected: Vec<_> = targets.iter().enumerate()
+                .filter_map(|(index, &target)| ((mask >> index) & 1 != 0).then_some((0, target))).collect();
+            if use_ability(env, ai, actor, battle, ability, &selected) {
+                if env.options.capture_frames { log!("Hardmode V6 legal fallback: slot {slot}"); }
+                return true;
+            }
+        }
+    }
+    let delayed = queue_delay(env, actor, battle);
+    if delayed && env.options.capture_frames { log!("Hardmode V6 legal fallback: delay"); }
+    delayed
 }
 
 fn take_turn(env: &mut Environment, ai: id, actor: id, battle: id, policy: Policy) -> Result<bool, String> {
@@ -376,34 +442,23 @@ fn take_turn(env: &mut Environment, ai: id, actor: id, battle: id, policy: Polic
         .into_iter().enumerate().map(|(index, living)| (living.to_bits(), index)).collect();
     order.sort_by_key(|(wait, other, key)| (*other, *wait, queue_index.get(&targets[key].1.to_bits()).copied()));
     let order: Vec<_> = order.into_iter().map(|(_, _, key)| key).collect();
-    let usable = env.objc.get_known_class("UsableAbility", &mut env.mem);
-    let ability_list: id = msg![env; actor abilities];
-    let mut abilities = std::collections::BTreeMap::new();
-    for ability in list(env, ability_list, 64).ok_or("unexpected ability list")? {
-        let valid: bool = msg![env; ability isKindOfClass:usable];
-        if valid {
-            let slot: i32 = msg![env; ability slot];
-            if slot > 0 { abilities.insert(slot, ability); }
-        }
-    }
+    let abilities = usable_abilities(env, actor).ok_or("unexpected ability list")?;
     let allow_retreat: bool = msg![env; battle allowRetreat];
     let version = format!("{policy:?}");
     let snapshot = json!({
         "actorId": actor_id, "order": order, "allowRetreat": allow_retreat, "teams": snapshot_teams,
         "slots": abilities.keys().collect::<Vec<_>>(), "version": version,
         "idleWaits": env.objc.hunter_battle_ai.waits.count(),
+        "roguelike": env.options.hunter_roguelike,
     });
     let runtime = env.objc.hunter_battle_ai.policy.as_ref().unwrap().as_ref().map_err(Clone::clone)?;
     let output = runtime.call(CStr::from_bytes_with_nul(b"hunterAiChoose\0").unwrap(), &snapshot.to_string())?;
     let choices: Vec<Move> = serde_json::from_str(&output).map_err(|err| err.to_string())?;
     for choice in choices {
-        let (slot, target_ids) = match choice {
-            Move::Ability { slot, target_ids } => (slot, target_ids),
+        let (slot, target_ids, last_attack) = match choice {
+            Move::Ability { slot, target_ids, last_attack } => (slot, target_ids, last_attack),
             Move::Delay if policy == Policy::V6 => {
-                // Same ability and arguments as the Delay button in the original battle UI.
-                let ability: id = msg_class![env; MonsterTurnPanel buildDelayAbilityForMonster:actor];
-                if ability == nil { continue; }
-                () = msg![env; actor queAbility:ability withArguments:nil abilityPeformEnvironment:battle];
+                if !queue_delay(env, actor, battle) { continue; }
                 if env.options.capture_frames { log!("Hardmode {policy:?} native turn: delay"); }
                 return Ok(true);
             }
@@ -414,7 +469,8 @@ fn take_turn(env: &mut Environment, ai: id, actor: id, battle: id, policy: Polic
         if let Some(selected) = selected {
             if use_ability(env, ai, actor, battle, ability, &selected) {
                 if env.options.capture_frames {
-                    log!("Hardmode {policy:?} native turn: slot {slot} targets {target_ids:?}");
+                    let kind = if last_attack { "last attack" } else { "native turn" };
+                    log!("Hardmode {policy:?} {kind}: slot {slot} targets {target_ids:?}");
                 }
                 return Ok(true);
             }
@@ -532,7 +588,7 @@ pub(super) fn try_assign(env: &mut Environment, ai: id, actor: id) -> bool {
         return false;
     }
     let arena = super::hunter_additional_arena::is_current(env, encounter);
-    let roguelike = env.options.hunter_roguelike && encounter != nil;
+    let roguelike = env.options.hunter_roguelike;
     let scripted_hardmode = !arena && !roguelike && env.options.hunter_hardmode_v2
         && scripted_encounter(env, battle, encounter);
     let Some(policy) = select_policy(arena, roguelike, scripted_hardmode) else { return false; };
@@ -542,8 +598,15 @@ pub(super) fn try_assign(env: &mut Environment, ai: id, actor: id) -> bool {
     match take_turn(env, ai, actor, battle, policy) {
         Ok(true) => true,
         result => {
+            let reason = result.err().unwrap_or_else(|| "no legal policy move".into());
+            if roguelike && v6_legal_fallback(env, ai, actor, battle) {
+                if !env.objc.hunter_battle_ai.fallback_logged || env.options.capture_frames {
+                    log!("Hardmode V6 model unavailable; used a legal native move: {reason}");
+                    env.objc.hunter_battle_ai.fallback_logged = true;
+                }
+                return true;
+            }
             if !env.objc.hunter_battle_ai.fallback_logged || env.options.capture_frames {
-                let reason = result.err().unwrap_or_else(|| "no legal policy move".into());
                 log!("Hardmode {policy:?} native fallback: {reason}");
                 env.objc.hunter_battle_ai.fallback_logged = true;
             }
@@ -565,7 +628,8 @@ mod tests {
     fn additional_arena_takes_priority_over_campaign_policies() {
         assert_eq!(select_policy(true, true, true), Some(Policy::V6));
         assert_eq!(select_policy(true, false, false), Some(Policy::V6));
-        assert_eq!(select_policy(false, true, true), Some(Policy::V3));
+        assert_eq!(select_policy(false, true, true), Some(Policy::V6));
+        assert_eq!(select_policy(false, true, false), Some(Policy::V6));
         assert_eq!(select_policy(false, false, true), Some(Policy::V2));
         assert_eq!(select_policy(false, false, false), None);
     }

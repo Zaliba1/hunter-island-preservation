@@ -18,7 +18,7 @@ fusion origins, corrections to Zalibas Expansion, and Hardmode V6 in
 ## Previous releases
 
 **0.2.0-preview.18** adds the optional **Roguelike** campaign with zero wild XP
-and silver, boosted scripted enemies and Hardmode V3. Roguelike keeps a
+and silver, boosted scripted enemies and Hardmode V6. Roguelike keeps a
 separate save for each campaign. See [Roguelike](ROGUELIKE.md).
 
 **0.2.0-preview.10** combines the optional **Zalibas Expansion** campaign and

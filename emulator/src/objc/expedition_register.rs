@@ -48,6 +48,9 @@ struct Defense {
 impl Defense {
     fn new(mission: Escort) -> Self { Self { mission, turns: 0, hull: 4, cover: 0 } }
     fn exposed(&self) -> bool { self.mission == Escort::Workshop || self.turns < 6 }
+    fn perfect_convoy(&self) -> bool {
+        self.mission == Escort::Convoy && self.turns >= 6 && self.hull == 4
+    }
     fn enemy_action(&mut self) {
         if self.exposed() && self.cover == 0 { self.hull = self.hull.saturating_sub(1); }
         self.turns += 1;
@@ -63,8 +66,13 @@ impl Defense {
 
 // The game has one Battle singleton. Its start/end delimit one attempt, including retries.
 thread_local! { static DEFENSE: std::cell::Cell<Option<Defense>> = const { std::cell::Cell::new(None) }; }
+thread_local! { static FINISHED_CONVOY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 
-fn team_number(env: &mut Environment, battle: id, monster: id) -> Option<u32> {
+pub(super) fn perfect_convoy() -> bool {
+    FINISHED_CONVOY.get() || DEFENSE.get().is_some_and(|state| state.perfect_convoy())
+}
+
+pub(super) fn team_number(env: &mut Environment, battle: id, monster: id) -> Option<u32> {
     if monster == nil { return None; }
     let team: id = msg![env; battle teamForLiving:monster];
     if team == nil { return None; }
@@ -86,15 +94,26 @@ fn report_defense(env: &mut Environment, battle: id, key: &'static str, values: 
 }
 
 fn defense_event(env: &mut Environment, receiver: id, address: u32) -> Option<u32> {
-    if address == BATTLE_END { DEFENSE.set(None); return None; }
+    if address == BATTLE_END {
+        if let Some(state) = DEFENSE.take() {
+            FINISHED_CONVOY.set(state.perfect_convoy());
+        }
+        return None;
+    }
     if address == BATTLE_START {
         DEFENSE.set(None);
+        FINISHED_CONVOY.set(false);
+        let encounter: id = msg![env; receiver encounter];
         let key: id = msg![env; receiver questKey];
-        if key == nil { return None; }
-        let mission = match to_rust_string(env, key).as_ref() {
-            "Expedition.HiBlockade2" => Escort::Convoy,
-            "Expedition.HiAbnahme3" => Escort::Workshop,
-            _ => return None,
+        let mission = if super::expedition_challenges::is_convoy_replay(env, encounter) {
+            Escort::Convoy
+        } else {
+            if key == nil { return None; }
+            match to_rust_string(env, key).as_ref() {
+                "Expedition.HiBlockade2" => Escort::Convoy,
+                "Expedition.HiAbnahme3" => Escort::Workshop,
+                _ => return None,
+            }
         };
         DEFENSE.set(Some(Defense::new(mission)));
         log!("Expedition defense: started {:?}", mission);
@@ -155,6 +174,22 @@ mod escort_tests {
         battle.enemy_action();
         assert_eq!(battle.hull, 1);
         assert!(!battle.exposed());
+        assert!(!battle.perfect_convoy());
+    }
+
+    #[test]
+    fn perfect_convoy_requires_both_three_action_covers() {
+        let mut battle = Defense::new(Escort::Convoy);
+        assert!(!battle.perfect_convoy());
+        for _ in 0..2 {
+            battle.cover = 3;
+            for _ in 0..3 {
+                battle.enemy_action();
+            }
+        }
+        assert!(battle.perfect_convoy());
+        battle.enemy_action();
+        assert!(battle.perfect_convoy());
     }
     #[test]
     fn objectives_can_sink_and_workshop_stays_at_risk_after_six() {

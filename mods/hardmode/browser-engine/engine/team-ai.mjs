@@ -119,6 +119,52 @@ export function koProbability(damageAt, hp) {
 const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
 const detail = value => Math.round(value * 10) / 10;
 
+// A lethal forecast is conditional on the next player choosing the attack.
+// Check the lower damage bound and certain targeting before overriding V6.
+export function rankLastAttacks(state, monsters, { catalog, legacy, skillPlans }) {
+  const field = livingOnField(state);
+  const members = new Map(field.map(member => [member.id, member]));
+  const actor = members.get(state.actorId);
+  const clock = state.queue.clock;
+  const next = state.queue.entries.find(entry => entry.id !== actor.id && members.has(entry.id));
+  const foe = members.get(next?.id);
+  if (!foe || foe.side === actor.side || (actor.blockDeathUntil ?? 0) > next.time ||
+      foe.sleepEffects?.some(effect => effect.until > next.time)) return [];
+
+  const actions = source => teamAiActions(field, source, monsters, catalog, {
+    statuses: true, allSupported: true, skillPlans: skillPlans.get(source.monsterId),
+    reserveAvailable: Boolean(state.reserveIds?.[source.side]?.length),
+  }).filter(({ plan }) => damages(plan) && !plan.randomTarget &&
+    (plan.target === 'enemy' || plan.target === 'enemies') &&
+    /^usable[1-9]\d*$/.test(plan.slot) &&
+    (!source.nativeSlots || source.nativeSlots.includes(Number(plan.slot.slice(6)))));
+  const distribution = (source, targetIds, at) =>
+    redirectedTargetChances(redirectionPool(field, source.side, targetIds, at), targetIds);
+  const statsCache = new Map(field.map(member => [member.id, teamStats(state, member, monsters)]));
+  const hit = (source, target, action, roll) => teamHit(state, source, target, monsters, {
+    plan: action.plan, targetIds: action.targetIds, randomUint32: roll, legacy,
+    statsFor: (_, member) => member === members.get(member.id)
+      ? statsCache.get(member.id) : teamStats(state, member, monsters),
+  }).damage;
+
+  if (!actions(foe).some(action => {
+    const chance = distribution(foe, action.targetIds, next.time).get(actor.id) ?? 0;
+    return chance >= 1 - Number.EPSILON && hit(foe, actor, action, 0) >= actor.hp;
+  })) return [];
+
+  const attacks = actions(actor);
+  if (attacks.some(({ plan }) => clock + teamActionCost(actor, clock, plan.activation, plan.noHaste) < next.time)) {
+    return [];
+  }
+  return attacks.map(action => {
+    const damage = [...distribution(actor, action.targetIds, clock)].reduce((total, [id, chance]) => {
+      const target = members.get(id);
+      return total + chance * mean(SAMPLE_ROLLS.map(roll => Math.min(target.hp, hit(actor, target, action, roll))));
+    }, 0);
+    return { action, damage };
+  }).filter(row => row.damage > 0).sort((a, b) => b.damage - a.damage).map(row => row.action);
+}
+
 export const HARDMODE_WEIGHTS = Object.freeze({
   knockout: 1, prevention: 1, followUp: 1, haste: 1, guardian: 1, control: 1,
   support: 1, tempo: 1, exposure: 1, sacrifice: 1, reserve: 1, sleepTactics: 0, retaliation: 0,

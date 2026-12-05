@@ -14,6 +14,11 @@ const BUILD_ROOM_TREASURE_RETURN: u32 = 0x910d5;
 const PICK_UP_SILVER: u32 = 0xb28e1;
 const FLOOR_PREFIX: &str = "Roguelike.DungeonSilver.";
 
+pub(super) fn is_persistent_pickup(env: &mut Environment, silver: id) -> bool {
+    let name: id = msg![env; silver instanceName];
+    name != nil && to_rust_string(env, name).starts_with(FLOOR_PREFIX)
+}
+
 // Positive entries are available. Negative entries record both the original
 // amount and the fact that its chest was opened. An empty ledger is a visit.
 struct FloorSilver(Vec<i32>);

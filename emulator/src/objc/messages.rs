@@ -194,6 +194,11 @@ Type mismatch when sending message {} to {:?}!
         }
         // Keep stack arguments in place, including on a cached guest IMP.
         IMP::Guest(guest_imp) => {
+            if env.options.zalibas_expansion {
+                super::expedition_statistics::before_draw(env, receiver, guest_imp);
+                super::expedition_progress::before_call(env, receiver, guest_imp);
+                super::expedition_milestones::before_call(env, receiver, guest_imp);
+            }
             if (env.options.hunter_hardmode_v2 || env.options.hunter_roguelike || super::hunter_additional_arena::active(env))
                 && guest_imp.addr_with_thumb_bit() == 0x81241
                 && selector.as_str(&env.mem) == "assignAbilityToMonster:"
@@ -208,10 +213,14 @@ Type mismatch when sending message {} to {:?}!
                     return;
                 }
             }
-            if super::hunter_additional_arena::active(env) {
-                super::hunter_battle_ai::observe_arena_turn(env, receiver, guest_imp);
+            if env.options.hunter_roguelike || super::hunter_additional_arena::active(env) {
+                super::hunter_battle_ai::observe_turn(env, receiver, guest_imp);
             }
-            if env.options.zalibas_expansion && super::expedition_register::try_handle(env, receiver, guest_imp) {
+            if env.options.zalibas_expansion
+                && (super::expedition_statistics::register_menu_touch(env, receiver, guest_imp)
+                    || super::expedition_reward_menu::register_menu_touch(env, receiver, guest_imp)
+                    || super::expedition_register::try_handle(env, receiver, guest_imp))
+            {
                 return;
             }
             if env.options.hunter_rare_dragons
@@ -226,10 +235,13 @@ Type mismatch when sending message {} to {:?}!
             }
             // The additional arena handles its own loss and skips the guest implementation.
             super::hunter_defeats::observe(env, receiver, guest_imp);
-            if env.options.hunter_additional_arena
+            if super::hunter_additional_arena::available(env)
                 && (super::hunter_additional_arena::register_menu_touch(env, receiver, guest_imp)
                     || super::hunter_additional_arena::before_guest_call(env, receiver, guest_imp))
             {
+                return;
+            }
+            if super::hunter_roguelike::suppress_practice_reward(env, guest_imp) {
                 return;
             }
             if env.options.hunter_roguelike
@@ -253,11 +265,42 @@ Type mismatch when sending message {} to {:?}!
                     && env.bundle.bundle_identifier() == "pockettrend.hunterisland"
                     && env.bundle.bundle_version() == "2.02"
                     && selector.as_str(&env.mem) == "renderTextureWithWidth:height:";
+                let statistics_button = env.options.zalibas_expansion
+                    && super::expedition_statistics::creates_map_scene(guest_imp);
+                let statistics_town = if statistics_button
+                    && guest_imp.addr_with_thumb_bit() == super::expedition_statistics::TOWN_SCENE
+                {
+                    id::from_bits(env.cpu.regs()[2])
+                } else {
+                    nil
+                };
+                let track_walk = env.options.zalibas_expansion
+                    && super::expedition_progress::tracks_move(env, receiver, guest_imp);
                 guest_imp.call_without_pushing_stack_frame(env);
+                if env.options.zalibas_expansion {
+                    super::expedition_milestones::after_call(env, receiver, guest_imp);
+                }
+                if track_walk {
+                    let regs = *env.cpu.regs();
+                    let flags = env.cpu.cpsr();
+                    super::expedition_progress::after_move(env);
+                    *env.cpu.regs_mut() = regs;
+                    env.cpu.set_cpsr(flags);
+                }
+                if statistics_button {
+                    let regs = *env.cpu.regs();
+                    let flags = env.cpu.cpsr();
+                    super::expedition_statistics::install_button(env, id::from_bits(regs[0]), statistics_town);
+                    *env.cpu.regs_mut() = regs;
+                    env.cpu.set_cpsr(flags);
+                }
                 if env.options.hunter_roguelike {
                     super::hunter_roguelike::after_guest_call(env, receiver, guest_imp);
                 }
-                if env.options.hunter_additional_arena && guest_imp.addr_with_thumb_bit() == 0x12885d {
+                if super::hunter_additional_arena::available(env)
+                    && (guest_imp.addr_with_thumb_bit() == 0x12885d
+                        || (guest_imp.addr_with_thumb_bit() == 0x86415 && super::hunter_additional_arena::active(env)))
+                {
                     let regs = *env.cpu.regs();
                     let flags = env.cpu.cpsr();
                     super::hunter_additional_arena::after_guest_call(env, receiver, guest_imp);

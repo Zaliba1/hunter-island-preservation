@@ -31,6 +31,11 @@ mod hunter_rare_dragons;
 mod hunter_silver_exchange;
 mod hunter_battle_ai;
 mod hunter_defeats;
+mod expedition_statistics;
+mod expedition_progress;
+mod expedition_challenges;
+mod expedition_milestones;
+mod expedition_reward_menu;
 mod hunter_roguelike;
 mod hunter_additional_arena;
 pub(crate) mod hunter_history;
@@ -109,6 +114,9 @@ pub struct ObjC {
     hunter_exchange_save: Option<hunter_silver_exchange::SaveReceipt>,
     hunter_battle_ai: hunter_battle_ai::State,
     hunter_defeats: hunter_defeats::State,
+    expedition_notices: expedition_statistics::Notices,
+    expedition_tracker: expedition_progress::Tracker,
+    convoy_replay: id,
     hunter_roguelike: hunter_roguelike::State,
     hunter_additional_arena: hunter_additional_arena::State,
     updraft_encounter: bool,
@@ -146,6 +154,9 @@ impl ObjC {
             hunter_exchange_save: None,
             hunter_battle_ai: hunter_battle_ai::State::default(),
             hunter_defeats: hunter_defeats::State::default(),
+            expedition_notices: expedition_statistics::Notices::default(),
+            expedition_tracker: expedition_progress::Tracker::default(),
+            convoy_replay: nil,
             hunter_roguelike: hunter_roguelike::State::default(),
             hunter_additional_arena: hunter_additional_arena::State::default(),
             updraft_encounter: false,

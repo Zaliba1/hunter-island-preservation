@@ -13,7 +13,7 @@ final class ModOptions {
     private static final String ROGUELIKE = "--hunter-roguelike";
     private static final String[][] OPTIONS = {
         {"--zalibas-expansion", "Zalibas Expansion"},
-        {ROGUELIKE, "Roguelike (separate campaign, Hardmode V3)"},
+        {ROGUELIKE, "Roguelike (separate campaign, Hardmode V6)"},
         {"--hunter-rare-dragons", "Find rare starter dragons more often (5% per wild battle)"},
         {"--hunter-silver-exchange", "Exchange silver for gold (50:1)"},
         {"--hunter-no-arena-cooldown", "Skip the 12-hour arena wait"},

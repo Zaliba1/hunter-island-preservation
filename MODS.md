@@ -7,7 +7,7 @@ The modifications target Hunter Island 2.02.
 | Option | Effect |
 | --- | --- |
 | More frequent starter dragons | 5% chance per ordinary wild encounter on the four original encounter tiles |
-| Roguelike | New campaign with Hardmode V3, tougher scripted enemies and rebalanced rewards |
+| Roguelike | New campaign with Hardmode V6, tougher scripted enemies and rebalanced rewards |
 | Gravestone codes in Orlen | Enter a Monsterpedia number (1–360) at the gravestone in Orlen to receive that entry |
 | Exchange silver for gold | Shop action exchanging 50 silver for 1 gold |
 | No 12-hour colosseum cooldown | The next local arena battle can start immediately |
@@ -18,6 +18,81 @@ The modifications target Hunter Island 2.02.
 See [TEST_PROFILE.md](TEST_PROFILE.md) for contents, separate directories,
 switching back to normal saves and the persistent testing marker.
 
+## Zalibas Expansion records
+
+Select **Stats** at the top of the map to view party defeats, wild overworld
+battles, the most farmed tile and exploration progress for the current save.
+Open **Achievements** next to it and select any achievement to read its
+condition. The strongest single
+hit measures how many HP one hit actually removed from one enemy. The
+record counts player-team hits from completed local battles, and **Heavy Hit**
+unlocks at 500 HP. **Triple Knockout** counts distinct enemies defeated with
+one ability. It can be earned in repeatable fights. Newly earned achievements
+appear briefly with a star icon.
+
+**Cartographer** counts distinct overworld tiles actually visited, including
+both islands and Expansion paths. Stats shows the total and the number
+visited. **Unscathed** requires winning a bonus Colosseum fight without
+losing an Arkadion. **Win Streak** requires beating three different bonus
+teams in a row. **Safe Passage** requires winning the barque escort at full
+hull. The escort can be replayed in Darandal after Tiamat or after completing
+the original escort quest. The bonus teams remain available after the local
+Colosseum tournament. Once Class S is finished, choosing the arena in town
+opens the list of additional teams.
+
+The second achievements page covers Tiamat, the final rounds of regular
+Arena classes E, C and S, and entering the Infinite Dungeon and reaching
+floors 50 and 100. Existing saves use their recorded quest, tournament and
+dungeon progress. **Questmaster** counts the 140 local quests from the
+original game and the final step of each of the 39 Expansion questlines.
+Alternative routes within an Expansion questline count towards the same
+ending. **Completionist** combines the other 19 achievements, all four of
+Casper’s training challenges and the 353 non-summon forms with documented
+local acquisition routes. The Monsterpedia’s ownership history counts forms
+that have since evolved, been fused or been released.
+
+**Last Stand** is a battle notice for defeating Tiamat or Cryowyrm with
+just one surviving Arkadion below full HP, including the reserve in the
+survivor count.
+
+The monster register quest remains available through its NPC. The desktop
+save inspector also shows the hit record and the full per-tile breakdown.
+
+## Expansion rewards
+
+Open **Rewards** from Achievements, Orlen or the additional Colosseum menu.
+Prizes and the win ledger belong to the current save. First Encounter grants
+150 silver and First Victory grants 250. Cartographer grants a Wish Egg
+voucher, and Master of the Void grants a Rank S Egg voucher. Saved achievements
+count when you first load a compatible save.
+
+The first victory over each historical team gives 3 arena marks and reveals
+its lineup. Three consecutive rematch wins against different teams give 1
+more mark. A loss ends the series. Collector’s Gold Eggs arrive after 3, 6
+and 10 distinct first wins. Each egg checks your Monsterpedia when opened and
+hatches a randomly selected, available Rank A species you have never owned.
+Routes include available wild encounters, quest habitats, the nursery and
+the regular Gold Egg pool. Fusion-exclusive and unique Orbling quest forms
+stay tied to their acquisition rules. Once every eligible species is recorded,
+a Collector’s Gold Egg can hatch any registered form in the unlocked egg pool
+at Rank S. The Rank S Egg uses that same selection.
+
+Once the Orlen nursery unlocks, exchange 6 marks for a Wish Egg with one of
+15 species at Rank A or 12 marks for an eligible species already recorded in
+your Monsterpedia at Rank S. Achievement vouchers can be used as soon as
+earned and are used before marks. Hatchlings join the bench.
+
+Completionist unlocks the three-round **Endurance Tournament**. Continue the
+run from the additional Colosseum menu after each victory. Surviving Arkadions
+carry their remaining HP into the next fight and knocked-out Arkadions rest
+for the rest of the run. Your starting Ocarina stays equipped. All three
+opponents bring a Gold Ocarina. A defeat, a regular
+bonus fight or closing the game ends the run. A tournament victory grants
+3 marks and the first victory also grants a Rank S Egg voucher.
+
+Older versions kept only the current arena streak. Any team IDs still
+recorded in that streak count toward first-win prizes on upgrade.
+
 ## Roguelike
 
 Choose **Roguelike** under **Advanced** and start a new game. The base campaign
@@ -27,9 +102,11 @@ alongside it. The launcher disables silver exchange, gravestone codes, more
 frequent starter dragons and the three testing collections while Roguelike is on.
 
 - Ordinary wild battles and Expansion capture trails award zero experience and silver and retain their authored enemy levels. Captures and other loot follow the encounter's rules.
-- Scripted story and side battles award twice the experience and silver specified by the game's battle reward logic.
+- Roguelike applies a 20% reduction to earned silver and experience. Scripted story and side battles still use their double reward multiplier, giving 160% of the original amount after the reduction.
 - Scripted enemy levels increase by **+1, +3, +5, +7, +9, +11, +13** across the seven regions, up to the game's level cap. Towns and dungeon entrances follow nearby overworld areas. Additional Arena Fights retain level 75 on both sides.
-- The enemy AI uses Hardmode V3 in wild, story and regular arena battles. Additional Arena Fights use Hardmode V6. The original game handles turns that the active policy cannot model.
+- The enemy AI uses Hardmode V6 in all Roguelike battles. A projected lethal hit can make it prioritize immediate damage. When the search cannot model a turn, the Roguelike adapter uses a legal native attack or Delay.
+- The first capture tutorial guarantees the catch. Elemental Ocarina boosts are capped at 20%. Rare wild species have at least 5% per monster draw at their first regular overworld location.
+- Additional Arena Fights with duplicate species require confirmation and run as practice without rewards, achievements or records.
 - Golden egg spins land on one of the rare rewards shown on the right. The game generates those rewards for each spin.
 - All authored fusion recipes in the selected campaign are available from the beginning. Ingredients are still consumed by the native fusion system.
 
@@ -85,7 +162,8 @@ Enable **Additional Arena Fights (Hardmode V6)** in the launcher and enter a Col
 Hunter Island. Select **Additional Arena Fights** on the tournament screen.
 The ten teams are ordered by their level-75, rank-S results in a V3 round robin.
 Each fight uses a battle-only copy of your current party. Both sides fight
-at level 75 and rank S with the Ocarina in your first license slot. The CPU
+at level 75 and rank S. Your party uses the Ocarina in your first license
+slot. The opposing team always uses the Gold Ocarina sold in Reijin. The CPU
 uses Hardmode V6 for these fights, including the original game's Delay action.
 The roster includes the historical Arkwin team. The menu and team names follow the game's
 English, German, French, Spanish, Italian or Japanese language selection.

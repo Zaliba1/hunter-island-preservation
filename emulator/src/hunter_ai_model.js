@@ -1591,8 +1591,9 @@ function selectNext(state, monsters, command = {}, legacy = false) {
         effect.carry = tick.carry;
         if (!tick.amount) continue;
         const source = state.combatants.find(combatant => combatant.id === effect.sourceId) ?? member;
-        const damage = fixedHit(state, source, member, monsters, { amount: tick.amount, kind: effect.stat,
-          element: effect.element ?? definition(monsters, member.monsterId).element, sourceLevel: effect.sourceLevel, legacy });
+        const damage = effect.nativeHp ? Math.min(member.hp, tick.amount)
+          : fixedHit(state, source, member, monsters, { amount: tick.amount, kind: effect.stat,
+            element: effect.element ?? definition(monsters, member.monsterId).element, sourceLevel: effect.sourceLevel, legacy });
         member.hp -= damage;
         event(state, 'poisonDamage', { actorId: source.id, targetId: member.id, damage });
         afterHit(state, member);
@@ -2380,6 +2381,52 @@ function koProbability(damageAt, hp) {
 const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
 const detail = value => Math.round(value * 10) / 10;
 
+// A lethal forecast is conditional on the next player choosing the attack.
+// Check the lower damage bound and certain targeting before overriding V6.
+function rankLastAttacks(state, monsters, { catalog, legacy, skillPlans }) {
+  const field = livingOnField(state);
+  const members = new Map(field.map(member => [member.id, member]));
+  const actor = members.get(state.actorId);
+  const clock = state.queue.clock;
+  const next = state.queue.entries.find(entry => entry.id !== actor.id && members.has(entry.id));
+  const foe = members.get(next?.id);
+  if (!foe || foe.side === actor.side || (actor.blockDeathUntil ?? 0) > next.time ||
+      foe.sleepEffects?.some(effect => effect.until > next.time)) return [];
+
+  const actions = source => teamAiActions(field, source, monsters, catalog, {
+    statuses: true, allSupported: true, skillPlans: skillPlans.get(source.monsterId),
+    reserveAvailable: Boolean(state.reserveIds?.[source.side]?.length),
+  }).filter(({ plan }) => damages(plan) && !plan.randomTarget &&
+    (plan.target === 'enemy' || plan.target === 'enemies') &&
+    /^usable[1-9]\d*$/.test(plan.slot) &&
+    (!source.nativeSlots || source.nativeSlots.includes(Number(plan.slot.slice(6)))));
+  const distribution = (source, targetIds, at) =>
+    redirectedTargetChances(redirectionPool(field, source.side, targetIds, at), targetIds);
+  const statsCache = new Map(field.map(member => [member.id, teamStats(state, member, monsters)]));
+  const hit = (source, target, action, roll) => teamHit(state, source, target, monsters, {
+    plan: action.plan, targetIds: action.targetIds, randomUint32: roll, legacy,
+    statsFor: (_, member) => member === members.get(member.id)
+      ? statsCache.get(member.id) : teamStats(state, member, monsters),
+  }).damage;
+
+  if (!actions(foe).some(action => {
+    const chance = distribution(foe, action.targetIds, next.time).get(actor.id) ?? 0;
+    return chance >= 1 - Number.EPSILON && hit(foe, actor, action, 0) >= actor.hp;
+  })) return [];
+
+  const attacks = actions(actor);
+  if (attacks.some(({ plan }) => clock + teamActionCost(actor, clock, plan.activation, plan.noHaste) < next.time)) {
+    return [];
+  }
+  return attacks.map(action => {
+    const damage = [...distribution(actor, action.targetIds, clock)].reduce((total, [id, chance]) => {
+      const target = members.get(id);
+      return total + chance * mean(SAMPLE_ROLLS.map(roll => Math.min(target.hp, hit(actor, target, action, roll))));
+    }, 0);
+    return { action, damage };
+  }).filter(row => row.damage > 0).sort((a, b) => b.damage - a.damage).map(row => row.action);
+}
+
 const HARDMODE_WEIGHTS = Object.freeze({
   knockout: 1, prevention: 1, followUp: 1, haste: 1, guardian: 1, control: 1,
   support: 1, tempo: 1, exposure: 1, sacrifice: 1, reserve: 1, sleepTactics: 0, retaliation: 0,
@@ -2745,7 +2792,7 @@ function chooseHardmodeTeamAction(state, monsters, options = {}) {
   return { ...best.action, explanation: { ...best.summary, alternatives: ranked.slice(1, 3).map(row => row.summary) } };
 }
 
-return {SAMPLE_ROLLS,teamAiActions,chooseStandardTeamAction,teamActionCommand,koProbability,HARDMODE_WEIGHTS,rankHardmodeTeamActions,chooseHardmodeTeamAction};
+return {SAMPLE_ROLLS,teamAiActions,chooseStandardTeamAction,teamActionCommand,koProbability,rankLastAttacks,HARDMODE_WEIGHTS,rankHardmodeTeamActions,chooseHardmodeTeamAction};
 })();
 const _module24 = (() => {
 const { livingOnField } = _module13;
@@ -3190,7 +3237,7 @@ const _module0 = (() => {
 // SPDX-License-Identifier: MPL-2.0
 const { buildBattleContent } = _module1;
 const { createTeamBattle, teamStats } = _module2;
-const { rankHardmodeTeamActions } = _module21;
+const { rankHardmodeTeamActions, rankLastAttacks } = _module21;
 const { chooseSearchTeamAction } = _module23;
 const { EVOLVED_HARDMODE_WEIGHTS, EVOLVED_HARDMODE_V2_SEARCH, EVOLVED_HARDMODE_V3, EVOLVED_HARDMODE_V6 } = _module25;
 const { combatSkillOptions } = _module8;
@@ -3230,9 +3277,10 @@ function assemble(snapshot) {
   state.nativeIdleWaits = snapshot.idleWaits;
   for (const member of state.combatants) {
     const current = live.get(member.id);
-    const { hp, stats, enteredAt, kills, hasteEffects, sleepEffects, guardEffects, poisonEffects, buffs, stunGifts, venomGifts } = current;
+    const { hp, stats, enteredAt, kills, hasteEffects, sleepEffects, guardEffects, poisonEffects, buffs, stunGifts, venomGifts,
+      blockDeathUntil, nativeSlots } = current;
     Object.assign(member, { hp, maxHP: Math.max(hp, stats.MaxHP), enteredAt, kills, targetPriority: current.targetPriority ?? member.targetPriority,
-      hasteEffects, sleepEffects, guardEffects, poisonEffects, buffs, stunGifts, venomGifts });
+      hasteEffects, sleepEffects, guardEffects, poisonEffects, buffs, stunGifts, venomGifts, blockDeathUntil, nativeSlots });
   }
   for (const member of state.combatants) {
     const current = live.get(member.id);
@@ -3249,10 +3297,20 @@ globalThis.hunterAiChoose = text => {
   const { monsters, skillPlans, catalog, legacy } = model;
   const profile = profiles[snapshot.version];
   const rules = { catalog, legacy, statuses: true, weights: profile.weights, skillPlans, explain: false };
-  const selected = chooseSearchTeamAction(state, monsters, rules, profile.search);
   const alternatives = rankHardmodeTeamActions(state, monsters, rules).map(row => row.action);
+  const last = snapshot.roguelike && snapshot.version === 'V6' ? rankLastAttacks(state, monsters, rules) : [];
+  let selected;
+  try {
+    selected = chooseSearchTeamAction(state, monsters, rules, profile.search);
+  } catch (error) {
+    if (!snapshot.roguelike || !alternatives.length) throw error;
+    selected = alternatives[0];
+  }
   const moves = [], seen = new Set();
-  for (const { plan, targetIds } of [selected, ...alternatives]) {
+  const finish = new Set(last);
+  for (const action of [...last, selected, ...alternatives]) {
+    if (!action) continue;
+    const { plan, targetIds } = action;
     if (plan.effect === 'delay') {
       moves.push({ kind: 'delay' });
       continue;
@@ -3263,7 +3321,7 @@ globalThis.hunterAiChoose = text => {
     const key = JSON.stringify([slot, targetIds]);
     if (seen.has(key)) continue;
     seen.add(key);
-    moves.push({ kind: 'ability', slot, targetIds });
+    moves.push({ kind: 'ability', slot, targetIds, ...(finish.has(action) ? { lastAttack: true } : {}) });
   }
   return JSON.stringify(moves);
 };

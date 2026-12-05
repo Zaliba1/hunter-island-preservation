@@ -19,8 +19,19 @@ const MAP_SET_POI: u32 = 0x13a5c9;
 const MONSTER_XP_AWARD: u32 = 0xbc87d;
 const AWARD_XP: u32 = 0xb3dd9;
 const XP_POPUP: u32 = 0xd1e25;
+const ADD_SPIRIT_XP: u32 = 0xdfe81;
+const ADD_SILVER: u32 = 0xe0565;
+const SILVER_AMOUNT: u32 = 0xb2925;
+const SILVER_AMOUNT_IVAR: u32 = 156;
+const CAPTURE_STATUS: u32 = 0xbc045;
+const CAPTURE_CHANCE: u32 = 0xbc3cd;
 const WORLD_VICTORY: u32 = 0x9bc91;
 const TOWN_VICTORY: u32 = 0x17f80d;
+const DUNGEON_VICTORY: u32 = 0x95d39;
+const DUNGEON_ROOM_IVAR: u32 = 60;
+const ROOM_ENTER_LOGIC: u32 = 0x132a8d;
+const SHOW_LOOT: u32 = 0x108919;
+const ROOM_LOOT_RETURN: u32 = 0x132d2f;
 const BUILD_ENCOUNTER_DATA: u32 = 0x8c265;
 const DUNGEON_ENCOUNTER_DATA_RETURN: u32 = 0x90c77;
 const START_BATTLE_EVENT_DATA_RETURN: u32 = 0x1800b3;
@@ -45,13 +56,25 @@ enum Rewards {
 }
 
 impl Rewards {
-    fn amount(self, native: u32) -> u32 {
+    fn multiplier(self) -> u32 {
         match self {
-            Self::Normal => native,
+            Self::Normal => 1,
             Self::Wild => 0,
-            Self::Story => native.saturating_mul(2),
+            Self::Story => 2,
         }
     }
+
+    fn experience(self, native: u32) -> u32 {
+        reduced_reward(native, self.multiplier())
+    }
+
+    fn raw_silver(self, native: u32) -> u32 {
+        native.saturating_mul(self.multiplier())
+    }
+}
+
+pub(super) fn reduced_reward(amount: u32, multiplier: u32) -> u32 {
+    ((u64::from(amount) * u64::from(multiplier) * 4) / 5).min(u64::from(u32::MAX)) as u32
 }
 
 fn battle_rewards(habitat: bool, normal: bool, scripted: bool) -> Rewards {
@@ -75,6 +98,9 @@ pub(super) struct State {
     regions: Option<BTreeMap<String, u8>>,
     map_bonus: u8,
     rewards: Rewards,
+    tutorial_battle: Option<id>,
+    wild_victory_room: Option<id>,
+    opening_wild_victory_room: bool,
     habitat_encounters: HashSet<id>,
     dungeon_treasure_rooms: Option<Vec<id>>,
     preview_wheel: Option<id>,
@@ -98,6 +124,7 @@ fn objects(env: &mut Environment, array: id) -> Vec<id> {
 }
 
 fn prepare_battle(env: &mut Environment, battle: id) {
+    env.objc.hunter_roguelike.wild_victory_room = None;
     let encounter: id = msg![env; battle encounter];
     let quest: id = msg![env; battle questKey];
     let class = hunter_battle_ai::class_name(env, encounter);
@@ -110,9 +137,13 @@ fn prepare_battle(env: &mut Environment, battle: id) {
     let scripted = local && hunter_battle_ai::scripted_encounter(env, battle, encounter);
     let habitat = env.objc.hunter_roguelike.habitat_encounters.contains(&encounter);
     let normal = !local || (ordinary_arena && quest == nil) || custom_arena;
-    let rewards = battle_rewards(habitat, normal, scripted);
+    let practice = hunter_additional_arena::practice(env, encounter);
+    let rewards = if practice { Rewards::Wild } else { battle_rewards(habitat, normal, scripted) };
     env.objc.hunter_roguelike.rewards = rewards;
-    if !uses_regional_bonus(scripted, habitat, custom_arena) {
+    let unique: id = msg![env; battle uniqueKey];
+    let tutorial = unique != nil && matches!(to_rust_string(env, unique).as_ref(), "FirstCaptureBattle" | "FirstCapture");
+    env.objc.hunter_roguelike.tutorial_battle = tutorial.then_some(battle);
+    if !uses_regional_bonus(scripted, habitat, custom_arena) || tutorial {
         if env.options.capture_frames { log!("Hunter Roguelike battle: enemies unchanged, rewards {rewards:?}"); }
         return;
     }
@@ -153,16 +184,43 @@ fn prepare_battle(env: &mut Environment, battle: id) {
     if env.options.capture_frames { log!("Hunter Roguelike battle: enemies +{bonus}, rewards {rewards:?}"); }
 }
 
-fn scaled_loot(env: &mut Environment, items: id) -> id {
-    let rewards = env.objc.hunter_roguelike.rewards;
+fn tutorial_target(env: &mut Environment, receiver: id) -> bool {
+    let Some(tutorial) = env.objc.hunter_roguelike.tutorial_battle else { return false };
+    let battle: id = msg_class![env; Battle sharedInstance];
+    if battle != tutorial { return false; }
+    let team: id = msg![env; battle teamForLiving:receiver];
+    let side: i32 = msg![env; team teamNumber];
+    side == 1
+        && hunter_battle_ai::class_name(env, receiver) == Some("Monster")
+        && super::hunter_history::monster_species(env, receiver).as_deref() == Some("Earthcoyote01")
+}
+
+fn guarantee_tutorial_capture(env: &mut Environment, receiver: id, address: u32) -> bool {
+    let regs = *env.cpu.regs();
+    let flags = env.cpu.cpsr();
+    let allowed = tutorial_target(env, receiver);
+    *env.cpu.regs_mut() = regs;
+    env.cpu.set_cpsr(flags);
+    if !allowed { return false; }
+    if address == CAPTURE_CHANCE && regs[3] != 0 {
+        // The native float roll can round up to exactly 1.0 and uses a strict comparison.
+        let certain = 1.0_f32.to_bits() + 1;
+        env.mem.write(Ptr::from_bits(regs[3]), certain);
+        if env.options.capture_frames { log!("Hunter Roguelike tutorial capture: guaranteed"); }
+    }
+    env.cpu.regs_mut()[0] = 0;
+    true
+}
+
+fn scaled_loot(env: &mut Environment, items: id, rewards: Rewards) -> id {
     if rewards == Rewards::Normal || items == nil { return items; }
     let silver_class = env.objc.get_known_class("Silver", &mut env.mem);
     let result: id = msg_class![env; NSMutableArray array];
     for item in objects(env, items) {
         let silver: bool = msg![env; item isKindOfClass:silver_class];
-        let item = if silver {
-            let amount: i32 = msg![env; item amount];
-            let amount = rewards.amount(amount.max(0) as u32).min(i32::MAX as u32) as i32;
+        let item = if silver && !dungeon_silver::is_persistent_pickup(env, item) {
+            let amount: i32 = ivar(env, item, SILVER_AMOUNT_IVAR);
+            let amount = rewards.raw_silver(amount.max(0) as u32).min(i32::MAX as u32) as i32;
             if amount == 0 { continue; }
             msg_class![env; Silver pileOfSilverWithAmount:amount]
         } else { item };
@@ -178,12 +236,31 @@ fn ivar<T: crate::mem::SafeRead>(env: &Environment, object: id, offset: u32) -> 
 fn adjust_victory_loot(env: &mut Environment, encounter: id, offset: u32) {
     let slot = Ptr::from_bits(encounter.to_bits() + offset);
     let original: id = env.mem.read(slot);
-    let scaled = scaled_loot(env, original);
+    let rewards = env.objc.hunter_roguelike.rewards;
+    let scaled = scaled_loot(env, original, rewards);
     if scaled != original {
         let kept = retain(env, scaled);
         env.mem.write(slot, kept);
         release(env, original);
     }
+}
+
+fn enter_room(env: &mut Environment, node: id, imp: GuestFunction) -> bool {
+    let Some(pending) = env.objc.hunter_roguelike.wild_victory_room else { return false };
+    let regs = *env.cpu.regs();
+    let flags = env.cpu.cpsr();
+    let room: id = msg![env; node room];
+    *env.cpu.regs_mut() = regs;
+    env.cpu.set_cpsr(flags);
+    if room != pending { return false; }
+
+    // Guarded loot is opened by the returning room, after battle reward logic.
+    // Unrelated room entries and already persisted chest items remain intact.
+    env.objc.hunter_roguelike.wild_victory_room = None;
+    env.objc.hunter_roguelike.opening_wild_victory_room = true;
+    imp.call_without_pushing_stack_frame(env);
+    env.objc.hunter_roguelike.opening_wild_victory_room = false;
+    true
 }
 
 fn adjust_generated_silver(env: &mut Environment, data: id, rewards: Rewards) {
@@ -204,7 +281,7 @@ fn adjust_generated_silver(env: &mut Environment, data: id, rewards: Rewards) {
             let args: id = msg![env; item objectForKey:args_key];
             let amount: id = msg![env; args objectForKey:amount_key];
             let amount: i32 = msg![env; amount intValue];
-            let amount = rewards.amount(amount.max(0) as u32).min(i32::MAX as u32) as i32;
+            let amount = rewards.raw_silver(amount.max(0) as u32).min(i32::MAX as u32) as i32;
             if amount == 0 { continue; }
             msg_class![env; Silver pileOfSilverCreationDictionaryForAmount:amount]
         };
@@ -283,6 +360,19 @@ fn display_opacity(env: &mut Environment, node: id, depth: u8) -> u8 {
     objects(env, children).into_iter().map(|child| display_opacity(env, child, depth + 1)).max().unwrap_or(0)
 }
 
+pub(super) fn suppress_practice_reward(env: &mut Environment, imp: GuestFunction) -> bool {
+    if !hunter_additional_arena::practice_active(env) { return false; }
+    let lr = env.cpu.regs()[Cpu::LR];
+    if imp.addr_with_thumb_bit() == MONSTER_XP_AWARD && lr == 0x16ee73 {
+        env.cpu.regs_mut()[0] = 0;
+        return true;
+    }
+    if imp.addr_with_thumb_bit() == AWARD_XP && lr == 0x16f1a7 {
+        env.cpu.regs_mut()[2] = 0;
+    }
+    false
+}
+
 pub(super) fn before_guest_call(env: &mut Environment, receiver: id, imp: GuestFunction) -> bool {
     if dungeon_silver::before_guest_call(env, receiver, imp) {
         return true;
@@ -305,6 +395,37 @@ pub(super) fn before_guest_call(env: &mut Environment, receiver: id, imp: GuestF
         return false;
     }
     match address {
+        DUNGEON_VICTORY if env.objc.hunter_roguelike.rewards == Rewards::Wild => {
+            let room: id = ivar(env, receiver, DUNGEON_ROOM_IVAR);
+            env.objc.hunter_roguelike.wild_victory_room = (room != nil).then_some(room);
+            return false;
+        }
+        ROOM_ENTER_LOGIC => return enter_room(env, receiver, imp),
+        SHOW_LOOT if lr == ROOM_LOOT_RETURN && env.objc.hunter_roguelike.opening_wild_victory_room => {
+            let flags = env.cpu.cpsr();
+            let items = scaled_loot(env, id::from_bits(regs[2]), Rewards::Wild);
+            *env.cpu.regs_mut() = regs;
+            env.cpu.set_cpsr(flags);
+            env.cpu.regs_mut()[2] = items.to_bits();
+            if env.options.capture_frames { log!("Hunter Roguelike: wild dungeon victory loot filtered"); }
+            return false;
+        }
+        CAPTURE_STATUS | CAPTURE_CHANCE => return guarantee_tutorial_capture(env, receiver, address),
+        ADD_SILVER | ADD_SPIRIT_XP if (regs[2] as i32) > 0 => {
+            let amount = reduced_reward(regs[2], 1);
+            // Spirit training also uses one-point increments. Keep those trainable.
+            env.cpu.regs_mut()[2] = if address == ADD_SPIRIT_XP { amount.max(1) } else { amount };
+            if address == ADD_SILVER && env.options.capture_frames {
+                log!("Hunter Roguelike silver: {} -> {amount}", regs[2]);
+            }
+            return false;
+        }
+        SILVER_AMOUNT => {
+            // Native Silver pickup passes the raw ivar directly to addSilver:.
+            let raw: i32 = ivar(env, receiver, SILVER_AMOUNT_IVAR);
+            env.cpu.regs_mut()[0] = if raw > 0 { reduced_reward(raw as u32, 1) } else { raw as u32 };
+            return true;
+        }
         ENCOUNTER_DEALLOC => {
             env.objc.hunter_roguelike.habitat_encounters.remove(&receiver);
             return false;
@@ -313,12 +434,17 @@ pub(super) fn before_guest_call(env: &mut Environment, receiver: id, imp: GuestF
             env.cpu.regs_mut()[0] = 0;
             return true;
         }
-        AWARD_XP if lr == 0x16f1a7 && env.objc.hunter_roguelike.rewards == Rewards::Story => {
-            env.cpu.regs_mut()[2] = Rewards::Story.amount(regs[2]);
+        AWARD_XP => {
+            let rewards = if lr == 0x16f1a7 { env.objc.hunter_roguelike.rewards } else { Rewards::Normal };
+            let amount = rewards.experience(regs[2]);
+            env.cpu.regs_mut()[2] = amount;
+            if env.options.capture_frames && regs[2] > 0 {
+                log!("Hunter Roguelike experience: {} -> {amount}", regs[2]);
+            }
             return false;
         }
-        XP_POPUP if lr == 0x16f429 && env.objc.hunter_roguelike.rewards == Rewards::Story => {
-            env.cpu.regs_mut()[3] = Rewards::Story.amount(regs[3]);
+        XP_POPUP if lr == 0x16f429 => {
+            env.cpu.regs_mut()[3] = env.objc.hunter_roguelike.rewards.experience(regs[3]);
             return false;
         }
         EGG_WHEEL_INIT => {
@@ -430,9 +556,9 @@ mod tests {
     #[test]
     fn encounter_rewards_are_independent_of_normal_rewards() {
         for value in [0, 1, 400, u32::MAX / 2] {
-            assert_eq!(Rewards::Wild.amount(value), 0);
-            assert_eq!(Rewards::Story.amount(value), value * 2);
-            assert_eq!(Rewards::Normal.amount(value), value);
+            assert_eq!(Rewards::Wild.raw_silver(value), 0);
+            assert_eq!(Rewards::Story.raw_silver(value), value * 2);
+            assert_eq!(Rewards::Normal.raw_silver(value), value);
         }
     }
 
@@ -445,3 +571,11 @@ mod tests {
     }
 }
 
+    #[test]
+    fn economy_discount_applies_once_after_the_encounter_multiplier() {
+        assert_eq!(Rewards::Story.experience(101), 161);
+        assert_eq!(Rewards::Normal.experience(101), 80);
+        assert_eq!(Rewards::Wild.experience(101), 0);
+        assert_eq!(reduced_reward(Rewards::Story.raw_silver(101), 1), 161);
+        assert_eq!(reduced_reward(i32::MAX as u32, 1), 1_717_986_917);
+    }

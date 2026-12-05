@@ -7,6 +7,9 @@ use serde::Deserialize;
 use serde_json::Value as Json;
 use std::{collections::BTreeMap, error::Error, io::{Cursor, Read, Write}, path::Path};
 
+#[path = "roguelike_resources.rs"]
+mod roguelike_resources;
+
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 type Catalog = BTreeMap<String, Value>;
 const LIMIT: u64 = 32 * 1024 * 1024;
@@ -79,21 +82,50 @@ fn read(mut reader: impl Read) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
+fn map_layer(map: &str, name: &str, tile_count: usize) -> Result<(std::ops::Range<usize>, Vec<u8>)> {
+    let layer = map.find(&format!("<layer name=\"{name}\"")).ok_or("missing map layer")?;
+    let data = "<data encoding=\"base64\" compression=\"zlib\">";
+    let start = layer + map[layer..].find(data).ok_or("missing layer data")? + data.len();
+    let end = start + map[start..].find("</data>").ok_or("invalid map layer")?;
+    let encoded: Vec<u8> = map[start..end].bytes().filter(|c| !c.is_ascii_whitespace()).collect();
+    let compressed = STANDARD.decode(encoded)?;
+    let bytes = read(ZlibDecoder::new(&compressed[..]))?;
+    if bytes.len() != tile_count * 4 {
+        return Err("unsupported map dimensions".into());
+    }
+    Ok((start..end, bytes))
+}
+
+pub(crate) fn overworld_coverage(bytes: &[u8]) -> Result<crate::expedition_achievements::Overworld> {
+    use crate::expedition_achievements::{cell, Overworld, MAP_HEIGHT, MAP_WIDTH, MAP_CELLS};
+    let map = std::str::from_utf8(bytes)?;
+    let (_, roads) = map_layer(map, "connections", MAP_CELLS * 4)?;
+    let (_, points) = map_layer(map, "pois", MAP_CELLS * 4)?;
+    let mut cells = std::collections::BTreeSet::new();
+    let mut stops = std::collections::BTreeSet::new();
+    for y in 0..MAP_HEIGHT {
+        for x in 0..MAP_WIDTH {
+            // The guest reduces each 2x2 graphical block to one pathing cell.
+            let offset = ((y * MAP_WIDTH * 4 + x * 2) * 4) as usize;
+            if roads[offset..offset+4] != [0; 4] {
+                cells.extend(cell(x, y));
+            }
+            if points[offset..offset+4] != [0; 4] {
+                stops.extend(cell(x, y));
+            }
+        }
+    }
+    Ok(Overworld::reachable(&cells, &stops))
+}
+
 fn patch_map(bytes: Vec<u8>, cells: &BTreeMap<String, Vec<(usize, u32)>>, tile_count: usize) -> Result<Vec<u8>> {
     let mut map = String::from_utf8(bytes)?;
     for (name, updates) in cells {
-        let layer = map.find(&format!("<layer name=\"{name}\"")).ok_or("missing map layer")?;
-        let data = "<data encoding=\"base64\" compression=\"zlib\">";
-        let start = layer + map[layer..].find(data).ok_or("missing layer data")? + data.len();
-        let end = start + map[start..].find("</data>").ok_or("invalid map layer")?;
-        let encoded: Vec<u8> = map[start..end].bytes().filter(|c| !c.is_ascii_whitespace()).collect();
-        let compressed = STANDARD.decode(encoded)?;
-        let mut bytes = read(ZlibDecoder::new(&compressed[..]))?;
-        if bytes.len() != tile_count*4 { return Err("unsupported map dimensions".into()); }
+        let (range, mut bytes) = map_layer(&map, name, tile_count)?;
         for &(i, tile) in updates { bytes.get_mut(4*i..4*i+4).ok_or("invalid cell")?.copy_from_slice(&tile.to_le_bytes()); }
         let mut compressed = ZlibEncoder::new(Vec::new(), Compression::default());
         compressed.write_all(&bytes)?;
-        map.replace_range(start..end, &STANDARD.encode(compressed.finish()?));
+        map.replace_range(range, &STANDARD.encode(compressed.finish()?));
     }
     Ok(map.into_bytes())
 }
@@ -126,6 +158,88 @@ pub(crate) fn roguelike_bonus(regions: &BTreeMap<String, u8>, point: &str) -> Op
 fn outdoor_dungeon_file(point: &Value) -> Option<&str> {
     ["arguments", "zoneChange", "arguments", "dungeon", "arguments"].iter()
         .try_fold(point, |value, key| value.as_dictionary()?.get(*key))?.as_string()
+}
+
+struct WildPool {
+    file: String,
+    area: Option<String>,
+    point: String,
+    field: roguelike_resources::Field,
+    stage: String,
+    populator: Value,
+}
+
+fn add_wild_pools(
+    file: &str, area: Option<&str>, name: &str, point: &Value, ordinal: u32,
+    references: &mut Catalog, pools: &mut Vec<WildPool>,
+    load: &mut impl FnMut(&str) -> Result<Value>,
+) -> Result<()> {
+    let Some((x, y)) = coords(name) else { return Ok(()) };
+    let Some(table) = roguelike_resources::encounter_table(point) else { return Ok(()) };
+    for (stage, definition) in table {
+        let Some(populator) = roguelike_resources::reference(definition) else { continue };
+        let resolved = if let Some(name) = populator.as_string() {
+            if !references.contains_key(name) {
+                references.insert(name.into(), load(name)?);
+            }
+            references[name].clone()
+        } else {
+            populator.clone()
+        };
+        pools.push(WildPool {
+            file: file.into(), area: area.map(str::to_owned), point: name.into(),
+            field: roguelike_resources::Field { area: ordinal, x, y },
+            stage: stage.clone(), populator: resolved,
+        });
+    }
+    Ok(())
+}
+
+fn raise_wild_spawns(
+    files: &mut Catalog, standalone: &Catalog, mut load: impl FnMut(&str) -> Result<Value>,
+) -> Result<std::collections::BTreeSet<String>> {
+    let mut references = Catalog::new();
+    let mut pools = Vec::new();
+    let mut mapped = BTreeMap::new();
+    for (file, areas) in files.iter() {
+        for (area, points) in areas.as_dictionary().ok_or("Invalid outdoors catalog")? {
+            let Ok(ordinal) = area.trim_start_matches('A').parse::<u32>() else { continue };
+            for (name, point) in points.as_dictionary().ok_or("Invalid outdoors area")? {
+                if let Some(position) = coords(name) { mapped.insert(position, ordinal); }
+                add_wild_pools(file, Some(area), name, point, ordinal, &mut references, &mut pools, &mut load)?;
+            }
+        }
+    }
+    for (file, point) in standalone {
+        let Some(name) = file.strip_suffix(".plist") else { continue };
+        let Some((x, y)) = coords(name) else { continue };
+        if mapped.contains_key(&(x, y)) { continue; }
+        let Some(ordinal) = mapped.iter().map(|(&(px, py), &ordinal)| {
+            ((px - x).pow(2) + (py - y).pow(2), ordinal)
+        }).min().map(|(_, ordinal)| ordinal) else { continue };
+        add_wild_pools(file, None, name, point, ordinal, &mut references, &mut pools, &mut load)?;
+    }
+
+    let mut first = BTreeMap::new();
+    for pool in &pools {
+        roguelike_resources::remember_first_field(&pool.populator, &pool.field, &mut first);
+    }
+    let mut changed = std::collections::BTreeSet::new();
+    for pool in pools {
+        let Some(populator) = roguelike_resources::raised_pool(&pool.populator, &pool.field, &first) else { continue };
+        let resource = files.entry(pool.file.clone())
+            .or_insert_with(|| standalone[&pool.file].clone());
+        let point = match pool.area {
+            Some(area) => resource.as_dictionary_mut().and_then(|d| d.get_mut(&area))
+                .and_then(Value::as_dictionary_mut).and_then(|d| d.get_mut(&pool.point))
+                .ok_or("Missing Roguelike wild encounter field")?,
+            None => resource,
+        };
+        roguelike_resources::replace_populator(point, &pool.stage, populator)
+            .ok_or("Missing Roguelike wild encounter table")?;
+        changed.insert(pool.file);
+    }
+    Ok(changed)
 }
 
 pub(crate) fn build(ipa: &Path, expansion: bool, codes: bool, roguelike: bool) -> Result<BTreeMap<String, Vec<u8>>> {
@@ -181,6 +295,11 @@ pub(crate) fn build(ipa: &Path, expansion: bool, codes: bool, roguelike: bool) -
             output.insert(name, bytes);
         }
     }
+    let standalone_points: Vec<_> = if roguelike {
+        archive.file_names().filter_map(|path| path.strip_prefix(&prefix))
+            .filter(|file| file.strip_suffix(".plist").and_then(coords).is_some())
+            .map(str::to_owned).collect()
+    } else { Vec::new() };
     let mut load = |name: &str, overlay: &BTreeMap<String, Vec<u8>>| -> Result<Value> {
         if let Some(raw) = overlay.get(name) { return decode(raw.clone()); }
         if let Some(value) = stock.get(name) { return Ok(value.clone()); }
@@ -212,6 +331,10 @@ pub(crate) fn build(ipa: &Path, expansion: bool, codes: bool, roguelike: bool) -
         }
     }
     if roguelike {
+        let mut items = load("Items.plist", &output)?;
+        roguelike_resources::limit_ocarinas(&mut items);
+        output.insert("Items.plist".into(), encode("Items.plist", &items)?);
+
         let combines = load("Combines.plist", &output)?;
         let recipes = combines.as_dictionary().ok_or("Invalid fusion catalog")?;
         let mut settings = load("GameSettings.plist", &output)?;
@@ -227,6 +350,7 @@ pub(crate) fn build(ipa: &Path, expansion: bool, codes: bool, roguelike: bool) -
             .and_then(Value::as_array).ok_or("Invalid overworld catalog")?;
         let mut regions = BTreeMap::new();
         let mut dungeon_files = Vec::new();
+        let mut wild_areas = Catalog::new();
         for file in files.iter().filter_map(Value::as_string).filter(|name| name.starts_with('A')) {
             let areas = load(file, &output)?;
             for (name, area) in areas.as_dictionary().ok_or("Invalid overworld areas")? {
@@ -238,6 +362,7 @@ pub(crate) fn build(ipa: &Path, expansion: bool, codes: bool, roguelike: bool) -
                     }
                 }
             }
+            wild_areas.insert(file.into(), areas);
         }
         if regions.values().copied().collect::<std::collections::BTreeSet<_>>().len() != 7 {
             return Err("Missing Roguelike regions".into());
@@ -259,6 +384,17 @@ pub(crate) fn build(ipa: &Path, expansion: bool, codes: bool, roguelike: bool) -
                     regions.insert(name.to_owned(), bonus);
                 }
             }
+        }
+        let mut standalone = Catalog::new();
+        for file in standalone_points {
+            let point = load(&file, &output)?;
+            if roguelike_resources::encounter_table(&point).is_some() {
+                standalone.insert(file, point);
+            }
+        }
+        let changed = raise_wild_spawns(&mut wild_areas, &standalone, |name| load(name, &output))?;
+        for file in changed {
+            output.insert(file.clone(), encode(&file, &wild_areas[&file])?);
         }
         output.insert(ROGUELIKE_REGIONS.into(), serde_json::to_vec(&regions)?);
     }
@@ -283,8 +419,19 @@ mod tests {
     #[test]
     fn roguelike_builds_all_seven_regions_with_or_without_the_expansion() -> Result<()> {
         let Some(original) = std::env::var_os("HI_QA_ORIGINAL_IPA") else { return Ok(()); };
+        let ipa = Path::new(&original);
+        let text = crate::preservation::save_key(ipa)?;
+        let mut key = [0;16];
+        for (byte, pair) in key.iter_mut().zip(text.chunks_exact(2)) {
+            *byte = u8::from_str_radix(std::str::from_utf8(pair)?, 16)?;
+        }
+        let decode = |encrypted: &[u8]| -> Result<Value> {
+            let compressed = crate::libc::crypto::transform_local(1, 1, &key, &[0;16], encrypted)
+                .map_err(|_| "invalid Roguelike resource")?;
+            Ok(Value::from_reader(Cursor::new(read(GzDecoder::new(&compressed[..]))?))?)
+        };
         for expansion in [false, true] {
-            let output = build(Path::new(&original), expansion, false, true)?;
+            let output = build(ipa, expansion, false, true)?;
             let regions: BTreeMap<String, u8> = serde_json::from_slice(&output[ROGUELIKE_REGIONS])?;
             assert!(regions.len() > 900);
             assert_eq!(regions["over-28x105"], 1);
@@ -292,6 +439,53 @@ mod tests {
             assert_eq!(regions["over-26x16"], 11);
             assert_eq!(regions["over-16x49"], 13);
             assert!(output.contains_key("GameSettings.plist"));
+
+            let items = decode(&output["Items.plist"])?;
+            let uniques = items.as_dictionary().unwrap()["Gems"].as_dictionary().unwrap()["Uniques"]
+                .as_dictionary().unwrap();
+            let mut element_values = 0;
+            for (name, gem) in uniques {
+                if !name.contains("Ocarina") { continue; }
+                let Some(stats) = gem.as_dictionary().and_then(|gem| gem.get("stats"))
+                    .and_then(Value::as_dictionary) else { continue };
+                for (stat, value) in stats {
+                    if stat.ends_with("Boost") && value.as_signed_integer().is_some_and(|n| n > 0) {
+                        assert!(value.as_signed_integer().unwrap() <= 20, "{name} {stat}");
+                        element_values += 1;
+                    }
+                }
+            }
+            assert!(element_values >= 35);
+            let holy = uniques["HalfCrystalOcarinaHoly"].as_dictionary().unwrap()["stats"].as_dictionary().unwrap();
+            assert_eq!(holy["LifeBoost"].as_signed_integer(), Some(20));
+            assert_eq!(holy["DeathBoost"].as_signed_integer(), Some(-40));
+            assert_eq!(holy["Attack"].as_signed_integer(), Some(15));
+
+            let areas = decode(&output["A1toA18.plist"])?;
+            let areas = areas.as_dictionary().unwrap();
+            for (area, tile, species) in [
+                ("A1", "over-26x107", "Dinoturtle01"), ("A1", "over-26x109", "Icecat01"),
+                ("A1", "over-28x105", "Fireboar01"), ("A1", "over-28x107", "Electricgorilla01"),
+                ("A8", "over-28x92", "Earthdragon01"), ("A8", "over-30x91", "Firedragon01"),
+                ("A8", "over-31x89", "Waterdragon01"), ("A8", "over-32x87", "Winddragon01"),
+            ] {
+                let tile = &areas[area].as_dictionary().unwrap()[tile];
+                let table = roguelike_resources::encounter_table(tile).unwrap();
+                let populator = roguelike_resources::reference(&table["1"]).unwrap().as_dictionary().unwrap();
+                let args = populator["arguments"].as_dictionary().unwrap();
+                let rows = args["types"].as_array().unwrap().iter().map(|row| row.as_dictionary().unwrap());
+                let mut total = 0;
+                let mut weight = 0;
+                for row in rows {
+                    let chance = row["chance"].as_unsigned_integer().unwrap();
+                    assert!(chance > 0);
+                    total += chance;
+                    if row["type"].as_string() == Some(species) { weight += chance; }
+                }
+                assert_eq!((total, weight), (10_000, 500), "{species}");
+                let fixed = args["fixedEncounters"].as_array().unwrap()[0].as_dictionary().unwrap();
+                assert_eq!(fixed["exactFloor"].as_unsigned_integer(), Some(2_000));
+            }
         }
         Ok(())
     }
