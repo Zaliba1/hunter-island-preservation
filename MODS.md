@@ -102,7 +102,7 @@ alongside it. The launcher disables silver exchange, gravestone codes, more
 frequent starter dragons and the three testing collections while Roguelike is on.
 
 - Ordinary wild battles and Expansion capture trails award zero experience and silver and retain their authored enemy levels. Captures and other loot follow the encounter's rules.
-- Roguelike applies a 20% reduction to earned silver and experience. Scripted story and side battles still use their double reward multiplier, giving 160% of the original amount after the reduction.
+- Roguelike credits 80% of silver and 50% of base XP after encounter multipliers. Each missing level adds 7.5% of the reduced XP contribution from that defeated opponent. Captured monsters reach at least the last main-story battle's average opponent level minus 12.
 - Scripted enemy levels increase by **+1, +3, +5, +7, +9, +11, +13** across the seven regions, up to the game's level cap. Towns and dungeon entrances follow nearby overworld areas. Additional Arena Fights retain level 75 on both sides.
 - The enemy AI uses Hardmode V6 in all Roguelike battles. A projected lethal hit can make it prioritize immediate damage. When the search cannot model a turn, the Roguelike adapter uses a legal native attack or Delay.
 - The first capture tutorial guarantees the catch. Elemental Ocarina boosts are capped at 20%. Rare wild species have at least 5% per monster draw at their first regular overworld location.

@@ -3,6 +3,8 @@
 //! ARMv7 image checked by the resource overlay before the game is launched.
 #[path = "hunter_roguelike_silver.rs"]
 mod dungeon_silver;
+#[path = "hunter_roguelike_progression.rs"]
+mod progression;
 
 use super::{expedition_register, hunter_battle_ai, hunter_additional_arena, id, msg, msg_class, nil, release, retain};
 use crate::abi::GuestFunction;
@@ -16,9 +18,11 @@ use std::collections::{BTreeMap, HashSet};
 
 const BATTLE_START: u32 = 0x82a01;
 const MAP_SET_POI: u32 = 0x13a5c9;
+const AWARD_BATTLE_XP: u32 = 0x16ec89;
 const MONSTER_XP_AWARD: u32 = 0xbc87d;
 const AWARD_XP: u32 = 0xb3dd9;
 const XP_POPUP: u32 = 0xd1e25;
+const CAPTURED: u32 = 0x849d1;
 const ADD_SPIRIT_XP: u32 = 0xdfe81;
 const ADD_SILVER: u32 = 0xe0565;
 const SILVER_AMOUNT: u32 = 0xb2925;
@@ -64,10 +68,6 @@ impl Rewards {
         }
     }
 
-    fn experience(self, native: u32) -> u32 {
-        reduced_reward(native, self.multiplier())
-    }
-
     fn raw_silver(self, native: u32) -> u32 {
         native.saturating_mul(self.multiplier())
     }
@@ -98,6 +98,7 @@ pub(super) struct State {
     regions: Option<BTreeMap<String, u8>>,
     map_bonus: u8,
     rewards: Rewards,
+    experience: progression::BattleExperience,
     tutorial_battle: Option<id>,
     wild_victory_room: Option<id>,
     opening_wild_victory_room: bool,
@@ -143,7 +144,18 @@ fn prepare_battle(env: &mut Environment, battle: id) {
     let unique: id = msg![env; battle uniqueKey];
     let tutorial = unique != nil && matches!(to_rust_string(env, unique).as_ref(), "FirstCaptureBattle" | "FirstCapture");
     env.objc.hunter_roguelike.tutorial_battle = tutorial.then_some(battle);
-    if !uses_regional_bonus(scripted, habitat, custom_arena) || tutorial {
+    if !uses_regional_bonus(scripted, habitat, custom_arena) {
+        if env.options.capture_frames { log!("Hunter Roguelike battle: enemies unchanged, rewards {rewards:?}"); }
+        return;
+    }
+
+    let teams: id = msg![env; battle teams];
+    let enemies: id = msg![env; teams objectAtIndex:1u32];
+    let members: id = msg![env; enemies monsterMembers];
+    let reserves: id = msg![env; enemies replacements];
+    let monsters: HashSet<_> = objects(env, members).into_iter().chain(objects(env, reserves)).collect();
+    if tutorial {
+        progression::record_plot_level(env, encounter, quest, monsters.iter().copied());
         if env.options.capture_frames { log!("Hunter Roguelike battle: enemies unchanged, rewards {rewards:?}"); }
         return;
     }
@@ -167,12 +179,7 @@ fn prepare_battle(env: &mut Environment, battle: id) {
     let settings: id = msg_class![env; GameSettings sharedInstance];
     let formula: id = msg![env; settings xpFormula];
     let max: i32 = msg![env; formula maxLevel];
-    let teams: id = msg![env; battle teams];
-    let enemies: id = msg![env; teams objectAtIndex:1u32];
-    let members: id = msg![env; enemies monsterMembers];
-    let reserves: id = msg![env; enemies replacements];
-    let monsters: HashSet<_> = objects(env, members).into_iter().chain(objects(env, reserves)).collect();
-    for monster in monsters {
+    for &monster in &monsters {
         let jobs: id = msg![env; monster jobs];
         for job in objects(env, jobs) {
             let level: i32 = msg![env; job level];
@@ -181,6 +188,7 @@ fn prepare_battle(env: &mut Environment, battle: id) {
             }
         }
     }
+    progression::record_plot_level(env, encounter, quest, monsters.iter().copied());
     if env.options.capture_frames { log!("Hunter Roguelike battle: enemies +{bonus}, rewards {rewards:?}"); }
 }
 
@@ -411,13 +419,17 @@ pub(super) fn before_guest_call(env: &mut Environment, receiver: id, imp: GuestF
             return false;
         }
         CAPTURE_STATUS | CAPTURE_CHANCE => return guarantee_tutorial_capture(env, receiver, address),
-        ADD_SILVER | ADD_SPIRIT_XP if (regs[2] as i32) > 0 => {
+        ADD_SILVER if (regs[2] as i32) > 0 => {
             let amount = reduced_reward(regs[2], 1);
-            // Spirit training also uses one-point increments. Keep those trainable.
-            env.cpu.regs_mut()[2] = if address == ADD_SPIRIT_XP { amount.max(1) } else { amount };
-            if address == ADD_SILVER && env.options.capture_frames {
+            env.cpu.regs_mut()[2] = amount;
+            if env.options.capture_frames {
                 log!("Hunter Roguelike silver: {} -> {amount}", regs[2]);
             }
+            return false;
+        }
+        ADD_SPIRIT_XP if (regs[2] as i32) > 0 => {
+            // Spirit training also uses one-point increments. Keep those trainable.
+            env.cpu.regs_mut()[2] = (regs[2] / 2).max(1);
             return false;
         }
         SILVER_AMOUNT => {
@@ -434,17 +446,33 @@ pub(super) fn before_guest_call(env: &mut Environment, receiver: id, imp: GuestF
             env.cpu.regs_mut()[0] = 0;
             return true;
         }
+        AWARD_BATTLE_XP => {
+            env.objc.hunter_roguelike.experience = progression::BattleExperience::default();
+            return false;
+        }
         AWARD_XP => {
-            let rewards = if lr == 0x16f1a7 { env.objc.hunter_roguelike.rewards } else { Rewards::Normal };
-            let amount = rewards.experience(regs[2]);
+            let amount = if lr == 0x16f1a7 {
+                let flags = env.cpu.cpsr();
+                let level: u32 = msg![env; receiver level];
+                *env.cpu.regs_mut() = regs;
+                env.cpu.set_cpsr(flags);
+                let state = &mut env.objc.hunter_roguelike;
+                let amount = progression::experience(regs[2], state.rewards.multiplier(),
+                    level, &state.experience.opponents);
+                state.experience.awarded = state.experience.awarded.saturating_add(amount);
+                if env.options.capture_frames && regs[2] > 0 {
+                    log!("Hunter Roguelike experience: {} -> {amount} (level {level}, opponents {:?})",
+                        regs[2], env.objc.hunter_roguelike.experience.opponents);
+                }
+                amount
+            } else {
+                regs[2] / 2
+            };
             env.cpu.regs_mut()[2] = amount;
-            if env.options.capture_frames && regs[2] > 0 {
-                log!("Hunter Roguelike experience: {} -> {amount}", regs[2]);
-            }
             return false;
         }
         XP_POPUP if lr == 0x16f429 => {
-            env.cpu.regs_mut()[3] = env.objc.hunter_roguelike.rewards.experience(regs[3]);
+            env.cpu.regs_mut()[3] = env.objc.hunter_roguelike.experience.awarded.min(i32::MAX as u32);
             return false;
         }
         EGG_WHEEL_INIT => {
@@ -452,13 +480,19 @@ pub(super) fn before_guest_call(env: &mut Environment, receiver: id, imp: GuestF
             env.objc.hunter_roguelike.preview_cards.clear();
             return false;
         }
-        BATTLE_START | MAP_SET_POI | HAS_RECIPE | RECIPE_COUNT | WORLD_VICTORY | TOWN_VICTORY => (),
+        BATTLE_START | CAPTURED | MAP_SET_POI | HAS_RECIPE | RECIPE_COUNT | WORLD_VICTORY | TOWN_VICTORY => (),
         UNSCHEDULE_UPDATE if lr == EGG_WHEEL_STOP_CALL => (),
         _ => return false,
     }
     let flags = env.cpu.cpsr();
     let restored = match address {
         BATTLE_START => { prepare_battle(env, receiver); None }
+        CAPTURED => {
+            // Capture succeeds before this callback. The native victory code and
+            // Expansion's pending gold-capture journal both read this monster's level.
+            progression::raise_captured_monster(env, id::from_bits(regs[2]));
+            None
+        }
         MAP_SET_POI => {
             if let Some(bonus) = bonus_at(env, id::from_bits(regs[2])) {
                 env.objc.hunter_roguelike.map_bonus = bonus;
@@ -500,7 +534,14 @@ pub(super) fn after_guest_call(env: &mut Environment, receiver: id, imp: GuestFu
     dungeon_silver::after_guest_call(env, imp);
     let address = imp.addr_with_thumb_bit();
     let lr = env.cpu.regs()[Cpu::LR];
-    if address == EGG_SLOT_DISPLAY && lr == EGG_PREVIEW_DISPLAY_CALL {
+    if address == MONSTER_XP_AWARD && lr == 0x16ee73 {
+        let regs = *env.cpu.regs();
+        let flags = env.cpu.cpsr();
+        let level: u32 = msg![env; receiver level];
+        *env.cpu.regs_mut() = regs;
+        env.cpu.set_cpsr(flags);
+        env.objc.hunter_roguelike.experience.opponents.push((level, regs[0]));
+    } else if address == EGG_SLOT_DISPLAY && lr == EGG_PREVIEW_DISPLAY_CALL {
         let regs = env.cpu.regs();
         let wheel: id = env.mem.read(ConstPtr::from_bits(regs[Cpu::SP] + 0x58));
         let display = id::from_bits(regs[0]);
@@ -569,13 +610,10 @@ mod tests {
         assert_eq!(roguelike_bonus(&regions, "over-42x47"), Some(13));
         assert_eq!(roguelike_bonus(&regions, "room-4x4"), None);
     }
-}
 
     #[test]
-    fn economy_discount_applies_once_after_the_encounter_multiplier() {
-        assert_eq!(Rewards::Story.experience(101), 161);
-        assert_eq!(Rewards::Normal.experience(101), 80);
-        assert_eq!(Rewards::Wild.experience(101), 0);
+    fn silver_discount_applies_once_after_the_encounter_multiplier() {
         assert_eq!(reduced_reward(Rewards::Story.raw_silver(101), 1), 161);
         assert_eq!(reduced_reward(i32::MAX as u32, 1), 1_717_986_917);
     }
+}
