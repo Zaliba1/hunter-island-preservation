@@ -249,6 +249,51 @@ Type mismatch when sending message {} to {:?}!
                 return;
             }
             if !super::leaf_getter::try_call(env, guest_imp) {
+                let address = guest_imp.addr_with_thumb_bit();
+                let expansion_save = if env.options.zalibas_expansion
+                    && super::expansion_save::observes(address)
+                    && super::hunter_battle_ai::compatible(env)
+                {
+                    let regs = *env.cpu.regs();
+                    let flags = env.cpu.cpsr();
+                    let action = super::expansion_save::before(env, address, receiver);
+                    *env.cpu.regs_mut() = regs;
+                    env.cpu.set_cpsr(flags);
+                    match action {
+                        super::expansion_save::Dispatch::Continue => None,
+                        super::expansion_save::Dispatch::DeferSave => return,
+                        super::expansion_save::Dispatch::Return(value) => {
+                            env.cpu.regs_mut()[0] = value;
+                            return;
+                        }
+                        super::expansion_save::Dispatch::After(action) => Some(action),
+                    }
+                } else {
+                    None
+                };
+                let expansion_display = if env.options.zalibas_expansion
+                    && super::expansion_display::observes(address)
+                    && super::hunter_battle_ai::compatible(env)
+                {
+                    let regs = *env.cpu.regs();
+                    let flags = env.cpu.cpsr();
+                    let action = super::expansion_display::before(env, address, receiver);
+                    *env.cpu.regs_mut() = regs;
+                    env.cpu.set_cpsr(flags);
+                    action
+                } else {
+                    None
+                };
+                if env.options.zalibas_expansion
+                    && super::expansion_display::observes_failed_stun(address, env.cpu.regs()[crate::cpu::Cpu::LR])
+                    && super::hunter_battle_ai::compatible(env)
+                {
+                    let mut regs = *env.cpu.regs();
+                    let flags = env.cpu.cpsr();
+                    regs[2] = super::expansion_display::failed_stun_message(env).to_bits();
+                    *env.cpu.regs_mut() = regs;
+                    env.cpu.set_cpsr(flags);
+                }
                 let history_hook = if super::hunter_history::interesting(guest_imp.addr_with_thumb_bit()) {
                     let entry_regs = *env.cpu.regs();
                     let entry_flags = env.cpu.cpsr();
@@ -354,6 +399,20 @@ Type mismatch when sending message {} to {:?}!
                     super::hunter_history::after(env, hook);
                     *env.cpu.regs_mut() = exit_regs;
                     env.cpu.set_cpsr(exit_flags);
+                }
+                if let Some(action) = expansion_save {
+                    let regs = *env.cpu.regs();
+                    let flags = env.cpu.cpsr();
+                    super::expansion_save::after(env, action);
+                    *env.cpu.regs_mut() = regs;
+                    env.cpu.set_cpsr(flags);
+                }
+                if let Some(action) = expansion_display {
+                    let regs = *env.cpu.regs();
+                    let flags = env.cpu.cpsr();
+                    super::expansion_display::after(env, action);
+                    *env.cpu.regs_mut() = regs;
+                    env.cpu.set_cpsr(flags);
                 }
             }
         }

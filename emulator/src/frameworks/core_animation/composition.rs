@@ -353,7 +353,14 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
     if env.options.capture_frames && env.options.live_test_taps {
         let state = &mut env.framework_state.core_animation.composition;
         state.diagnostic_frame += 1;
-        if state.diagnostic_frame % 60 == 0 {
+        let interval = if cfg!(feature = "diagnostic-live-cycles") && env.options.zalibas_expansion
+            && std::env::var_os("HI_QA_FAST_COMPOSITE").is_some()
+        {
+            10
+        } else {
+            60
+        };
+        if state.diagnostic_frame % interval == 0 {
             let mut pixels = vec![0; fb_width as usize * fb_height as usize * 4];
             unsafe { gles.ReadPixels(0,0,fb_width as _,fb_height as _,gles11::RGBA,gles11::UNSIGNED_BYTE,pixels.as_mut_ptr().cast()); }
             if let Ok(ppm) = crate::frameworks::opengles::frame_ppm(fb_width,fb_height,&pixels) {

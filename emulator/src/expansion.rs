@@ -242,7 +242,18 @@ fn raise_wild_spawns(
     Ok(changed)
 }
 
+#[path = "expansion_fixes.rs"]
+mod repairs;
+
 pub(crate) fn build(ipa: &Path, expansion: bool, codes: bool, roguelike: bool) -> Result<BTreeMap<String, Vec<u8>>> {
+    let mut overlay = build_campaign(ipa, expansion, codes, roguelike)?;
+    if expansion {
+        repairs::mount(ipa, &mut overlay)?;
+    }
+    Ok(overlay)
+}
+
+fn build_campaign(ipa: &Path, expansion: bool, codes: bool, roguelike: bool) -> Result<BTreeMap<String, Vec<u8>>> {
     let encoded = include_bytes!("expansion.json.gz");
     let recipe: Option<Recipe> = if expansion { Some(serde_json::from_reader(GzDecoder::new(&encoded[..]))?) } else { None };
     let text = crate::preservation::checked_save_key(ipa, Some("5b9572690e5dba80c3f6244c2e45d1c50479b46ed91045f6fd036780178e3b08"))?;
@@ -406,6 +417,45 @@ mod tests {
     use super::*;
 
     #[test]
+    fn repairs_are_exclusive_to_expansion() -> Result<()> {
+        let Some(original) = std::env::var_os("HI_QA_ORIGINAL_IPA") else { return Ok(()); };
+        let ipa = Path::new(&original);
+        for codes in [false, true] {
+            for roguelike in [false, true] {
+                let base = build(ipa, false, codes, roguelike)?;
+                assert_eq!(base, build_campaign(ipa, false, codes, roguelike)?);
+                assert!(!base.contains_key("HunterIsland"));
+            }
+        }
+        let original = build_campaign(ipa, true, true, true)?;
+        let corrected = build(ipa, true, true, true)?;
+        for (name, value) in &original {
+            if name != "Chats.plist" && !name.ends_with("/Localizable.strings") {
+                assert_eq!(&corrected[name], value, "{name} changed");
+            }
+        }
+        let german = Value::from_reader(Cursor::new(&corrected["de.lproj/Localizable.strings"]))?;
+        let german = german.as_dictionary().unwrap();
+        assert_eq!(german["CapturePopupTitleKey"].as_string(), Some("Fangoptionen"));
+        assert!(german.contains_key("Generic.QuestLimitReachedChatKey"));
+        assert!(german.contains_key("RenderableGravestoneJoinNameKey"));
+        assert_eq!(&corrected["HunterIsland"][0xb469c..0xb46a0], &[0xbc, 0xee, 0x60, 0x0b]);
+        let mut archive = zip::ZipArchive::new(std::fs::File::open(ipa)?)?;
+        let stock_binary = read(archive.by_name("Payload/HunterIsland.app/HunterIsland")?)?;
+        assert_eq!(corrected["HunterIsland"].len(), stock_binary.len());
+        assert_eq!(&corrected["HunterIsland"][0x1a2362..0x1a2366], &[0x63, 0xf6, 0x4d, 0xf8]);
+        for (index, (old, new)) in stock_binary.iter().zip(&corrected["HunterIsland"]).enumerate() {
+            if old != new {
+                assert!(matches!(index, 0xb469c..=0xb469f | 0xa73d6..=0xa73db | 0x5400..=0x5427
+                    | 0x5440..=0x5451 | 0x5480..=0x5497 | 0x54a0..=0x54e1
+                    | 0xb5d2c..=0xb5d37 | 0xb5d78..=0xb5d7f | 0x12c1a4..=0x12c1a7
+                    | 0x1a2362..=0x1a2365 | 3045350..=3045354), "unexpected executable change at {index:#x}");
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
     fn packaged_recipe_has_six_languages_and_map_changes() {
         let bytes = include_bytes!("expansion.json.gz");
         let recipe: Recipe = serde_json::from_reader(GzDecoder::new(&bytes[..])).unwrap();
@@ -541,7 +591,7 @@ mod tests {
     fn local_original_matches_authored_expansion() -> Result<()> {
         let Some(original) = std::env::var_os("HI_QA_ORIGINAL_IPA") else { return Ok(()) };
         let reference = std::env::var_os("HI_QA_EXPANSION_IPA").ok_or("missing private QA reference")?;
-        let overlay = build(Path::new(&original), true, false, false)?;
+        let overlay = build_campaign(Path::new(&original), true, false, false)?;
         let mut archive = zip::ZipArchive::new(std::fs::File::open(reference)?)?;
         let prefix = archive.file_names().find(|n| n.ends_with(".app/overworld.tmx")).unwrap().trim_end_matches("overworld.tmx").to_owned();
         let text = crate::preservation::save_key(Path::new(&original))?;
