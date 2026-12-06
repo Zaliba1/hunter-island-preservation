@@ -1,4 +1,13 @@
-# Validation for 0.2.0-preview.22
+# Validation for 0.2.0-preview.23
+
+The platform reports identify the source commit and hashes of the release
+packages. The Windows save report covers copied Preview 22 slots with and
+without Zalibas Expansion. The capture report covers a native story encounter,
+catching a monster in a copied slot with a legacy story reference and saving
+the catch again after a cold restart. The Android and Apple Silicon reports
+cover automated package and platform tests.
+
+## Previous validation: 0.2.0-preview.22
 
 The platform and Roguelike save check reports identify the exact source
 commit and package hashes. The performance report compares identical

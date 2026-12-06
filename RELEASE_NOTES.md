@@ -1,3 +1,9 @@
+# 0.2.0-preview.23 — Smoother Roguelike capture levels
+
+- The capture floor follows 47 main-story milestones. Its reference follows ordinary encounters in each region and rises by up to four levels between consecutive milestones. New catches can reach twelve levels below that reference. A catch with a higher native level keeps that level.
+- The capture floor is level 22 at the first Dahag encounter, 29 at the Takran finale, 38 at the Aurandal finale and 54 at Esapid.
+- Existing slots derive the capture reference from saved story dialogue and completed main quests.
+
 # 0.2.0-preview.22 — Faster battle decisions
 
 - Roguelike V6 asks the game to validate its best last attack before running the full search when a knockout is guaranteed on the opponent's next turn. It ranks fallback moves when the preferred moves are unavailable.
