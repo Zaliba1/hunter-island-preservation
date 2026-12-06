@@ -149,13 +149,8 @@ fn prepare_battle(env: &mut Environment, battle: id) {
         return;
     }
 
-    let teams: id = msg![env; battle teams];
-    let enemies: id = msg![env; teams objectAtIndex:1u32];
-    let members: id = msg![env; enemies monsterMembers];
-    let reserves: id = msg![env; enemies replacements];
-    let monsters: HashSet<_> = objects(env, members).into_iter().chain(objects(env, reserves)).collect();
+    progression::record_plot_level(env, encounter, quest);
     if tutorial {
-        progression::record_plot_level(env, encounter, quest, monsters.iter().copied());
         if env.options.capture_frames { log!("Hunter Roguelike battle: enemies unchanged, rewards {rewards:?}"); }
         return;
     }
@@ -179,6 +174,11 @@ fn prepare_battle(env: &mut Environment, battle: id) {
     let settings: id = msg_class![env; GameSettings sharedInstance];
     let formula: id = msg![env; settings xpFormula];
     let max: i32 = msg![env; formula maxLevel];
+    let teams: id = msg![env; battle teams];
+    let enemies: id = msg![env; teams objectAtIndex:1u32];
+    let members: id = msg![env; enemies monsterMembers];
+    let reserves: id = msg![env; enemies replacements];
+    let monsters: HashSet<_> = objects(env, members).into_iter().chain(objects(env, reserves)).collect();
     for &monster in &monsters {
         let jobs: id = msg![env; monster jobs];
         for job in objects(env, jobs) {
@@ -188,7 +188,6 @@ fn prepare_battle(env: &mut Environment, battle: id) {
             }
         }
     }
-    progression::record_plot_level(env, encounter, quest, monsters.iter().copied());
     if env.options.capture_frames { log!("Hunter Roguelike battle: enemies +{bonus}, rewards {rewards:?}"); }
 }
 
