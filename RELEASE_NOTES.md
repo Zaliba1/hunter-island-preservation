@@ -1,3 +1,7 @@
+# 0.2.0-preview.24 — Expansion Ocarina HP fix
+
+- Battle entry now keeps the current HP of monsters with an elemental Ocarina in Zalibas Expansion. The HP cap uses the final maximum after Ocarina modifiers, which keeps full monsters full and preserves existing damage.
+
 # 0.2.0-preview.23 — Smoother Roguelike capture levels
 
 - The capture floor follows 47 main-story milestones. Its reference follows ordinary encounters in each region and rises by up to four levels between consecutive milestones. New catches can reach twelve levels below that reference. A catch with a higher native level keeps that level.

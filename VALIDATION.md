@@ -1,4 +1,11 @@
-# Validation for 0.2.0-preview.23
+# Validation for 0.2.0-preview.24
+
+The platform reports identify the source commit and package hashes. The
+Windows Ocarina regression covers two consecutive battles in
+Zalibas Expansion with Haniwel and White Blessing. Android and Apple Silicon
+coverage consists of automated platform and package tests.
+
+## Previous validation: 0.2.0-preview.23
 
 The platform reports identify the source commit and hashes of the release
 packages. The Windows save report covers copied Preview 22 slots with and

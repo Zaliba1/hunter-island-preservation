@@ -97,6 +97,25 @@ apply_element_penalty:
     .org 0xb5db2
 store_cached_stat:
 
+    .org 0xb5de4
+    @ Preserve the final integer MaxHP across the cache write.
+    mov r3, r5
+
+    .org 0xb5dea
+    bne.n restore_stat_register
+
+    .org 0xb5dfa
+    @ r0 is the address of current HP. Clamp downward only.
+    ldr r1, [r0]
+    cmp r1, r3
+    it gt
+    strgt r3, [r0]
+    .rept 12
+    nop
+    .endr
+restore_stat_register:
+    ldr r5, [sp, #0xc]
+
     .org 0x12c1a4
     bl dungeon_bonus_label
 

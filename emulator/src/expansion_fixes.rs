@@ -44,6 +44,12 @@ const SIGNED_ELEMENT_CACHE_CALL: [u8; 12] = [
 const ELEMENT_PERCENT_CALL: [u8; 8] = [
     0x4f,0xf7,0x92,0xfb,0xaf,0xf3,0x00,0x80,
 ];
+const MAX_HP_CLAMP: [u8; 34] = [
+    0x01,0x68,0x99,0x42,0xc8,0xbf,0x03,0x60,
+    0x00,0xbf,0x00,0xbf,0x00,0xbf,0x00,0xbf,0x00,0xbf,0x00,0xbf,
+    0x00,0xbf,0x00,0xbf,0x00,0xbf,0x00,0xbf,0x00,0xbf,0x00,0xbf,
+    0x03,0x9d,
+];
 
 #[derive(Deserialize)]
 struct LocalizationEdits {
@@ -149,6 +155,25 @@ fn patch_executable(bytes: &mut [u8]) -> Result<()> {
         let instructions = &mut arm[offset..offset + original.len()];
         if instructions != original {
             return Err(format!("Unexpected original elemental stat instructions at {address:#x}").into());
+        }
+        instructions.copy_from_slice(replacement);
+    }
+
+    // The integer in r5 already includes the flat and elemental modifiers.
+    // Preserve it through the cache write and use it to cap current HP only
+    // when current HP exceeds that final maximum. Restore r5 on both paths.
+    let max_hp_edits: [(usize, &[u8], &[u8]); 3] = [
+        (0xb5de4, &[0x03,0x9d], &[0x2b,0x46]),
+        (0xb5dea, &[0x17,0xd1], &[0x16,0xd1]),
+        (0xb5dfa, &[0x90,0xed,0x00,0x0a,0xbb,0xff,0x00,0x06,
+            0xb4,0xee,0xc0,0x8a,0xf1,0xee,0x10,0xfa,0x48,0xbf,0xb0,0xee,0x48,0x0a,
+            0xbb,0xff,0x00,0x07,0x80,0xed,0x00,0x0a,0x20,0xef,0x10,0x01], &MAX_HP_CLAMP),
+    ];
+    for (address, original, replacement) in max_hp_edits {
+        let offset = address - 0x4000;
+        let instructions = &mut arm[offset..offset + original.len()];
+        if instructions != original {
+            return Err(format!("Unexpected original HP stat instructions at {address:#x}").into());
         }
         instructions.copy_from_slice(replacement);
     }

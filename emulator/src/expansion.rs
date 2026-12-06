@@ -444,11 +444,14 @@ mod tests {
         let stock_binary = read(archive.by_name("Payload/HunterIsland.app/HunterIsland")?)?;
         assert_eq!(corrected["HunterIsland"].len(), stock_binary.len());
         assert_eq!(&corrected["HunterIsland"][0x1a2362..0x1a2366], &[0x63, 0xf6, 0x4d, 0xf8]);
+        assert_eq!(&corrected["HunterIsland"][0xb5de4..0xb5de6], &[0x2b, 0x46]);
+        assert_eq!(&corrected["HunterIsland"][0xb5dfa..0xb5e02], &[0x01, 0x68, 0x99, 0x42, 0xc8, 0xbf, 0x03, 0x60]);
         for (index, (old, new)) in stock_binary.iter().zip(&corrected["HunterIsland"]).enumerate() {
             if old != new {
                 assert!(matches!(index, 0xb469c..=0xb469f | 0xa73d6..=0xa73db | 0x5400..=0x5427
                     | 0x5440..=0x5451 | 0x5480..=0x5497 | 0x54a0..=0x54e1
-                    | 0xb5d2c..=0xb5d37 | 0xb5d78..=0xb5d7f | 0x12c1a4..=0x12c1a7
+                    | 0xb5d2c..=0xb5d37 | 0xb5d78..=0xb5d7f | 0xb5de4..=0xb5de5 | 0xb5dea..=0xb5deb
+                    | 0xb5dfa..=0xb5e1b | 0x12c1a4..=0x12c1a7
                     | 0x1a2362..=0x1a2365 | 3045350..=3045354), "unexpected executable change at {index:#x}");
             }
         }
