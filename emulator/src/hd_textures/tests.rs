@@ -46,6 +46,20 @@ fn generates_once_and_reloads_from_a_local_ipa_cache() {
         std::thread::sleep(Duration::from_millis(20));
     };
     assert_eq!(hd.1.len(), 192 * 192 * 4);
+    let same = cache.replacement((48, 48), input, 192, 0x1908, 0x1401, 4096).unwrap();
+    assert!(Arc::ptr_eq(&same.1, &hd.1));
+    assert!(cache.replacement((48, 48), &different, 192, 0x1908, 0x1401, 4096).is_none());
+    assert!(cache.replacement((48, 48), input, 192, 0x1908, 0x1401, 128).is_none());
+
+    // Simulate an interim image while the final file already exists. The
+    // next upload must notice the file even before the worker signals completion.
+    let key = cache.sprites[&(48, 48)][0].key.clone();
+    cache.pending.insert(key.clone());
+    let item = cache.uploads.recent.back_mut().unwrap();
+    item.preview = Some(key);
+    Arc::make_mut(&mut item.pixels)[0] ^= 1;
+    let upgraded = cache.replacement((48, 48), input, 192, 0x1908, 0x1401, 4096).unwrap();
+    assert_eq!(upgraded, hd);
     drop(cache);
     let mut reopened = Cache::open(&ipa, dir).unwrap();
     assert_eq!(
@@ -281,7 +295,7 @@ fn retail_battle_background_uploads() {
                 let args = (bw, bh);
                 // A warm cache stores the visible image, not its backing texture.
                 let warm = top > 0;
-                let mut expected = hd.clone();
+                let mut expected = hd.as_ref().clone();
                 if warm {
                     expected[0] ^= 1;
                     let digest = Sha256::digest(&bytes);
@@ -313,4 +327,26 @@ fn retail_battle_background_uploads() {
     }
     drop(cache);
     fs::remove_dir_all(dir).unwrap();
+}
+
+
+#[test]
+fn upload_budget_evicts_oldest_and_separates_pixel_layouts() {
+    let mut uploads = Uploads::default();
+    let layout = Layout { size: (1, 1), stride: 4, format: 0x1908, ty: 0x1401, maximum: 4096 };
+    let item = |n, bytes| Upload {
+        layout, digest: [n; 32], scale: 2, pixels: Arc::new(vec![n; bytes]), preview: None,
+    };
+    uploads.remember(item(1, 16), 32);
+    uploads.remember(item(2, 16), 32);
+    let first = uploads.take(layout, [1; 32]).unwrap();
+    uploads.remember(first, 32);
+    uploads.remember(item(3, 16), 32);
+    uploads.remember(item(4, 64), 32);
+    assert_eq!(uploads.bytes, 32);
+    assert!(uploads.take(layout, [2; 32]).is_none());
+    assert!(uploads.take(Layout { format: 0x80e1, ..layout }, [1; 32]).is_none());
+    assert!(uploads.take(layout, [1; 32]).is_some());
+    assert!(uploads.take(layout, [3; 32]).is_some());
+    assert_eq!(uploads.bytes, 0);
 }
