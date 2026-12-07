@@ -1,4 +1,4 @@
-import { delayTurnCost, mayDelay, teamHit, teamStats } from './team-battle.mjs';
+import { delayTurnCost, mayDelay, teamHit, teamStats, forecastDamage } from './team-battle.mjs';
 import { combatSkillOptions } from './combat-skills.mjs';
 import { healWithSkill } from './healing-skills.mjs';
 import { livingOnField } from './reserves.mjs';
@@ -171,7 +171,7 @@ export const HARDMODE_WEIGHTS = Object.freeze({
 });
 
 export function rankHardmodeTeamActions(state, monsters, { catalog, legacy = false, statuses = false,
-  weights = HARDMODE_WEIGHTS, explain = true, skillPlans, delayPenalty, focusTargetId, tacticWeights, counterWeights,
+  weights = HARDMODE_WEIGHTS, explain = true, skillPlans, damageCache, delayPenalty, focusTargetId, tacticWeights, counterWeights,
   inspectTactics = false, inspectCounters = false, requireCombo = false } = {}) {
   const field = livingOnField(state);
   const members = new Map(field.map(member => [member.id, member]));
@@ -196,8 +196,8 @@ export function rankHardmodeTeamActions(state, monsters, { catalog, legacy = fal
     return statCache.get(member.id);
   }
 
-  function damage(source, target, plan, randomUint32, targetIds) {
-    return teamHit(state, source, target, monsters, { plan, randomUint32, legacy, targetIds, statsFor }).damage;
+  function damageRolls(source, target, plan, targetIds) {
+    return forecastDamage(state, source, target, monsters, { plan, legacy, targetIds, statsFor }, damageCache);
   }
 
   function heal(source, target, plan, count, randomUint32) {
@@ -214,7 +214,7 @@ export function rankHardmodeTeamActions(state, monsters, { catalog, legacy = fal
   function medianAttack(member, action, extra = null) {
     let total = 0;
     for (const [id, chance] of targetDistribution(member, action.targetIds, extra)) {
-      const target = members.get(id), hp = damage(member, target, action.plan, MEDIAN, action.targetIds);
+      const target = members.get(id), hp = damageRolls(member, target, action.plan, action.targetIds)(MEDIAN);
       total += chance * (100 * hp / target.maxHP + (hp >= target.hp ? 45 : 0));
     }
     return total;
@@ -242,7 +242,7 @@ export function rankHardmodeTeamActions(state, monsters, { catalog, legacy = fal
       if (!damages(option.plan)) continue;
       const chance = targetDistribution(foe, option.targetIds).get(actor.id) ?? 0;
       if (!chance) continue;
-      const amount = damage(foe, actor, option.plan, MEDIAN, option.targetIds);
+      const amount = damageRolls(foe, actor, option.plan, option.targetIds)(MEDIAN);
       threat = Math.max(threat, chance * (22 * amount / actor.maxHP + (amount >= actor.hp ? 44 : 0)));
     }
     incoming.set(foe.id, threat);
@@ -258,11 +258,11 @@ export function rankHardmodeTeamActions(state, monsters, { catalog, legacy = fal
       if (!damages(plan) || plan.sacrificeChance) continue;
       const chance = targetDistribution(helper, targetIds).get(target.id) ?? 0;
       if (!chance) continue;
-      const estimate = damage(helper, target, plan, MEDIAN, targetIds) * chance;
+      const estimate = damageRolls(helper, target, plan, targetIds)(MEDIAN) * chance;
       if (estimate > bestDamage) { bestPlan = plan; bestTargets = targetIds; bestDamage = estimate; bestChance = chance; }
     }
     if (bestPlan) {
-      const damageAt = roll => damage(helper, target, bestPlan, roll, bestTargets);
+      const damageAt = damageRolls(helper, target, bestPlan, bestTargets);
       const ko = bestChance * koProbability(damageAt, target.hp);
       followUps.set(target.id, { ko, chance: bestChance, samples: SAMPLE_ROLLS.map(damageAt) });
     }
@@ -398,7 +398,7 @@ export function rankHardmodeTeamActions(state, monsters, { catalog, legacy = fal
           const attack = bestAttack(target);
           for (const [affected, chance] of attack ? targetDistribution(target, attack.targetIds) : []) {
             const foe = members.get(affected);
-            const hitAt = roll => damage(target, foe, attack.plan, roll, attack.targetIds);
+            const hitAt = damageRolls(target, foe, attack.plan, attack.targetIds);
             const nonlethalHit = koProbability(hitAt, 1) - koProbability(hitAt, foe.hp);
             const existing = target.stunGifts?.reduce((sum, delay) => sum + delay, 0) ?? 0;
             const gain = delayValue(affected, existing + plan.stunGift, projected, true) - delayValue(affected, existing, projected, true);
@@ -415,7 +415,7 @@ export function rankHardmodeTeamActions(state, monsters, { catalog, legacy = fal
       }
       const key = JSON.stringify([plan.slot, id, plan.magnification && plan.targetCount === 2 ? targetIds : null]);
       if (!forecastCache.has(key)) {
-        const damageAt = roll => damages(plan) ? damage(actor, target, plan, roll, targetIds) : 0;
+        const damageAt = damages(plan) ? damageRolls(actor, target, plan, targetIds) : () => 0;
         const samples = SAMPLE_ROLLS.map(damageAt);
         forecastCache.set(key, { samples, amount: mean(samples), ko: koProbability(damageAt, target.hp),
           hitChance: actor.stunGifts?.length ? koProbability(damageAt, 1) : 0 });
@@ -474,7 +474,7 @@ export function rankHardmodeTeamActions(state, monsters, { catalog, legacy = fal
     }
     if (plan.friendlyDamage) {
       for (const target of field.filter(member => member.side === actor.side)) {
-        const amount = damage(actor, target, plan, MEDIAN, targetIds);
+        const amount = damageRolls(actor, target, plan, targetIds)(MEDIAN);
         impact -= 100 * amount / target.maxHP + (amount >= target.hp ? 55 : 0);
       }
     }

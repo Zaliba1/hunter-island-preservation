@@ -15,7 +15,15 @@ const profiles = {
 globalThis.hunterAiLoad = text => {
   const content = buildBattleContent(JSON.parse(text));
   const monsters = new Map(content.monsters.map(monster => [monster.id, monster]));
-  const skillPlans = new Map(content.monsters.map(monster => [monster.id, combatSkillOptions(monster, content.catalog, { statuses: true })]));
+  // Most of the catalog never takes the field in a session. Compile each
+  // monster's plans on first use, including replacements and summons.
+  const plans = new Map();
+  const skillPlans = {
+    get(id) {
+      if (!plans.has(id)) plans.set(id, combatSkillOptions(monsters.get(id), content.catalog, { statuses: true }));
+      return plans.get(id);
+    },
+  };
   model = { monsters, skillPlans, catalog: content.catalog, legacy: content.legacy };
   return 'ok';
 };

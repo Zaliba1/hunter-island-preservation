@@ -69,7 +69,7 @@ export function teamStats(state, member, monsters) {
   return stats;
 }
 
-export function teamHit(state, source, target, monsters, { plan, stat, activation, randomUint32, legacy, reserveMagnification,
+function hitInputs(state, source, target, monsters, { plan, stat, activation, legacy, reserveMagnification,
   modifiersApplied, sharedMagnification, targetIds, statsFor = teamStats }) {
   const attacker = definition(monsters, source.monsterId);
   const defender = definition(monsters, target.monsterId);
@@ -91,7 +91,6 @@ export function teamHit(state, source, target, monsters, { plan, stat, activatio
     magnification = reserveMagnification ?? (reserve ? sacrificeMagnification(state.combatants.find(c => c.id === reserve).level,
       plan.reserveSacrifice.levelMultiplier) : 0);
   }
-  let noHit = false;
   let defenderForStats = target;
   if (plan?.modifiers && !modifiersApplied) {
     defenderForStats = { ...target, statEffects: [...(target.statEffects ?? [])] };
@@ -99,12 +98,19 @@ export function teamHit(state, source, target, monsters, { plan, stat, activatio
       ...modifier, amount: statModifierAmount(modifier, source.level), until: state.queue.clock + modifier.duration,
     });
   }
-  const hit = referenceAttack(attacker, defender, {
+  return { attacker, defender, magnification, attack: {
     attackerLevel: source.level, defenderLevel: target.level, hp: target.hp,
     kind: plan?.kind ?? stat, activation: plan?.activation ?? activation, targets: plan?.diceTargets ?? 1,
     abilityScale: plan?.abilityScale ?? 1,
     attackerStats: statsFor(state, source, monsters), defenderStats: statsFor(state, defenderForStats, monsters),
-    randomUint32, legacy, modifyDamage: barrierModifier(target.buffs),
+    legacy, modifyDamage: barrierModifier(target.buffs),
+  } };
+}
+
+function rollHit(state, source, target, { attacker, defender, magnification, attack }, randomUint32) {
+  let noHit = false;
+  const hit = referenceAttack(attacker, defender, {
+    ...attack, randomUint32,
     modifyStrength: amount => {
       const boost = state.ocarina?.elementBoosts[attacker.element];
       const base = boost ? Math.trunc(Math.fround(amount * Math.fround(1 + boost))) : amount;
@@ -117,6 +123,36 @@ export function teamHit(state, source, target, monsters, { plan, stat, activatio
   hit.damage = questDamage(state, source, target, Math.min(target.hp, Math.round(hit.damage * (source.force || 1))));
   return hit;
 }
+
+export function teamHit(state, source, target, monsters, options) {
+  return rollHit(state, source, target, hitInputs(state, source, target, monsters, options), options.randomUint32);
+}
+
+// Within one ranking the position is fixed, even during the binary search
+// for a lethal roll. Resolve stats, target groups and modifiers just once.
+export function forecastDamage(state, source, target, monsters, options, cache) {
+  const inputs = hitInputs(state, source, target, monsters, options);
+  const damage = roll => rollHit(state, source, target, inputs, roll).damage;
+  // These rules can depend on other members, quest progress or barrier order.
+  // Keep their calculations local to this position.
+  if (!cache || state.objective || state.ocarina || source.force || target.buffs?.length) return damage;
+  const { attacker, defender, magnification, attack: a } = inputs;
+  if ((a.kind !== 'Attack' && a.kind !== 'Magic') ||
+      (magnification !== undefined && !Number.isFinite(magnification))) return damage;
+  const key = JSON.stringify([attacker.element, defender.element, a.attackerLevel, a.defenderLevel, a.hp,
+    a.kind, a.activation, a.targets, a.abilityScale, a.legacy, a.attackerStats[a.kind],
+    a.defenderStats.Defense, a.defenderStats.Resist, magnification]);
+  let rolls = cache.get(key);
+  if (!rolls) {
+    rolls = new Map();
+    cache.set(key, rolls);
+  }
+  return roll => {
+    if (!rolls.has(roll)) rolls.set(roll, damage(roll));
+    return rolls.get(roll);
+  };
+}
+
 function event(state, kind, fields = {}) {
   const sequence = state.eventSequence ?? state.events.length;
   state.events.push({ sequence, clock: state.queue.clock, kind, ...fields });

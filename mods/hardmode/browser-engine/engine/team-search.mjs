@@ -174,6 +174,9 @@ export function chooseSearchTeamAction(state, monsters, options, search = SEARCH
       delayPenalty = (delayPenalty ?? 0) + model.waitCyclePenalty;
     }
   }
+  // Share only numeric damage rolls between the immutable positions of this
+  // decision. Discard the cache before the next native turn.
+  options = { ...options, damageCache: new Map() };
   const tactics = { tacticWeights: model.tacticWeights, counterWeights: model.counterWeights, requireCombo: model.requireCombo };
   const branchLearning = Boolean(model.branchPolicy || options.captureActions);
   const ranked = rankHardmodeTeamActions(state, monsters, { ...options, ...tactics, delayPenalty, focusTargetId: target?.id,

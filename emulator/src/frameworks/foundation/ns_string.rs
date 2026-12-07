@@ -199,6 +199,15 @@ impl StringHostObject {
             _ => panic!("Unimplemented encoding: {encoding:#x}"),
         }
     }
+    // Hashing and comparisons do not outlive the message. Borrow UTF-8
+    // storage for those operations, including dynamically allocated strings.
+    fn as_utf8(&self) -> Cow<'_, str> {
+        match self {
+            Self::Utf8(text) => Cow::Borrowed(text.as_ref()),
+            Self::Utf16(units) => Cow::Owned(String::from_utf16(units).unwrap()),
+        }
+    }
+
     fn to_utf8(&self) -> Result<Cow<'static, str>, FromUtf16Error> {
         match self {
             StringHostObject::Utf8(utf8) => Ok(utf8.clone()),
@@ -603,8 +612,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 // TODO: debugDescription, localized description (is that a thing for NSString?)
 
 - (NSUInteger)hash {
-    // TODO: avoid copying
-    super::hash_helper(&to_rust_string(env, this))
+    super::hash_helper(&env.objc.borrow::<StringHostObject>(this).as_utf8())
 }
 - (bool)isEqual:(id)other {
     if this == other {
@@ -614,8 +622,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     if !msg![env; other isKindOfClass:class] {
         return false;
     }
-    // TODO: avoid copying
-    to_rust_string(env, this) == to_rust_string(env, other)
+    env.objc.borrow::<StringHostObject>(this).as_utf8() == env.objc.borrow::<StringHostObject>(other).as_utf8()
 }
 - (bool)isEqualToString:(id)other { // NSString*
     if this == other {
@@ -624,8 +631,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     if other == nil {
         return false;
     }
-    // TODO: avoid copying
-    to_rust_string(env, this) == to_rust_string(env, other)
+    env.objc.borrow::<StringHostObject>(this).as_utf8() == env.objc.borrow::<StringHostObject>(other).as_utf8()
 }
 
 - (bool)hasPrefix:(id)str { // NSString*

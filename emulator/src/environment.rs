@@ -182,6 +182,9 @@ pub enum ThreadBlock {
     NotBlocked,
     // Thread is sleeping. (until Instant)
     Sleeping(Instant),
+    // Several dispatch queues can be waiting on the same forwarded block.
+    // Only the cooperative guest scheduler reads or sets this flag.
+    DispatchSync(Rc<Cell<bool>>),
     // Thread is waiting for a mutex to unlock.
     Mutex(MutexId),
     // Thread is waiting on a semaphore.
@@ -211,6 +214,7 @@ impl std::fmt::Display for ThreadBlock {
                     None => write!(f, "Waking"),
                 }
             }
+            ThreadBlock::DispatchSync(_) => write!(f, "Waiting for dispatch block"),
             ThreadBlock::Mutex(ptr) => write!(f, "Blocked on mutex {ptr:?}"),
             ThreadBlock::Semaphore(ptr) => write!(f, "Blocked on semaphore {ptr:?}"),
             ThreadBlock::Condition(ptr, _) => write!(f, "Blocked on condition {ptr:?}"),
@@ -1188,7 +1192,7 @@ impl Environment {
         let new_thread_id = self.threads.len() - 1;
         assert!(self.live_threads.insert(new_thread_id));
 
-        log_dbg!("Created new thread {} with stack {:#x}–{:#x}, will execute function {:?} with data {:?}", new_thread_id, stack_alloc.to_bits(), (stack_high_addr - 1), start_routine, user_data);
+        log_dbg!("Created new thread {} with stack {:#x}â€“{:#x}, will execute function {:?} with data {:?}", new_thread_id, stack_alloc.to_bits(), (stack_high_addr - 1), start_routine, user_data);
 
         new_thread_id
     }
@@ -1856,6 +1860,12 @@ impl Environment {
                             };
                         }
                     }
+                    ThreadBlock::DispatchSync(ref done) => {
+                        if done.get() {
+                            candidate.blocked_by = ThreadBlock::NotBlocked;
+                            return thread_id;
+                        }
+                    }
                     ThreadBlock::Mutex(mutex_id) => {
                         if !self.mutex_state.mutex_is_locked(mutex_id) {
                             log_dbg!("Thread {} was unblocked due to mutex #{} unlocking, relocking mutex.", thread_id, mutex_id);
@@ -2313,6 +2323,38 @@ mod dylib_sorting_tests {
 #[cfg(test)]
 mod scheduler_growth_tests {
     use super::*;
+
+    #[test]
+    fn forwarded_dispatch_wakes_all_waiters_only_after_completion() {
+        let mut env = Environment::new_without_app(
+            options::Options {
+                headless: true,
+                ..Default::default()
+            },
+            image::Image::from_pixel_vec(vec![0; 4], (1, 1)),
+        )
+        .unwrap();
+        let done = Rc::new(Cell::new(false));
+        for tid in 1..=2 {
+            env.threads.push(Thread {
+                state: ThreadState::Running,
+                blocked_by: ThreadBlock::DispatchSync(done.clone()),
+                framework_state: Default::default(),
+                return_value: None,
+                guest_context: None,
+                host_context: None,
+                stack: None,
+            });
+            env.live_threads.insert(tid);
+        }
+        assert_eq!(env.schedule_next_thread(), 0);
+        done.set(true);
+        assert_eq!(env.schedule_next_thread(), 1);
+        env.current_thread = 1;
+        assert_eq!(env.schedule_next_thread(), 2);
+        assert!(!env.threads[1].is_blocked());
+        assert!(!env.threads[2].is_blocked());
+    }
 
     #[test]
     fn historical_threads_do_not_expand_scheduler_work_or_change_round_robin() {
