@@ -3,6 +3,7 @@
   "version": "Windows プレビュー {version} · touchHLE",
   "import": "IPA をインポート…",
   "play": "プレイ",
+  "windows_arm_mode": "ARM 互換モード · ゲームは Windows ユーザーの権限で実行されます。",
   "language": "言語",
   "system": "システムの言語",
   "language_hint": "ランチャーにはすぐに、ゲームには次回起動時に適用されます。",

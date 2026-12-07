@@ -3,6 +3,7 @@
   "version": "Windows preview {version} · touchHLE",
   "import": "Import your IPA…",
   "play": "Play",
+  "windows_arm_mode": "ARM compatibility mode · The game runs with your Windows user permissions.",
   "language": "Language",
   "system": "System language",
   "language_hint": "Applies to the launcher now and to the game when you start it.",

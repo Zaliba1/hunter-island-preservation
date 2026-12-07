@@ -1,3 +1,10 @@
+# Preview 25 Windows on Arm compatibility build
+
+The Windows standalone launcher detects ARM64 Windows hosts and applies the
+GLES1-on-GL2 and Mesa shader settings reported to work on Snapdragon X Elite.
+ARM compatibility mode starts the emulator with the current Windows user's
+permissions and uses a separate local profile. See [Windows on Arm](WINDOWS-ON-ARM.md).
+
 # 0.2.0-preview.25 — Expansion world map and Roguelike dungeon chests
 
 - The world map in Zalibas Expansion uses the active terrain, including the new areas and story overlays from the current save.
@@ -249,3 +256,4 @@ Known visual limits: the Rewards close control may still display "Button";
 table clipping and modal-background composition remain incomplete.
 The verified Windows Rewards interaction path completes without a panic.
 The current APK is build/package-tested; physical-device execution is unverified.
+

@@ -9,6 +9,11 @@ Its release provides the matching `HunterIsland-Source-0.2.0-preview.25.zip`,
 `HunterIsland-SourceDependencies-0.2.0-preview.25.zip` and
 `HunterIsland-WindowsRuntimeSources-0.2.0-preview.25.zip`.
 
+The Preview 25 Windows ARM compatibility build uses
+`HunterIsland-Source-0.2.0-preview.25-arm-compat.1.zip` with the original
+Preview 25 SourceDependencies and WindowsRuntimeSources ZIPs. Its x64 emulator
+and bundled runtime are byte-for-byte copies from the Preview 25 Windows ZIP.
+
 For the Windows FSR release:
 
 - HunterIsland-Source-0.2.0-preview.9-fsr.1.zip
