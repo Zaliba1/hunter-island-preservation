@@ -11,11 +11,13 @@ use serde_json::{json, Map, Value};
 use std::ffi::{c_char, c_int, c_void, CStr};
 use std::io::{Cursor, Read};
 use std::ptr::NonNull;
+use std::sync::mpsc;
 
 // JS_Eval reads a final NUL at input[length].
 const SCRIPT: &str = concat!(include_str!("../hunter_ai_model.js"), "\0");
 const INFINITE_DURATION: i32 = i32::MAX;
 const CATALOG_LIMIT: u64 = 16 * 1024 * 1024;
+const SCENE_WITH_ENCOUNTER: u32 = 0x16d511;
 const BATTLE_START: u32 = 0x82a01;
 const TURN_COMPLETE: u32 = 0xb827d;
 
@@ -59,10 +61,53 @@ impl Drop for Runtime {
     }
 }
 
+struct Request {
+    method: &'static CStr,
+    input: String,
+    reply: mpsc::Sender<Result<String, String>>,
+}
+
+// The worker owns QuickJS for its whole lifetime. Only owned resource bytes
+// and turn descriptions cross threads. The game still validates and queues
+// the result synchronously, before any other guest code can change the turn.
+enum Engine {
+    Local(Runtime),
+    Worker(mpsc::SyncSender<Request>),
+}
+
+impl Engine {
+    fn start(load: impl FnOnce() -> Result<Runtime, String> + Send + 'static) -> std::io::Result<Self> {
+        let (send, receive) = mpsc::sync_channel::<Request>(1);
+        std::thread::Builder::new().name("hunter-battle-ai".into()).spawn(move || {
+            let runtime = load();
+            // Dropping the environment disconnects the channel and frees the
+            // context on the same thread that created it.
+            for request in receive {
+                let result = runtime.as_ref().map_err(Clone::clone)
+                    .and_then(|runtime| runtime.call(request.method, &request.input));
+                if request.reply.send(result).is_err() { break; }
+            }
+        })?;
+        Ok(Self::Worker(send))
+    }
+
+    fn call(&self, method: &'static CStr, input: &str) -> Result<String, String> {
+        match self {
+            Self::Local(runtime) => runtime.call(method, input),
+            Self::Worker(worker) => {
+                let (reply, result) = mpsc::channel();
+                worker.send(Request { method, input: input.into(), reply })
+                    .map_err(|_| "battle AI worker stopped".to_owned())?;
+                result.recv().map_err(|_| "battle AI worker stopped".to_owned())?
+            }
+        }
+    }
+}
+
 #[derive(Default)]
 pub(super) struct State {
     compatible: Option<bool>,
-    policy: Option<Result<Runtime, String>>,
+    policy: Option<Result<Engine, String>>,
     fallback_logged: bool,
     waits: WaitChain,
 }
@@ -90,8 +135,22 @@ impl WaitChain {
 
 pub(super) fn observe_turn(env: &mut Environment, living: id, imp: GuestFunction) {
     match imp.addr_with_thumb_bit() {
-        BATTLE_START | TURN_COMPLETE if !compatible(env) => (),
-        BATTLE_START => env.objc.hunter_battle_ai.waits = WaitChain::default(),
+        SCENE_WITH_ENCOUNTER | BATTLE_START | TURN_COMPLETE if !compatible(env) => (),
+        SCENE_WITH_ENCOUNTER | BATTLE_START => {
+            if imp.addr_with_thumb_bit() == BATTLE_START {
+                env.objc.hunter_battle_ai.waits = WaitChain::default();
+            }
+            // Start while the scene is being built. Some encounters reach
+            // battle start directly and can immediately give the enemy a turn.
+            // If spawning fails, the first turn still has the local path.
+            if env.objc.hunter_battle_ai.policy.is_none() {
+                if let Ok(resources) = read_resources(env) {
+                    if let Ok(worker) = Engine::start(move || load_policy(resources)) {
+                        env.objc.hunter_battle_ai.policy = Some(Ok(worker));
+                    }
+                }
+            }
+        }
         TURN_COMPLETE => {
             let regs = *env.cpu.regs();
             let flags = env.cpu.cpsr();
@@ -170,12 +229,24 @@ fn resource_key(env: &Environment) -> Option<[u8; 16]> {
     Some(key)
 }
 
-fn load_policy(env: &Environment) -> Result<Runtime, String> {
-    let key = resource_key(env);
-    let mut catalog = Map::new();
+struct Resources {
+    key: Option<[u8; 16]>,
+    files: Vec<(&'static str, Vec<u8>)>,
+}
+
+fn read_resources(env: &Environment) -> Result<Resources, String> {
+    let mut files = Vec::new();
     for name in ["Monsters", "Jobs", "Abilities", "AbilityComponents", "Buffs", "BuffComponents", "GameSettings"] {
         let path = env.bundle.bundle_path().join(&format!("{name}.plist"));
         let raw = env.fs.read(path).map_err(|_| format!("could not read {name}"))?;
+        files.push((name, raw));
+    }
+    Ok(Resources { key: resource_key(env), files })
+}
+
+fn load_policy(Resources { key, files }: Resources) -> Result<Runtime, String> {
+    let mut catalog = Map::new();
+    for (name, raw) in files {
         let plist = match plist::Value::from_reader(Cursor::new(&raw)) {
             Ok(plist) => plist,
             Err(_) => {
@@ -407,7 +478,7 @@ fn v6_legal_fallback(env: &mut Environment, ai: id, actor: id, battle: id) -> bo
 
 fn take_turn(env: &mut Environment, ai: id, actor: id, battle: id, policy: Policy) -> Result<bool, String> {
     if env.objc.hunter_battle_ai.policy.is_none() {
-        let policy = load_policy(env);
+        let policy = read_resources(env).and_then(load_policy).map(Engine::Local);
         env.objc.hunter_battle_ai.policy = Some(policy);
     }
     let teams: id = msg![env; battle teams];
@@ -625,7 +696,19 @@ pub(super) fn try_assign(env: &mut Environment, ai: id, actor: id) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{select_policy, Policy, Runtime, WaitChain};
+    use super::{select_policy, Engine, Policy, Runtime, WaitChain};
+
+    #[test]
+    fn background_policy_reuses_its_context_and_reports_errors() {
+        let worker = Engine::start(Runtime::new).unwrap();
+        for text in ["first", "second"] {
+            assert_eq!(worker.call(c"String", text).unwrap(), text);
+        }
+        assert!(worker.call(c"hunterAiChoose", "{}").is_err());
+        assert_eq!(worker.call(c"String", "again").unwrap(), "again");
+        let failed = Engine::start(|| Err("bad catalog".into())).unwrap();
+        assert_eq!(failed.call(c"hunterAiChoose", "{}").unwrap_err(), "bad catalog");
+    }
 
     #[test]
     fn embedded_hardmode_loads_in_the_native_runtime() {

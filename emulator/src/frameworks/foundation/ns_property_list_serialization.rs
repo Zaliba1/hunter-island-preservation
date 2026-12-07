@@ -19,6 +19,7 @@ use crate::objc::{
 };
 use crate::Environment;
 use plist::Value;
+use std::collections::HashMap;
 use std::io::Cursor;
 use std::ops::Add;
 use std::time::{Duration, SystemTime};
@@ -194,11 +195,23 @@ fn deserialize_plist(
     value: &Value,
     mut_options: NSPropertyListMutabilityOptions,
 ) -> id {
+    decode(env, value, mut_options, &mut HashMap::new())
+}
+
+// Keys are immutable in every plist mode. Reuse repeated field names within
+// this tree. Each dictionary owns one reference, so all cached keys stay live
+// throughout decoding. The temporary index owns no guest references.
+fn decode<'a>(
+    env: &mut Environment,
+    value: &'a Value,
+    mut_options: NSPropertyListMutabilityOptions,
+    keys: &mut HashMap<&'a str, (NSUInteger, id)>,
+) -> id {
     match value {
         Value::Array(array) => {
             let array = array
                 .iter()
-                .map(|value| deserialize_plist(env, value, mut_options))
+                .map(|value| decode(env, value, mut_options, keys))
                 .collect();
             match mut_options {
                 NSPropertyListImmutable => ns_array::from_vec(env, array),
@@ -209,30 +222,32 @@ fn deserialize_plist(
             }
         }
         Value::Dictionary(dict) => {
-            let pairs: Vec<_> = dict
-                .iter()
-                .map(|(key, value)| {
-                    (
-                        ns_string::from_rust_string(env, key.clone()),
-                        deserialize_plist(env, value, mut_options),
-                    )
-                })
-                .collect();
-            // Unlike ns_array::from_vec and ns_string::from_rust_string,
-            // this will retain the keys and values!
-            let ns_dict = match mut_options {
-                NSPropertyListImmutable => ns_dictionary::dict_from_keys_and_objects(env, &pairs),
+            // Plist keys are unique within each dictionary. Transfer the owned
+            // references directly, preserving the usual hash collision buckets.
+            let mut entries = DictionaryHostObject::default();
+            entries.map.reserve(dict.len());
+            for (key, value) in dict {
+                let (hash, key) = match keys.get(key.as_str()) {
+                    Some(&(hash, object)) => (hash, crate::objc::retain(env, object)),
+                    None => {
+                        let entry = (super::hash_helper(key), ns_string::from_rust_string(env, key.clone()));
+                        keys.insert(key.as_str(), entry);
+                        entry
+                    }
+                };
+                let value = decode(env, value, mut_options, keys);
+                entries.map.entry(hash).or_default().push((key, value));
+                entries.count += 1;
+            }
+            let object: id = match mut_options {
+                NSPropertyListImmutable => msg_class![env; NSDictionary alloc],
                 NSPropertyListMutableContainers | NSPropertyListMutableContainersAndLeaves => {
-                    ns_dictionary::mutable_dict_from_keys_and_objects(env, &pairs)
+                    msg_class![env; NSMutableDictionary alloc]
                 }
                 _ => unreachable!(),
             };
-            // ...so they need to be released.
-            for (key, value) in pairs {
-                release(env, key);
-                release(env, value);
-            }
-            ns_dict
+            *env.objc.borrow_mut(object) = entries;
+            object
         }
         Value::Boolean(b) => {
             let number: id = msg_class![env; NSNumber alloc];
@@ -389,5 +404,75 @@ fn serialize_plist(env: &mut Environment, plist: id) -> Result<Value, String> {
             "Unsupported property list class {}",
             env.objc.get_class_name(class)
         ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::objc::retain;
+
+    #[test]
+    fn repeated_keys_remain_owned_until_the_last_dictionary_is_released() {
+        let mut env = Environment::new_without_app(
+            crate::options::Options { headless: true, ..Default::default() },
+            crate::image::Image::from_pixel_vec(vec![0; 4], (1, 1)),
+        ).unwrap();
+        let env = &mut env;
+        let pool: id = msg_class![env; NSAutoreleasePool new];
+        let mut fields = plist::Dictionary::new();
+        fields.insert("name".into(), Value::String("Heidal".into()));
+        let item = Value::Dictionary(fields);
+        let tree = Value::Array(vec![item.clone(), item]);
+        let list = deserialize_plist(env, &tree, NSPropertyListMutableContainers);
+        let first: id = msg![env; list objectAtIndex:0u32];
+        let second: id = msg![env; list objectAtIndex:1u32];
+        let hash = crate::frameworks::foundation::hash_helper(&"name");
+        let key = env.objc.borrow::<DictionaryHostObject>(first).map[&hash][0].0;
+        assert_eq!(env.objc.get_refcount(key).get(), 2);
+        () = msg![env; first removeObjectForKey:key];
+        assert_eq!(env.objc.get_refcount(key).get(), 1);
+        let value: id = msg![env; second objectForKey:key];
+        assert_eq!(ns_string::to_rust_string(env, value), "Heidal");
+        release(env, list);
+        release(env, pool);
+        assert!(env.objc.get_host_object(key).is_none());
+    }
+
+    #[test]
+    fn decoded_dictionaries_own_nested_values_and_support_normal_string_queries() {
+        let mut env = Environment::new_without_app(
+            crate::options::Options { headless: true, ..Default::default() },
+            crate::image::Image::from_pixel_vec(vec![0; 4], (1, 1)),
+        ).unwrap();
+        let env = &mut env;
+        let pool: id = msg_class![env; NSAutoreleasePool new];
+        let key = "Östliche Insel 🏝";
+        let mut child = plist::Dictionary::new();
+        child.insert("name".into(), Value::String("Coris".into()));
+        let mut root = plist::Dictionary::new();
+        root.insert(key.into(), Value::Dictionary(child));
+        let root = Value::Dictionary(root);
+        for mode in [NSPropertyListImmutable, NSPropertyListMutableContainers,
+                     NSPropertyListMutableContainersAndLeaves] {
+            let dict = deserialize_plist(env, &root, mode);
+            let query = ns_string::from_u16_vec(env, key.encode_utf16().collect());
+            let child: id = msg![env; dict objectForKey:query];
+            assert_ne!(child, nil);
+            assert_eq!(env.objc.get_refcount(child).get(), 1);
+            assert_eq!(serialize_plist(env, dict).unwrap(), root);
+            retain(env, child);
+            if mode != NSPropertyListImmutable {
+                () = msg![env; dict removeObjectForKey:query];
+                let count: NSUInteger = msg![env; dict count];
+                assert_eq!(count, 0);
+            }
+            release(env, query);
+            release(env, dict);
+            assert_eq!(env.objc.get_refcount(child).get(), 1);
+            release(env, child);
+            assert!(env.objc.get_host_object(child).is_none());
+        }
+        release(env, pool);
     }
 }

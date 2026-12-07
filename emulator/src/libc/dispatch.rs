@@ -10,6 +10,7 @@ mod probe;
 use super::blocks;
 use crate::abi::GuestFunction;
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
+use crate::environment::ThreadBlock;
 use crate::mem::{ConstPtr, MutPtr, MutVoidPtr};
 use crate::objc::{id, msg_class, objc_classes, release as objc_release, ClassExports, SEL};
 use crate::{Environment, ThreadId};
@@ -396,6 +397,14 @@ fn restore_wait(env: &mut Environment, from: Handle, previous: Option<Handle>) {
         state(env).waits.remove(&from);
     }
 }
+// The last target signals completion after running the block and cleaning up.
+// Let the scheduler resume every waiter on its next turn without a timer tick.
+fn wait_for_work(env: &mut Environment, done: Rc<Cell<bool>>) {
+    if !done.get() {
+        env.yield_thread(ThreadBlock::DispatchSync(done));
+    }
+}
+
 fn queue_worker(env: &mut Environment, handle: Handle) -> Handle {
     loop {
         let Some(mut work) = queue(env, handle).work.pop_front() else {
@@ -413,9 +422,7 @@ fn queue_worker(env: &mut Environment, handle: Handle) -> Handle {
                 None
             };
             enqueue(env, target, work);
-            while !done.get() {
-                env.sleep(Duration::from_millis(1));
-            }
+            wait_for_work(env, done);
             if serial {
                 restore_wait(env, handle, previous);
             }
@@ -541,9 +548,7 @@ fn dispatch_sync(env: &mut Environment, q: Handle, block: Handle) {
             done: Some(done.clone()),
         },
     );
-    while !done.get() {
-        env.sleep(Duration::from_millis(1));
-    }
+    wait_for_work(env, done);
     if let Some(source) = source {
         restore_wait(env, source, previous);
     }
