@@ -3,7 +3,9 @@ from pathlib import Path
 import argparse
 import json
 import os
+import platform
 import queue
+import re
 import sys
 import threading
 from . import VERSION, ipa
@@ -51,44 +53,51 @@ def release_root():
         return Path(sys.executable).resolve().parent
     return Path(__file__).resolve().parents[2]
 
-def play(store, release, timeout=None, test_taps=(), capture=False):
+def launch_game(store, executable, args, timeout):
+    if sys.platform == 'linux':
+        from .linux import launch
+        return launch(store, executable, args, timeout)
     from .isolation import Container
+    container = Container(store)
+    try:
+        container.prepare()
+        container.probe()
+        return container.launch(executable, args, timeout=timeout)
+    finally:
+        container.close()
+
+
+def play(store, release, timeout=None, test_taps=(), capture=False):
     with store.lock():
         store.require_testing_seed()
         executable = store.stage_runtime(release)
         store.backup()
-        container = Container(store)
-        try:
-            container.prepare()
-            container.probe()
-            args = ['HunterIsland.ipa','--no-error-popup','--experimental-gles2',
+        args = ['HunterIsland.ipa','--no-error-popup','--experimental-gles2',
                 '--legacy-string-unsigned-int','--legacy-deferred-texture-deletes','--landscape-left','--runtime-metrics']
-            settings = store.settings()
-            if settings.get('device','ipad') == 'ipad':
-                args.append('--device-family=ipad')
-            args.extend(language_arguments(settings))
-            args.extend(mod_arguments(settings))
-            output, hd = graphic_settings(settings)
-            if output in FILTERS.values() and output != 'bilinear':
-                args.append('--upscale=' + output)
-            if hd and '--hunter-hd-textures' not in args:
-                args.append('--hunter-hd-textures')
-            if settings.get('integer_scaling'): args.append('--integer-scaling')
-            if settings.get('fullscreen'): args.append('--fullscreen')
-            origin = settings.get('expansion_origin')
-            if '--zalibas-expansion' in args and ROGUELIKE not in args and origin in ('copy', 'new'):
-                args.append('--expansion-' + origin + '-campaign')
-            if capture:
-                args.append('--capture-frames')
-            for tap in test_taps:
-                if not __import__('re').fullmatch(r'\d+,\d+,\d+',tap):
-                    raise ValueError('Invalid QA input')
-                args.append('--test-tap='+tap)
-            result = container.launch(executable,args,timeout=timeout)
-            store.backup()
-            return result
-        finally:
-            container.close()
+        settings = store.settings()
+        if settings.get('device','ipad') == 'ipad':
+            args.append('--device-family=ipad')
+        args.extend(language_arguments(settings))
+        args.extend(mod_arguments(settings))
+        output, hd = graphic_settings(settings)
+        if output in FILTERS.values() and output != 'bilinear':
+            args.append('--upscale=' + output)
+        if hd and '--hunter-hd-textures' not in args:
+            args.append('--hunter-hd-textures')
+        if settings.get('integer_scaling'): args.append('--integer-scaling')
+        if settings.get('fullscreen'): args.append('--fullscreen')
+        origin = settings.get('expansion_origin')
+        if '--zalibas-expansion' in args and ROGUELIKE not in args and origin in ('copy', 'new'):
+            args.append('--expansion-' + origin + '-campaign')
+        if capture:
+            args.append('--capture-frames')
+        for tap in test_taps:
+            if not re.fullmatch(r'\d+,\d+,\d+', tap):
+                raise ValueError('Invalid QA input')
+            args.append('--test-tap=' + tap)
+        result = launch_game(store, executable, args, timeout)
+        store.backup()
+        return result
 
 def gui(store, release):
     import tkinter as tk
@@ -131,7 +140,7 @@ def gui(store, release):
     canvas.bind('<Configure>', lambda e: canvas.itemconfigure(item, width=e.width))
     root.bind('<MouseWheel>', lambda e: canvas.yview_scroll(-int(e.delta/120), 'units'))
     ttk.Label(frame,text='Hunter Island',style='Title.TLabel').pack(anchor='w')
-    translate(ttk.Label(frame), 'version', version=VERSION).pack(anchor='w',pady=(2,18))
+    translate(ttk.Label(frame), 'version', platform=platform.system(), version=VERSION).pack(anchor='w',pady=(2,18))
     device_names = {'iPad · 1024 × 768': 'ipad', 'iPhone · 480 × 320': 'iphone'}
     device = tk.StringVar(value=next(name for name, code in device_names.items() if code == settings.get('device','ipad')))
     translate(ttk.Label(frame), 'resolution').pack(anchor='w')
@@ -364,7 +373,7 @@ def gui(store, release):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Local Hunter Island tester launcher')
-    parser.add_argument('--data-root',type=Path,help='Separate local QA profile; defaults to LOCALAPPDATA')
+    parser.add_argument('--data-root',type=Path,help='Use a separate local profile')
     parser.add_argument('--release-root',type=Path,help='Developer runtime package location')
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--inspect-ipa',type=Path)
