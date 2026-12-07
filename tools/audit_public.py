@@ -38,6 +38,10 @@ def audit(root,release=False):
     markers=[m for m in markers if len(m)>3]
     def check_data(label,data):
         data=without_public_markers(data)
+        if Path(label).name == 'libxml2.2.dylib':
+            # The shipped guest library embeds paths from its public build.
+            public_build = b'/home/' + b'runner/work/libxml2-dylib/libxml2-dylib/libxml2/libxml2/'
+            data=data.replace(public_build, b'<public libxml2 source>')
         if Path(label).name.lower() == "touchhle.exe":
             # LLVM packs option-comparison constants together in the PE.
             # Match both neighboring fragments, never a bare account name.
