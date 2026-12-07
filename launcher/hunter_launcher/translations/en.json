@@ -1,6 +1,6 @@
 {
   "title": "Launcher",
-  "version": "Windows preview {version} · touchHLE",
+  "version": "{platform} preview {version} · touchHLE",
   "import": "Import your IPA…",
   "play": "Play",
   "language": "Language",

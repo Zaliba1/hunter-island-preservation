@@ -1,6 +1,6 @@
 {
   "title": "Lanceur",
-  "version": "Aperçu Windows {version} · touchHLE",
+  "version": "Aperçu {platform} {version} · touchHLE",
   "import": "Importer votre IPA…",
   "play": "Jouer",
   "language": "Langue",
