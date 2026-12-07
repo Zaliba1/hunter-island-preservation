@@ -27,6 +27,7 @@ mod arc;
 mod expedition_register;
 mod expansion_display;
 mod expansion_save;
+mod expansion_world_map;
 #[cfg(any(target_os = "android", target_os = "windows"))]
 pub(crate) mod hunter_array_search;
 mod hunter_rare_dragons;

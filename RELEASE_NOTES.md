@@ -1,3 +1,8 @@
+# 0.2.0-preview.25 — Expansion world map and Roguelike dungeon chests
+
+- The world map in Zalibas Expansion uses the active terrain, including the new areas and story overlays from the current save.
+- Guarded dungeon chests in Roguelike display their silver after the guard is defeated. Collecting the silver saves the balance and the claim together. Older saves register guarded chests the next time the floor is generated.
+
 # 0.2.0-preview.24 — Expansion Ocarina HP fix
 
 - Battle entry now keeps the current HP of monsters with an elemental Ocarina in Zalibas Expansion. The HP cap uses the final maximum after Ocarina modifiers, which keeps full monsters full and preserves existing damage.

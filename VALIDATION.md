@@ -1,4 +1,11 @@
-# Validation for 0.2.0-preview.24
+# Validation for 0.2.0-preview.25
+
+The platform reports identify the source commit and package hashes. Windows
+gameplay checks cover the Expansion map popup, the guarded Grayrock Cave chest,
+and recovery of its claim from a copied Roguelike save. Android and Apple Silicon
+coverage consists of automated platform and package tests.
+
+## Previous validation: 0.2.0-preview.24
 
 The platform reports identify the source commit and package hashes. The
 Windows Ocarina regression covers two consecutive battles in

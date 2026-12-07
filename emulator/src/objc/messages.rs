@@ -321,7 +321,22 @@ Type mismatch when sending message {} to {:?}!
                 };
                 let track_walk = env.options.zalibas_expansion
                     && super::expedition_progress::tracks_move(env, receiver, guest_imp);
+                let preview_world = if env.options.zalibas_expansion
+                    && address == super::expansion_world_map::INIT_MAP_POPUP
+                    && super::hunter_battle_ai::compatible(env)
+                {
+                    id::from_bits(env.cpu.regs()[2])
+                } else {
+                    nil
+                };
                 guest_imp.call_without_pushing_stack_frame(env);
+                if preview_world != nil {
+                    let regs = *env.cpu.regs();
+                    let flags = env.cpu.cpsr();
+                    super::expansion_world_map::refresh(env, id::from_bits(regs[0]), preview_world);
+                    *env.cpu.regs_mut() = regs;
+                    env.cpu.set_cpsr(flags);
+                }
                 if env.options.zalibas_expansion {
                     super::expedition_milestones::after_call(env, receiver, guest_imp);
                 }

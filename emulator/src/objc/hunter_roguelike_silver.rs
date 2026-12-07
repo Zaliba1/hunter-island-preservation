@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-//! Persistent silver from unguarded dungeon chests in Hunter Island 2.02.
+//! Persistent silver from dungeon chests in Hunter Island 2.02.
 
 use super::objects;
 use crate::abi::GuestFunction;
@@ -24,6 +24,10 @@ pub(super) fn is_persistent_pickup(env: &mut Environment, silver: id) -> bool {
 struct FloorSilver(Vec<i32>);
 
 impl FloorSilver {
+    fn from_rooms(rooms: &[RoomTreasure]) -> Self {
+        Self(rooms.iter().map(|room| room.silver).filter(|&amount| amount > 0).collect())
+    }
+
     fn pending(&self) -> impl Iterator<Item = (usize, i32)> + '_ {
         self.0.iter().copied().enumerate().filter(|&(_, amount)| amount > 0)
     }
@@ -41,6 +45,7 @@ impl FloorSilver {
 
 struct RoomTreasure {
     arguments: id,
+    guarded: bool,
     other_items: Vec<id>,
     silver: i32,
     had_silver: bool,
@@ -79,8 +84,10 @@ fn set_floor_silver(env: &mut Environment, save: id, key: id, floor: &FloorSilve
 
 fn room_treasure(env: &mut Environment, arguments: id) -> RoomTreasure {
     let silver_type = get_static_str(env, "DestroyOnPickup.Silver");
+    let monsters = field(env, arguments, "monsters");
+    let count: u32 = msg![env; monsters count];
     let items = field(env, arguments, "items");
-    let mut room = RoomTreasure { arguments, other_items: Vec::new(), silver: 0, had_silver: false };
+    let mut room = RoomTreasure { arguments, guarded: count != 0, other_items: Vec::new(), silver: 0, had_silver: false };
     for item in objects(env, items) {
         let kind = field(env, item, "type");
         let silver: bool = msg![env; kind isEqualToString:silver_type];
@@ -129,23 +136,13 @@ fn assign_silver(floor: &FloorSilver, rooms: &[RoomTreasure], first_visit: bool)
     assigned
 }
 
-fn restore_chests(env: &mut Environment, dungeon: id, room_arguments: Vec<id>) {
-    let save: id = msg_class![env; UserSavedData sharedInstance];
-    let name: id = msg![env; dungeon instanceName];
-    let level: i32 = msg![env; dungeon level];
-    if save == nil || name == nil || level <= 0 {
-        return;
-    }
-    let name = to_rust_string(env, name);
-    let floor_name = format!("{FLOOR_PREFIX}{name}:{level}");
-    let key = from_rust_string(env, floor_name.clone());
-    let rooms: Vec<_> = room_arguments.into_iter().map(|args| room_treasure(env, args)).collect();
+fn restore_floor_silver(env: &mut Environment, save: id, floor_name: &str, rooms: Vec<RoomTreasure>) -> bool {
+    let key = from_rust_string(env, floor_name.to_owned());
     let stored = floor_silver(env, save, key);
     let first_visit = stored.is_none();
-    let floor = stored.unwrap_or_else(|| FloorSilver(rooms.iter().map(|room| room.silver).filter(|&amount| amount > 0).collect()));
+    let floor = stored.unwrap_or_else(|| FloorSilver::from_rooms(&rooms));
     if first_visit {
         set_floor_silver(env, save, key, &floor);
-        () = msg![env; save safeSaveToFile];
     }
     release(env, key);
     let assigned = assign_silver(&floor, &rooms, first_visit);
@@ -158,13 +155,33 @@ fn restore_chests(env: &mut Environment, dungeon: id, room_arguments: Vec<id>) {
             () = msg![env; items addObject:item];
         }
         for (index, amount) in chests {
-            let item = silver_item(env, &floor_name, index, amount);
+            let item = silver_item(env, floor_name, index, amount);
             () = msg![env; items addObject:item];
         }
         put(env, room.arguments, "items", items);
     }
     if env.options.capture_frames {
         log!("Hunter Roguelike dungeon silver: {floor_name}, first {first_visit}, pending {}", floor.pending().count());
+    }
+    first_visit
+}
+
+fn restore_chests(env: &mut Environment, dungeon: id, room_arguments: Vec<id>) {
+    let save: id = msg_class![env; UserSavedData sharedInstance];
+    let name: id = msg![env; dungeon instanceName];
+    let level: i32 = msg![env; dungeon level];
+    if save == nil || name == nil || level <= 0 {
+        return;
+    }
+    let name = to_rust_string(env, name).into_owned();
+    let (guarded, unguarded): (Vec<_>, Vec<_>) = room_arguments.into_iter()
+        .map(|args| room_treasure(env, args)).partition(|room| room.guarded);
+    // Keep old unguarded balances and claim IDs. Older saves initialize the
+    // guarded ledger when they next generate the floor.
+    let first_unguarded = restore_floor_silver(env, save, &format!("{FLOOR_PREFIX}{name}:{level}"), unguarded);
+    let first_guarded = restore_floor_silver(env, save, &format!("{FLOOR_PREFIX}Guarded.{name}:{level}"), guarded);
+    if first_unguarded || first_guarded {
+        () = msg![env; save safeSaveToFile];
     }
 }
 
@@ -238,12 +255,11 @@ pub(super) fn after_guest_call(env: &mut Environment, imp: GuestFunction) {
     }
     let regs = *env.cpu.regs();
     let flags = env.cpu.cpsr();
-    // customizeRooms: keeps the current RoomCreationData in r4 at this call.
+    // customizeRooms: keeps the current RoomCreationData in r4. This call
+    // supplies chest contents only when encounter-generated items are absent.
     let room = id::from_bits(regs[4]);
     let arguments: id = msg![env; room arguments];
-    let monsters = field(env, arguments, "monsters");
-    let count: u32 = msg![env; monsters count];
-    if arguments != nil && count == 0 {
+    if arguments != nil {
         env.objc.hunter_roguelike.dungeon_treasure_rooms.as_mut().unwrap().push(arguments);
     }
     *env.cpu.regs_mut() = regs;
@@ -256,7 +272,7 @@ mod tests {
 
     fn rooms(amounts: &[i32]) -> Vec<RoomTreasure> {
         amounts.iter().map(|&silver| RoomTreasure {
-            arguments: nil, other_items: Vec::new(), silver, had_silver: silver > 0,
+            arguments: nil, guarded: false, other_items: Vec::new(), silver, had_silver: silver > 0,
         }).collect()
     }
 
@@ -286,5 +302,19 @@ mod tests {
         let floor = FloorSilver(vec![120, -180, 250]);
         assert_eq!(assign_silver(&floor, &rooms(&[]), false), Vec::<Vec<(usize, i32)>>::new());
         assert_eq!(assign_silver(&floor, &rooms(&[0]), false), vec![vec![(0, 120), (2, 250)]]);
+    }
+
+    #[test]
+    fn guarded_chests_keep_their_amount_and_cannot_reopen_after_claim() {
+        let guarded_rooms = rooms(&[180, 0, 250]);
+        let mut guarded = FloorSilver::from_rooms(&guarded_rooms);
+        assert_eq!(assign_silver(&guarded, &guarded_rooms, true),
+            vec![vec![(0, 180)], vec![], vec![(1, 250)]]);
+        assert_eq!(guarded.claim(0), Some(180));
+        assert_eq!(guarded.claim(0), None);
+        assert_eq!(assign_silver(&guarded, &rooms(&[]), false), Vec::<Vec<(usize, i32)>>::new());
+        assert_eq!(assign_silver(&guarded, &rooms(&[999]), false), vec![vec![(1, 250)]]);
+        let legacy_unguarded = FloorSilver(vec![-120, 200]);
+        assert_eq!(assign_silver(&legacy_unguarded, &rooms(&[999]), false), vec![vec![(1, 200)]]);
     }
 }
