@@ -3,12 +3,12 @@
   "libraries": [
     {
       "file": "libtouchHLE.so",
-      "sha256": "9b6529f4e9f856bec76c1f34592a45e739838120280b9afa1a3a9ea4352cb859",
-      "bytes": 23607696
+      "sha256": "96ae5cdbd6e10ba72fecddaf6ef407d47dd943f469d6819c9125d4143abadd8e",
+      "bytes": 24996304
     },
     {
       "file": "libSDL2.so",
-      "sha256": "034413aed52662b0958616482e2cb4cb33603fc738222d1475d44d30ad06054e",
+      "sha256": "27b58e7459fa05d29dcde7410d810322c539434ab9199361c616ac4b635a3d9a",
       "bytes": 1228320
     },
     {

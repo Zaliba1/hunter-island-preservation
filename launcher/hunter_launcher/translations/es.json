@@ -3,6 +3,7 @@
   "version": "Versión de prueba para Windows {version} · touchHLE",
   "import": "Importar tu IPA…",
   "play": "Jugar",
+  "windows_arm_mode": "Modo de compatibilidad ARM · El juego se ejecuta con los permisos de tu cuenta de Windows.",
   "language": "Idioma",
   "system": "Idioma del sistema",
   "language_hint": "Se aplica al iniciador ahora y al juego al iniciarlo.",

@@ -3,6 +3,7 @@
   "version": "Aperçu Windows {version} · touchHLE",
   "import": "Importer votre IPA…",
   "play": "Jouer",
+  "windows_arm_mode": "Mode de compatibilité ARM · Le jeu utilise les autorisations de votre compte Windows.",
   "language": "Langue",
   "system": "Langue du système",
   "language_hint": "S’applique au lanceur tout de suite et au jeu à son démarrage.",

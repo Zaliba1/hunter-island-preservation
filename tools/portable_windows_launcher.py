@@ -141,7 +141,8 @@ def bundle_launcher(root, package, work, cache, source_zip):
         'Extract the entire ZIP and double-click Start Hunter Island.exe.\n'
         'Keep the _internal, launcher and runtime folders beside the starter.\n'
         'Select Import your IPA to choose your game file, then select Play.\n'
-        'Use Language to change the launcher and game language. See SETUP.md.\n', encoding='utf-8',
+        'Use Language to change the launcher and game language. See SETUP.md.\n'
+        'For Windows 11 ARM64 and Snapdragon, see WINDOWS-ON-ARM.md.\n', encoding='utf-8',
     )
     with zipfile.ZipFile(source_zip, 'x', zipfile.ZIP_STORED) as archive:
         archive.write(lock_path, lock_path.name)

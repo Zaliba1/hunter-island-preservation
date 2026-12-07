@@ -3,6 +3,7 @@
   "version": "Windows-Testversion {version} · touchHLE",
   "import": "Eigene IPA importieren …",
   "play": "Spiel starten",
+  "windows_arm_mode": "ARM-Kompatibilitätsmodus · Das Spiel läuft mit deinen Windows-Benutzerrechten.",
   "language": "Sprache",
   "system": "Systemsprache",
   "language_hint": "Gilt sofort für den Launcher und beim Start für das Spiel.",
