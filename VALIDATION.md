@@ -1,4 +1,35 @@
-# Validation for 0.2.0-preview.25
+# Validation for 0.2.0-preview.26
+
+The release includes platform reports with the source commit and package
+hashes. See performance-checks.json in the release for the Windows comparison
+with Preview 25. Times depend on the device, save, encounter and HD artwork
+already available.
+
+| Windows test | Preview 25 | Preview 26 changes |
+| --- | ---: | ---: |
+| Extra time in long frames while loading a town, median of four runs | 1,416 ms | 1,128 ms |
+| Longest single frame while loading that town, same runs | 615 ms | 621 ms |
+| Reopening the Coris dialogue, longest frame without HD, same runs | 75 ms | 50 ms |
+| Starting a base game battle, longest frame in one run | 414 ms | 320 ms |
+| Regular V6 Tower decisions, median across 15 replayed positions | 271 ms | 157 ms |
+
+The town metric sums the time above 16.67 ms in frame intervals longer than
+33.33 ms. The town ran near 60 fps after loading. The longest loading pause
+remains noticeable. The HD comparison used separate runs with new profiles.
+Reopening Coris took a longest frame of 156 to 130 ms in the short route
+and 162 to 78 ms in the long route. The first visit to the tavern was
+essentially unchanged in the short HD route.
+
+The AI comparison used five timings per version and position in QuickJS.
+Ten very short last attacks rose from about 2.9 to 3.1 ms. Across 26 recorded
+positions and 24 variations, the preferred move, full search and fallback
+returned identical ordered choices and targets in all 150 comparisons.
+
+These measurements used instrumented Windows builds and copied saves.
+Platform checks cover the release packages. There are no equivalent on-device
+Android or Mac frame timings for this release.
+
+## Previous validation for 0.2.0-preview.25
 
 The platform reports identify the source commit and package hashes. Windows
 gameplay checks cover the Expansion map popup, the guarded Grayrock Cave chest,

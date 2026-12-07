@@ -1,3 +1,10 @@
+# 0.2.0-preview.26 — Faster battles, towns and dialogue
+
+- Towns and dialogue windows spend less time waiting for images. The emulator reuses verified HD textures and replaces temporary images when the finished artwork becomes available. The additional pixel cache is limited to 16 MiB on Android and 40 MiB on desktop.
+- Loading saves avoids repeated copies of field names. The verified Hunter Island 2.02 array search can skip more redundant comparisons on Windows, Android and Apple Silicon.
+- Roguelike and Additional Arena Fights prepare the V6 AI in the background as the encounter opens. Enemy turns reuse matching damage forecasts within each decision. Search depth, move validation and save formats are unchanged.
+- Long loads and some complex turns can still pause. See [validation](VALIDATION.md) for Windows measurements and platform coverage.
+
 # 0.2.0-preview.25 — Expansion world map and Roguelike dungeon chests
 
 - The world map in Zalibas Expansion uses the active terrain, including the new areas and story overlays from the current save.
