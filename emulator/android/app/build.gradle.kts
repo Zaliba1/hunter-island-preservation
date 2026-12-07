@@ -7,8 +7,8 @@ android {
         applicationId = "org.hunterislandpreservation.android"
         minSdk = 26
         targetSdk = 35
-        versionCode = 37
-        versionName = "0.2.0-preview.24"
+        versionCode = 38
+        versionName = "0.2.0-preview.25"
         ndk { abiFilters += "arm64-v8a" }
     }
     buildFeatures { buildConfig = true }

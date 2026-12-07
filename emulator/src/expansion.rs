@@ -82,7 +82,7 @@ fn read(mut reader: impl Read) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
-fn map_layer(map: &str, name: &str, tile_count: usize) -> Result<(std::ops::Range<usize>, Vec<u8>)> {
+pub(crate) fn map_layer(map: &str, name: &str, tile_count: usize) -> Result<(std::ops::Range<usize>, Vec<u8>)> {
     let layer = map.find(&format!("<layer name=\"{name}\"")).ok_or("missing map layer")?;
     let data = "<data encoding=\"base64\" compression=\"zlib\">";
     let start = layer + map[layer..].find(data).ok_or("missing layer data")? + data.len();
