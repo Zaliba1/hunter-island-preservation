@@ -115,21 +115,26 @@ fn atlas_pixels(
 fn upscale_symbol(src: &[u8], w: usize, h: usize) -> Vec<u8> {
     fn row(src: &[u8], dst: &mut [u8], step: usize) {
         let count = src.len() / step;
-        for x in 0..2 * count {
-            let left = (x as isize - 1).div_euclid(2);
-            let sample =
-                |i: isize, c| i32::from(src[i.clamp(0, count as isize - 1) as usize * step + c]);
+        if count == 0 {
+            return;
+        }
+        // The two samples between adjacent pixels use the same four inputs.
+        // At the outer edges the clamp collapses to the first or last pixel.
+        let sample = |i: usize| &src[i * step..(i + 1) * step];
+        dst[..step].copy_from_slice(sample(0));
+        dst[(2 * count - 1) * step..].copy_from_slice(sample(count - 1));
+        for i in 0..count - 1 {
+            let a = sample(i.saturating_sub(1));
+            let b = sample(i);
+            let d = sample(i + 1);
+            let e = sample((i + 2).min(count - 1));
+            let start = (2 * i + 1) * step;
+            let (near, far) = dst[start..start + 2 * step].split_at_mut(step);
             for c in 0..step {
-                let a = sample(left - 1, c);
-                let b = sample(left, c);
-                let d = sample(left + 1, c);
-                let e = sample(left + 2, c);
-                let sum = if x % 2 == 0 {
-                    -3 * a + 29 * b + 111 * d - 9 * e
-                } else {
-                    -9 * a + 111 * b + 29 * d - 3 * e
-                };
-                dst[x * step + c] = ((sum + 64) / 128).clamp(b.min(d), b.max(d)) as u8;
+                let (a, b, d, e) = (a[c] as i32, b[c] as i32, d[c] as i32, e[c] as i32);
+                let (lo, hi) = (b.min(d), b.max(d));
+                near[c] = ((-9 * a + 111 * b + 29 * d - 3 * e + 64) / 128).clamp(lo, hi) as u8;
+                far[c] = ((-3 * a + 29 * b + 111 * d - 9 * e + 64) / 128).clamp(lo, hi) as u8;
             }
         }
     }
@@ -292,6 +297,36 @@ pub(super) fn dimensions(data: &[u8]) -> Option<(usize, usize)> {
 #[cfg(test)]
 mod tests {
     use super::upscale_symbol;
+
+    #[test]
+    fn paired_samples_match_the_original_filter_byte_for_byte() {
+        fn reference(src: &[u8], step: usize) -> Vec<u8> {
+            let count = src.len() / step;
+            let mut out = Vec::new();
+            for x in 0..2 * count {
+                let left = (x as isize - 1).div_euclid(2);
+                let weights = if x % 2 == 0 { [-3, 29, 111, -9] } else { [-9, 111, 29, -3] };
+                for c in 0..step {
+                    let sample = |i: isize| i32::from(src[i.clamp(0, count as isize - 1) as usize * step + c]);
+                    let (b, d) = (sample(left), sample(left + 1));
+                    let sum: i32 = weights.iter().enumerate()
+                        .map(|(i, k)| k * sample(left + i as isize - 1)).sum();
+                    out.push(((sum + 64) / 128).clamp(b.min(d), b.max(d)) as u8);
+                }
+            }
+            out
+        }
+        for (w, h) in [(1, 1), (1, 7), (6, 1), (2, 2), (13, 18), (64, 31)] {
+            let src: Vec<u8> = (0..w * h * 4).map(|i| ((i * 173 + i * i / 17) % 256) as u8).collect();
+            let wide: Vec<u8> = src.chunks_exact(w * 4).flat_map(|row| reference(row, 4)).collect();
+            let mut expected = reference(&wide, w * 8);
+            for pixel in expected.chunks_exact_mut(4) {
+                let alpha = pixel[3];
+                for c in &mut pixel[..3] { *c = (*c).min(alpha); }
+            }
+            assert_eq!(upscale_symbol(&src, w, h), expected);
+        }
+    }
 
     #[test]
     fn symbol_edges_remain_bounded_and_centered_on_both_axes() {

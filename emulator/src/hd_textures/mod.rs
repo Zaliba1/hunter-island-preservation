@@ -10,7 +10,8 @@ mod tests;
 use crate::image::Image;
 use flate2::{read::ZlibDecoder, write::ZlibEncoder, Compression};
 use sha2::{Digest, Sha256};
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::Arc;
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -37,6 +38,55 @@ struct Job {
     index: usize,
 }
 
+// Town backgrounds can each exceed 13 MiB. Keep a small, byte-bounded
+// working set per game and release the least recently used uploads first.
+const UPLOAD_BUDGET: usize = (if cfg!(target_os = "android") { 16 } else { 40 }) * 1024 * 1024;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Layout {
+    size: (usize, usize),
+    stride: usize,
+    format: u32,
+    ty: u32,
+    maximum: usize,
+}
+
+struct Upload {
+    layout: Layout,
+    digest: [u8; 32],
+    scale: usize,
+    pixels: Arc<Vec<u8>>,
+    // A temporary image must give way to the worker's finished artwork.
+    preview: Option<String>,
+}
+
+#[derive(Default)]
+struct Uploads {
+    recent: VecDeque<Upload>,
+    bytes: usize,
+}
+
+impl Uploads {
+    fn remember(&mut self, item: Upload, budget: usize) {
+        let bytes = item.pixels.capacity();
+        if bytes > budget {
+            return;
+        }
+        while self.bytes + bytes > budget || self.recent.len() >= 64 {
+            self.bytes -= self.recent.pop_front().unwrap().pixels.capacity();
+        }
+        self.bytes += bytes;
+        self.recent.push_back(item);
+    }
+
+    fn take(&mut self, layout: Layout, digest: [u8; 32]) -> Option<Upload> {
+        let pos = self.recent.iter().rposition(|u| u.layout == layout && u.digest == digest)?;
+        let item = self.recent.remove(pos)?;
+        self.bytes -= item.pixels.capacity();
+        Some(item)
+    }
+}
+
 pub struct Cache {
     archive: ZipArchive<File>,
     sprites: HashMap<(usize, usize), Vec<Sprite>>,
@@ -44,6 +94,7 @@ pub struct Cache {
     jobs: Sender<Job>,
     done: Receiver<String>,
     pending: HashSet<String>,
+    uploads: Uploads,
 }
 
 fn monster(name: &str) -> bool {
@@ -393,6 +444,7 @@ impl Cache {
             jobs,
             done,
             pending: HashSet::new(),
+            uploads: Uploads::default(),
         })
     }
 
@@ -408,10 +460,42 @@ impl Cache {
         format: u32,
         ty: u32,
         maximum: usize,
-    ) -> Option<(usize, Vec<u8>)> {
+    ) -> Option<(usize, Arc<Vec<u8>>)> {
         for key in self.done.try_iter() {
             self.pending.remove(&key);
         }
+        // Hash all source bytes, including padding. A matching size or a few
+        // matching probe pixels alone cannot identify a previously verified upload.
+        let layout = Layout { size, stride, format, ty, maximum };
+        let mut digest = None;
+        if self.uploads.recent.iter().any(|u| u.layout == layout) {
+            let hash = Sha256::digest(raw).into();
+            digest = Some(hash);
+            if let Some(item) = self.uploads.take(layout, hash) {
+                let current = item.preview.as_ref().is_none_or(|key| {
+                    self.pending.contains(key) && !self.directory.join(key).is_file()
+                });
+                if current {
+                    let result = (item.scale, item.pixels.clone());
+                    self.uploads.remember(item, UPLOAD_BUDGET);
+                    return Some(result);
+                }
+            }
+        }
+        let (scale, data, preview) = self.prepare(layout, raw)?;
+        let pixels = Arc::new(data);
+        self.uploads.remember(Upload {
+            layout,
+            digest: digest.unwrap_or_else(|| Sha256::digest(raw).into()),
+            scale,
+            pixels: pixels.clone(),
+            preview,
+        }, UPLOAD_BUDGET);
+        Some((scale, pixels))
+    }
+
+    fn prepare(&mut self, layout: Layout, raw: &[u8]) -> Option<(usize, Vec<u8>, Option<String>)> {
+        let Layout { size, stride, format, ty, maximum } = layout;
         let (w, h) = size;
         let candidates = self.sprites.get(&size)?;
         let pixel = |i: usize| -> [u8; 4] {
@@ -489,7 +573,7 @@ impl Cache {
         })?;
         let scale = sprite.artwork.scale();
         if matches!(sprite.artwork, Artwork::HudSymbol | Artwork::TownTiles) {
-            return Some((scale, sprite.artwork.immediate(image.pixels(), w, h)?));
+            return Some((scale, sprite.artwork.immediate(image.pixels(), w, h)?, None));
         }
         let (sw, sh) = sprite.size;
         let upload = |hd: Vec<u8>| {
@@ -529,7 +613,8 @@ impl Cache {
         };
         let path = self.directory.join(&sprite.key);
         if let Ok(bytes) = read_cache(&path, sw * sh * scale * scale * 4) {
-            return Some(upload(bytes));
+            let (scale, pixels) = upload(bytes);
+            return Some((scale, pixels, None));
         }
         if !self.pending.contains(&sprite.key) {
             let job = Job {
@@ -541,6 +626,7 @@ impl Cache {
                 self.pending.insert(sprite.key.clone());
             }
         }
-        sprite.artwork.immediate(image.pixels(), sw, sh).map(upload)
+        let (scale, pixels) = upload(sprite.artwork.immediate(image.pixels(), sw, sh)?);
+        Some((scale, pixels, Some(sprite.key.clone())))
     }
 }
