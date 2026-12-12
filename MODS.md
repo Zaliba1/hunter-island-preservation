@@ -7,6 +7,7 @@ The modifications target Hunter Island 2.02.
 | Option | Effect |
 | --- | --- |
 | More frequent starter dragons | 5% chance per ordinary wild encounter on the four original encounter tiles |
+| Exp. Share | Distribute up to 25% of battle XP to eligible reserves in any campaign |
 | Roguelike | New campaign with Hardmode V6, tougher scripted enemies and rebalanced rewards |
 | Gravestone codes in Orlen | Enter a Monsterpedia number (1–360) at the gravestone in Orlen to receive that entry |
 | Exchange silver for gold | Shop action exchanging 50 silver for 1 gold |
@@ -93,6 +94,12 @@ bonus fight or closing the game ends the run. A tournament victory grants
 Older versions kept only the current arena streak. Any team IDs still
 recorded in that streak count toward first-win prizes on upgrade.
 
+## Battle XP and optional Exp. Share
+
+Enable Exp. Share under Advanced or pass `--hunter-xp-share`. This is off by default and uses the selected save. With A participants (including fallen allies) and R healthy unused reserves, the reserves share min(25%, R / (2A + R)) of the pool. Each group splits its portion equally before personal level adjustments. Summons, spirits and stored monsters do not participate in reserve sharing. The popup totals credited whole points.
+
+Expansion quest battles award 50% before completing the Vulcarex quest, 15% until the Tiamat quest is complete and 100% thereafter. In classic mode a starting party below its current story target retains 100%. The starting front line counts, plus eligible reserves if sharing is enabled. Roguelike applies its per-monster catch-up rule instead. Silver rewards are unchanged.
+
 ## Roguelike
 
 Choose **Roguelike** under **Advanced** and start a new game. The base campaign
@@ -102,7 +109,7 @@ alongside it. The launcher disables silver exchange, gravestone codes, more
 frequent starter dragons and the three testing collections while Roguelike is on.
 
 - Ordinary wild battles and Expansion capture trails award zero experience and silver and retain their authored enemy levels. Captures and other loot follow the encounter's rules.
-- Roguelike credits 80% of silver and 50% of base XP after encounter multipliers. Each missing level adds 7.5% of the reduced XP contribution from that defeated opponent. The capture floor is 12 levels below the reached main-story milestone. Each milestone uses the pace of nearby ordinary battles, including at solo bosses.
+- Roguelike keeps 80% of silver after encounter multipliers. Original scripted encounters give 100% battle XP. Each positive level deficit weighted by enemy XP adds 10% per level, capped by both the distance to the current story reference and 15 levels. Above reference + 3, deduct 7.5 percentage points per extra level down to 25%. Apply the smaller of this factor and the original level factor. This applies with or without Expansion and sharing. After Tiamat the story limits end and adventure catch-up returns to 7.5% per level with a 250% ceiling. Arena fights keep half XP and the original Roguelike 7.5% catch-up rule. The capture floor is 12 levels below the reached main-story milestone. Each milestone uses the pace of nearby ordinary battles, including at solo bosses.
 - Scripted enemy levels increase by **+1, +3, +5, +7, +9, +11, +13** across the seven regions, up to the game's level cap. Towns and dungeon entrances follow nearby overworld areas. Additional Arena Fights retain level 75 on both sides.
 - The enemy AI uses Hardmode V6 in all Roguelike battles. A projected lethal hit can make it prioritize immediate damage. When the search cannot model a turn, the Roguelike adapter uses a legal native attack or Delay.
 - The first capture tutorial guarantees the catch. Elemental Ocarina boosts are capped at 20%. Rare wild species have at least 5% per monster draw at their first regular overworld location.

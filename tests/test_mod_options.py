@@ -153,6 +153,14 @@ class ModOptionsTest(unittest.TestCase):
             self.assertEqual(mod_arguments({"mods": config}),
                              [flag for (flag, _), enabled in zip(MOD_OPTIONS, states) if enabled])
 
+    def test_xp_share_is_opt_in_and_keeps_the_campaign(self):
+        flag = '--hunter-xp-share'
+        for mods in ({}, {ROGUELIKE: True}, {'--zalibas-expansion': True}, {ROGUELIKE: True, '--zalibas-expansion': True}):
+            off, on = {'mods': mods}, {'mods': {**mods, flag: True}}
+            self.assertNotIn(flag, mod_arguments(off))
+            self.assertIn(flag, mod_arguments(on))
+            self.assertEqual(selected_test_directory(off), selected_test_directory(on))
+
     def test_roguelike_combines_with_expansion_and_cooldown_in_its_own_campaign(self):
         self.assertEqual(selected_test_directory({'mods': {ROGUELIKE: True}}),
                          'pockettrend.hunterisland-roguelike-v1')

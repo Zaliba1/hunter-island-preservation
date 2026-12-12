@@ -15,6 +15,7 @@ from .profiles import ROGUELIKE, ROGUELIKE_CONFLICTS, TEST_PROFILES, selected_te
 MOD_OPTIONS = (
     ('--zalibas-expansion', 'expansion'),
     (ROGUELIKE, 'roguelike'),
+    ('--hunter-xp-share', 'xp_share'),
     ('--hunter-hd-textures', 'hd_textures'),
     ('--scale-hack=2', 'render_2x'),
     ('--hunter-rare-dragons', 'rare'),
