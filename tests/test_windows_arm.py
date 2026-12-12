@@ -45,7 +45,7 @@ class HostDetection(unittest.TestCase):
 class LaunchSelection(unittest.TestCase):
     def test_arm_uses_separate_profile_unless_specified(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
+            root = Path(directory).resolve()
             with patch.dict(app.os.environ, LOCALAPPDATA=str(root)), \
                     patch.object(windows_arm, 'is_arm_windows', return_value=True), \
                     patch.object(app, 'gui') as gui:
