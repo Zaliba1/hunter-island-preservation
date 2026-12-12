@@ -78,9 +78,14 @@ class ModOptionsTest(unittest.TestCase):
                     advanced = controls['advanced']
                     expansion = controls['expansion']
                     self.assertTrue(root.getvar(str(preset.cget('variable'))))
-                    self.assertFalse(expansion.winfo_ismapped())
-                    advanced.invoke(); root.update_idletasks()
                     self.assertTrue(expansion.winfo_ismapped())
+                    self.assertTrue(controls['hardmode_v6'].winfo_ismapped())
+                    self.assertTrue(controls['xp_share'].winfo_ismapped())
+                    self.assertFalse(controls['gravestone'].winfo_ismapped())
+                    advanced.invoke(); root.update_idletasks()
+                    self.assertTrue(controls['gravestone'].winfo_ismapped())
+                    self.assertLess(controls['comfort'].winfo_y(), controls['tests'].winfo_y())
+                    self.assertLess(controls['graphics'].winfo_y(), controls['tests'].winfo_y())
                     preset.invoke()
                     self.assertEqual(store.settings()['output_filter'], 'bilinear')
                     preset.invoke()
@@ -91,6 +96,11 @@ class ModOptionsTest(unittest.TestCase):
                         self.assertFalse(root.getvar(str(expansion.cget('variable'))))
                         expansion.invoke()
                         self.assertEqual(choice.call_count, 2)
+                    extra = controls['additional_arena_fights']
+                    self.assertTrue(extra.instate(['disabled', 'selected']))
+                    self.assertIn('Included', extra.cget('text'))
+                    expansion.invoke()
+                    self.assertTrue(extra.instate(['!disabled', '!selected']))
                     self.assertEqual(store.settings()['expansion_origin'], 'copy')
                     self.assertEqual(source.read_bytes(), b'original')
                     self.assertTrue('Recommended by the developer' in expansion.cget('text'))
@@ -123,6 +133,12 @@ class ModOptionsTest(unittest.TestCase):
             atomic_json(store.config, {'mods': {'--hunter-test-save': False}})
             self.assertEqual(store.bundle, normal)
             self.assertEqual((normal / 'original').read_bytes(), b'normal')
+    def test_legacy_hardmode_switch_selects_v6_once(self):
+        old, new = '--hunter-hardmode-v2', '--hunter-hardmode-v6'
+        self.assertEqual(mod_arguments({'mods': {old: True}}), [new])
+        self.assertEqual(mod_arguments({'mods': {old: True, new: False}}), [])
+        self.assertEqual(mod_arguments({'mods': {old: True, new: True}}), [new])
+
     def test_older_profiles_keep_original_rules(self):
         self.assertEqual(mod_arguments({"device": "ipad"}), [])
 
@@ -190,7 +206,9 @@ class ModOptionsTest(unittest.TestCase):
             def exercise():
                 try:
                     widgets = {w.winfo_name(): w for w in controls(root)}
+                    hardmode = widgets['hardmode_v6']
                     widgets['roguelike'].invoke()
+                    self.assertTrue(hardmode.instate(['disabled', 'selected']))
                     for flag, key in MOD_OPTIONS:
                         if flag in ROGUELIKE_CONFLICTS:
                             self.assertTrue(widgets[key].instate(['disabled']))
@@ -200,6 +218,11 @@ class ModOptionsTest(unittest.TestCase):
                         self.assertTrue(root.getboolean(root.getvar(widgets[key]['variable'])))
                     widgets['roguelike'].invoke()
                     self.assertFalse(widgets['exchange'].instate(['disabled']))
+                    self.assertTrue(hardmode.instate(['!disabled', '!selected']))
+                    hardmode.invoke()
+                    widgets['roguelike'].invoke()
+                    widgets['roguelike'].invoke()
+                    self.assertTrue(hardmode.instate(['!disabled', 'selected']))
                 except BaseException as error:
                     errors.append(error)
                 finally:

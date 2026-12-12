@@ -354,6 +354,7 @@ Hunter Island preservation options (default off):
   --hunter-rare-dragons        Five percent per ordinary wild pack on four starter tiles.
   --hunter-silver-exchange     Add the local 50:1 silver-to-gold shop action.
   --hunter-no-arena-cooldown   Allow the next local tournament round immediately.
-  --hunter-hardmode-v2         Use the trained local AI in scripted NPC battles.
+  --hunter-hardmode-v6         Use V6 in scripted NPC battles and regular arenas.
+  --hunter-hardmode-v2         Legacy spelling for --hunter-hardmode-v6.
   --hunter-xp-share            Share up to 25% of battle XP with eligible reserves.
   --hunter-roguelike           Use the Roguelike rules and a separate fresh campaign.

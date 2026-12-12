@@ -4,7 +4,7 @@
 team battle policies from the Hunter Island browser simulator. The game
 validates and queues abilities and supplies the original Delay action.
 Windows, macOS and Android use the same adapter. It selects V6 for all `--hunter-roguelike` battles and `--hunter-additional-arena-fights`.
-The `--hunter-hardmode-v2` option selects V2 for eligible scripted fights outside those modes.
+The `--hunter-hardmode-v6` option selects V6 for eligible scripted fights outside those modes. Legacy `--hunter-hardmode-v2` arguments also select V6.
 
 The checked-in `emulator/src/hunter_ai_model.js` is the build input for all three
 targets. Run `node mods/hardmode/bundle-v2.mjs mods/hardmode/browser-engine` from

@@ -4,11 +4,11 @@ Matching sources accompany locally supplied Windows and Android binaries.
 Published builds provide them in
 [Releases](https://github.com/Zaliba1/hunter-island-preservation/releases).
 
-Preview 27 includes Windows x64, Android ARM64 and Apple Silicon macOS builds.
+Preview 28 includes Windows x64, Android ARM64 and Apple Silicon macOS builds.
 Linux x64 and Windows on Arm compatibility builds have separate matching source archives.
-Its release provides the matching `HunterIsland-Source-0.2.0-preview.27.zip`,
-`HunterIsland-SourceDependencies-0.2.0-preview.27.zip` and
-`HunterIsland-WindowsRuntimeSources-0.2.0-preview.27.zip`.
+Its release provides the matching `HunterIsland-Source-0.2.0-preview.28.zip`,
+`HunterIsland-SourceDependencies-0.2.0-preview.28.zip` and
+`HunterIsland-WindowsRuntimeSources-0.2.0-preview.28.zip`.
 
 For the Windows FSR release:
 

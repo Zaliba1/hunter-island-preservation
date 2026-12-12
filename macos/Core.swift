@@ -216,7 +216,25 @@ func gameLanguage(_ selection: String?) -> String {
     languageChoices.first(where: { $0.0 == selection })?.0 ?? "en"
 }
 let roguelikeFlag = "--hunter-roguelike"
-let modChoices = [("--zalibas-expansion", "Zalibas Expansion"), (roguelikeFlag, "Roguelike (separate campaign, Hardmode V6)"), ("--hunter-xp-share", "Exp. Share (up to 25% for reserves)"), ("--hunter-rare-dragons", "More frequent starter dragons (5%)"), ("--hunter-silver-exchange", "Exchange silver for gold (50:1)"), ("--hunter-no-arena-cooldown", "No 12-hour colosseum cooldown"), ("--hunter-hardmode-v2", "Hardmode V2 for Hunter, story and arena battles"), ("--hunter-additional-arena-fights", "Additional Arena Fights"), ("--hunter-test-save", "Create / use separate full test save"), ("--hunter-level1-save", "New game: all monsters at level 1, no bonus resources"), ("--hunter-triple99-save", "New game: 3 of each monster, level 99, S rank"), ("--hunter-gravestone-codes", "Gravestone codes in Orlen (Monsterpedia 1–360)")]
+let hardmodeFlag = "--hunter-hardmode-v6"
+let extraArenaFlag = "--hunter-additional-arena-fights"
+let modChoices = [
+    ("--zalibas-expansion", "Zalibas Expansion"),
+    (roguelikeFlag, "Roguelike (separate campaign, Hardmode V6)"),
+    (hardmodeFlag, "Hardmode V6 for Hunter, story and arena battles"),
+    ("--hunter-xp-share", "Exp. Share (up to 25% for reserves)"),
+    (extraArenaFlag, "Additional Arena Fights"),
+    ("--hunter-no-arena-cooldown", "No 12-hour colosseum cooldown"),
+    ("--hunter-rare-dragons", "More frequent starter dragons (5%)"),
+    ("--hunter-silver-exchange", "Exchange silver for gold (50:1)"),
+    ("--hunter-test-save", "Create / use separate full test save"),
+    ("--hunter-level1-save", "New game with all monsters at level 1, no bonus resources"),
+    ("--hunter-triple99-save", "New game with 3 of each monster, level 99, S rank"),
+    ("--hunter-gravestone-codes", "Gravestone codes in Orlen (Monsterpedia 1–360)")
+]
+func modSelected(_ flag: String, _ mods: [String: Bool]) -> Bool {
+    mods[flag] ?? (flag == hardmodeFlag && mods["--hunter-hardmode-v2"] == true)
+}
 let collectionProfiles = [("--hunter-test-save", "pockettrend.hunterisland-test-v1"), ("--hunter-level1-save", "pockettrend.hunterisland-level1-v1"), ("--hunter-triple99-save", "pockettrend.hunterisland-triple99-v1")]
 let roguelikeConflicts = Set(collectionProfiles.map { $0.0 } + ["--hunter-rare-dragons", "--hunter-silver-exchange", "--hunter-gravestone-codes"])
 func selectedProfileDirectory(_ mods: [String: Bool]) throws -> String {
@@ -259,7 +277,7 @@ func gameArguments(language: String?, device: String, mods: [String: Bool], full
     if hdTextures { args.append("--hunter-hd-textures") }
     let code = gameLanguage(language)
     if code != "system" { args.append("--preferred-languages=" + code) }
-    for (flag, _) in modChoices where mods[flag] == true { args.append(flag) }
+    for (flag, _) in modChoices where modSelected(flag, mods) { args.append(flag) }
     return args
 }
 

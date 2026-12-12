@@ -1,3 +1,11 @@
+# 0.2.0-preview.28 — Hardmode V6, Expedition balance and launcher updates
+
+- Hardmode uses V6 for Hunters, story battles, regular arenas and other scripted opponents. Ordinary wild battles keep the original AI outside Roguelike. Existing V2 preferences carry over to V6.
+- Classic Expansion quest XP now adjusts per monster. Each level below the story target restores one eighth of the missing percentage. Exp. Share splits the pool before this adjustment. Roguelike keeps its own XP rules.
+- Eight Expansion encounters have revised enemy lineups. Their original XP budgets are preserved. In Roguelike these eight fights get at most three extra regional levels. See the [lineup and XP table](MODS.md#battle-xp-and-optional-exp-share).
+- Campaign, Roguelike, Hardmode and Exp. Share are on the main launcher screen. Test saves and gravestone codes are grouped near the bottom of the extra settings.
+- Back up your saves before updating. Import your own compatible decrypted Hunter Island 2.02 IPA. Game files and saves are excluded.
+
 # 0.2.0-preview.27 — Adventure XP and optional Exp. Share
 
 - In Roguelike, very high boss levels no longer inflate catch-up XP beyond the current story milestone. A monster can earn up to 250% of its adventure share. Starting four levels above the milestone, each extra level removes 7.5 percentage points down to 25%. A stronger original level penalty still applies on its own. This works with or without the Expansion and Exp. Share.

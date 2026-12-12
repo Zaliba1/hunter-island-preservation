@@ -13,7 +13,7 @@ The modifications target Hunter Island 2.02.
 | Exchange silver for gold | Shop action exchanging 50 silver for 1 gold |
 | No 12-hour colosseum cooldown | The next local arena battle can start immediately |
 | Additional Arena Fights (Hardmode V6) | Ten historical PvP lineups in the native Colosseum menu |
-| Hardmode V2 | Trained enemy AI for Hunters, story battles, arena and other scripted NPC encounters |
+| Hardmode V6 | Trained enemy AI for Hunters, story battles, arena and other scripted NPC encounters |
 | Create / use separate test save | Copies normal progress once, then uses its own expanded monster/equipment collection and resources |
 
 See [TEST_PROFILE.md](TEST_PROFILE.md) for contents, separate directories,
@@ -96,13 +96,26 @@ recorded in that streak count toward first-win prizes on upgrade.
 
 ## Battle XP and optional Exp. Share
 
-Enable Exp. Share under Advanced or pass `--hunter-xp-share`. This is off by default and uses the selected save. With A participants (including fallen allies) and R healthy unused reserves, the reserves share min(25%, R / (2A + R)) of the pool. Each group splits its portion equally before personal level adjustments. Summons, spirits and stored monsters do not participate in reserve sharing. The popup totals credited whole points.
+Enable Exp. Share under Campaign and difficulty or pass `--hunter-xp-share`. This is off by default and uses the selected save. With A participants (including fallen allies) and R healthy unused reserves, the reserves share min(25%, R / (2A + R)) of the pool. Each group splits its portion equally before personal level adjustments. Summons, spirits and stored monsters do not participate in reserve sharing. The popup totals credited whole points.
 
-Expansion quest battles award 50% before completing the Vulcarex quest, 15% until the Tiamat quest is complete and 100% thereafter. In classic mode a starting party below its current story target retains 100%. The starting front line counts, plus eligible reserves if sharing is enabled. Roguelike applies its per-monster catch-up rule instead. Silver rewards are unchanged.
+Expansion quest battles award 50% before completing the Vulcarex quest, 15% until the Tiamat quest is complete and 100% thereafter. In classic mode, including standalone Hardmode V6, each recipient recovers one eighth of the missing percentage per level below the current story target. Eight levels below target gives the full share. For example, with a 15% base, a monster four levels behind receives 57.5% of its share. Low-level reserves never raise another monster's rate. The game's overlevel penalty still applies. Roguelike keeps its own per-monster catch-up rule. Silver rewards are unchanged.
+
+The following Expedition battles use the first opponents of each authored lineup, in order. Shorter fights keep their original pre-split XP budget. The Roguelike column uses the original regional XP budget even though the enemy level bonus in these eight fights is capped at +3. All other regional bonuses are unchanged.
+
+| Expedition step | Original | Classic | V6 or Roguelike | Classic XP pool | Roguelike XP pool |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Schmelze 2 | 18 | 8 | 8 | 6480 | 7452 |
+| Feuerwege 3 | 15 | 8 | 8 | 4590 | 5400 |
+| Waage 2 | 14 | 14 | 8 | 4165 | 4921 |
+| Geleit 2 | 14 | 6 | 4 | 4429 | 5215 |
+| Esse 1 | 14 | 4 | 4 | 4368 | 5159 |
+| Blitz 3 | 13 | 10 | 8 | 4824 | 5700 |
+| Schicht 2 | 10 | 5 | 3 | 4496 | 5327 |
+| Waechter 1 | 24 | 16 | 12 | 8080 | 8792 |
 
 ## Roguelike
 
-Choose **Roguelike** under **Advanced** and start a new game. The base campaign
+Choose **Roguelike** under **Campaign and difficulty** and start a new game. The base campaign
 and Zalibas Expansion each have a dedicated Roguelike save folder.
 Zalibas Expansion, skipping the arena wait and Additional Arena Fights can be enabled
 alongside it. The launcher disables silver exchange, gravestone codes, more
@@ -177,10 +190,11 @@ English, German, French, Spanish, Italian or Japanese language selection.
 
 The command-line flag is `--hunter-additional-arena-fights`.
 
-## Hardmode V2
+## Hardmode V6
 
-Enable **Hardmode V2** in the Windows, macOS or Android launcher, or start the
-emulator with `--hunter-hardmode-v2`. The trained weights and tactical search
+Enable **Hardmode V6** in the Windows, macOS or Android launcher, or start the
+emulator with `--hunter-hardmode-v6`. Older launcher preferences and the
+`--hunter-hardmode-v2` command-line alias also select V6. The trained weights and tactical search
 run offline inside the emulator. Hunter Island supplies the current state
 from your 2.02 IPA and executes the selected action using its normal combat
 rules. Ordinary wild encounters keep their original AI. NPC turns that the

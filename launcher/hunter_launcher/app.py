@@ -12,29 +12,41 @@ from .language import (LANGUAGES, LANGUAGE_CODES, active_language, issue_message
                        language_arguments, message, selected_language)
 from .profiles import ROGUELIKE, ROGUELIKE_CONFLICTS, TEST_PROFILES, selected_test_directory
 
+HARDMODE = '--hunter-hardmode-v6'
+EXPANSION = '--zalibas-expansion'
+EXTRA_ARENA = '--hunter-additional-arena-fights'
+
 MOD_OPTIONS = (
-    ('--zalibas-expansion', 'expansion'),
+    (EXPANSION, 'expansion'),
     (ROGUELIKE, 'roguelike'),
+    (HARDMODE, 'hardmode_v6'),
     ('--hunter-xp-share', 'xp_share'),
     ('--hunter-hd-textures', 'hd_textures'),
     ('--scale-hack=2', 'render_2x'),
+    (EXTRA_ARENA, 'additional_arena_fights'),
+    ('--hunter-no-arena-cooldown', 'arena'),
     ('--hunter-rare-dragons', 'rare'),
     ('--hunter-silver-exchange', 'exchange'),
-    ('--hunter-no-arena-cooldown', 'arena'),
-    ('--hunter-hardmode-v2', 'hardmode_v2'),
-    ('--hunter-additional-arena-fights', 'additional_arena_fights'),
     ('--hunter-test-save', 'full'),
     ('--hunter-level1-save', 'level1'),
     ('--hunter-triple99-save', 'triple'),
     ('--hunter-gravestone-codes', 'gravestone'),
 )
 
-def mod_arguments(settings):
+def saved_mods(settings):
     mods = settings.get("mods", {})
     if not isinstance(mods, dict):
         raise ValueError('Invalid mod settings')
     if any(not isinstance(value, bool) for value in mods.values()):
         raise ValueError('Mod settings must be true or false')
+    mods = mods.copy()
+    if '--hunter-hardmode-v2' in mods:
+        mods.setdefault(HARDMODE, mods.pop('--hunter-hardmode-v2'))
+    return mods
+
+
+def mod_arguments(settings):
+    mods = saved_mods(settings)
     selected_test_directory(settings)
     return [flag for flag, _ in MOD_OPTIONS if mods.get(flag, False)]
 
@@ -112,72 +124,109 @@ def gui(store, release):
     def error_dialog(key, error):
         messagebox.showerror(text(key), issue_message(language, error), parent=root)
 
-    easy_height = min(420, root.winfo_screenheight()-90)
-    root.geometry(f"680x{easy_height}")
-    root.minsize(440, 360)
-    root.configure(bg='#f3f5f7')
+    easy_height = min(550, root.winfo_screenheight() - 90)
+    root.geometry(f"700x{easy_height}")
+    root.minsize(480, 390)
+    paper, ink, accent = '#edf2f5', '#173048', '#076e69'
+    root.configure(bg=paper)
     style = ttk.Style(root)
     style.theme_use('clam')
-    style.configure('TFrame',background='#f3f5f7')
-    style.configure('TLabel',background='#f3f5f7',foreground='#182c3d',font=('Segoe UI',10))
-    style.configure('Title.TLabel',font=('Segoe UI',22,'bold'))
-    style.configure('TButton',font=('Segoe UI',10),padding=(14,9))
-    canvas = tk.Canvas(root, highlightthickness=0, background='#f3f5f7')
+    style.configure('.', font=('Segoe UI', 10), background='white', foreground=ink)
+    style.configure('Paper.TFrame', background=paper)
+    style.configure('Hero.TFrame', background=ink)
+    style.configure('Title.TLabel', background=ink, foreground='white', font=('Segoe UI', 21, 'bold'))
+    style.configure('Version.TLabel', background=ink, foreground='#adede3', font=('Segoe UI', 9))
+    style.configure('Section.TLabel', foreground=accent, font=('Segoe UI', 11, 'bold'))
+    style.configure('Hint.TLabel', foreground='#465f71', font=('Segoe UI', 9))
+    style.configure('TButton', padding=(12, 8), background='#e1eaf0', borderwidth=0)
+    style.configure('Play.TButton', background=accent, foreground='white', font=('Segoe UI', 11, 'bold'))
+    style.map('Play.TButton', background=[('disabled', '#d2dde4'), ('active', '#095955')],
+              foreground=[('disabled', '#526578'), ('active', 'white')])
+    style.configure('TCheckbutton', padding=(0, 4), indicatorcolor='white')
+    style.map('TCheckbutton', background=[('active', '#e9f6f5')],
+              foreground=[('disabled', '#607485')], indicatorcolor=[('selected', '#96ddd0')])
+
+    footer = ttk.Frame(root, padding=(22, 12))
+    footer.pack(side='bottom', fill='x')
+    canvas = tk.Canvas(root, highlightthickness=0, background=paper)
     scrollbar = ttk.Scrollbar(root, orient='vertical', command=canvas.yview)
     canvas.configure(yscrollcommand=scrollbar.set)
-    scrollbar.pack(side='right', fill='y'); canvas.pack(side='left', fill='both', expand=True)
-    frame = ttk.Frame(canvas, padding=18)
+    scrollbar.pack(side='right', fill='y')
+    canvas.pack(side='left', fill='both', expand=True)
+    frame = ttk.Frame(canvas, style='Paper.TFrame')
     item = canvas.create_window(0, 0, anchor='nw', window=frame)
     frame.bind('<Configure>', lambda e: canvas.configure(scrollregion=canvas.bbox('all')))
-    canvas.bind('<Configure>', lambda e: canvas.itemconfigure(item, width=e.width))
+    def resize(event):
+        canvas.itemconfigure(item, width=event.width)
+        style.configure('TCheckbutton', wraplength=max(300, event.width - 105))
+        style.configure('Hint.TLabel', wraplength=max(300, event.width - 82))
+    canvas.bind('<Configure>', resize)
     root.bind('<MouseWheel>', lambda e: canvas.yview_scroll(-int(e.delta/120), 'units'))
-    ttk.Label(frame,text='Hunter Island',style='Title.TLabel').pack(anchor='w')
-    translate(ttk.Label(frame), 'version', version=VERSION).pack(anchor='w',pady=(2,18))
+    hero = ttk.Frame(frame, style='Hero.TFrame', padding=(26, 13))
+    hero.pack(fill='x')
+    ttk.Label(hero, text='Hunter Island', style='Title.TLabel').pack(anchor='w')
+    translate(ttk.Label(hero, style='Version.TLabel'), 'version', version=VERSION).pack(anchor='w')
+
+    def section(parent, key):
+        card = ttk.Frame(parent, name=key, padding=(16, 11))
+        card.pack(fill='x', padx=16, pady=(12, 0))
+        translate(ttk.Label(card, style='Section.TLabel'), key).pack(anchor='w', pady=(0, 5))
+        return card
+
+    campaign = section(frame, 'campaign')
+    display = ttk.Frame(frame, padding=(16, 10))
+    display.pack(fill='x', padx=16, pady=(12, 0))
     device_names = {'iPad · 1024 × 768': 'ipad', 'iPhone · 480 × 320': 'iphone'}
     device = tk.StringVar(value=next(name for name, code in device_names.items() if code == settings.get('device','ipad')))
-    translate(ttk.Label(frame), 'resolution').pack(anchor='w')
-    devices = ttk.Combobox(frame, textvariable=device, values=list(device_names), state='readonly', width=24)
+    translate(ttk.Label(display), 'resolution').pack(anchor='w')
+    devices = ttk.Combobox(display, textvariable=device, values=list(device_names), state='readonly', width=24)
     devices.pack(anchor='w', pady=(2,8))
     output, initial_hd = graphic_settings(settings)
     filter_choice = tk.StringVar(value=next((k for k,v in FILTERS.items() if v == output), 'Bilinear'))
     integer = tk.BooleanVar(value=settings.get('integer_scaling', False))
     fullscreen = tk.BooleanVar(value=settings.get('fullscreen', False))
     preset = tk.BooleanVar(value=output == 'anime4k' and initial_hd and not integer.get())
-    preset_button = translate(ttk.Checkbutton(frame, variable=preset, name='recommended'), 'preset')
-    preset_button.pack(anchor='w', pady=8)
-    disclosure = translate(ttk.Button(frame, name='advanced'), 'advanced')
-    disclosure.pack(anchor='w')
-    advanced = ttk.Frame(frame)
+    preset_button = translate(ttk.Checkbutton(display, variable=preset, name='recommended'), 'preset')
+    preset_button.pack(anchor='w')
+    disclosure = ttk.Button(frame, name='advanced')
+    disclosure.pack(fill='x', padx=16, pady=(12, 8))
+    advanced = ttk.Frame(frame, style='Paper.TFrame', padding=(0, 0, 0, 12))
     def toggle_advanced():
         if advanced.winfo_manager():
             advanced.pack_forget()
             height = easy_height
             canvas.yview_moveto(0)
         else:
-            advanced.pack(before=status_label, anchor='w', fill='x', pady=8)
-            height = min(780, root.winfo_screenheight()-90)
+            advanced.pack(fill='x')
+            height = min(820, root.winfo_screenheight() - 90)
         root.geometry(f"{root.winfo_width()}x{height}")
+        update_disclosure()
+    def update_disclosure():
+        label = '−  ' + text('collapse') if advanced.winfo_manager() else '+  ' + text('advanced')
+        if not advanced.winfo_manager() and any(mod_values[flag].get() for flag in
+                                               (*TEST_PROFILES, '--hunter-gravestone-codes')):
+            label += '  ·  ' + text('tests') + '  ✓'
+        disclosure.configure(text=label)
     disclosure.configure(command=toggle_advanced)
     status = tk.StringVar()
-    status_label = ttk.Label(frame,textvariable=status,wraplength=580,justify='left')
-    status_label.pack(anchor='w',fill='x',pady=(0,16))
-    row = ttk.Frame(frame);row.pack(anchor='w',fill='x')
-    import_button = translate(ttk.Button(row, name='import_ipa'), 'import')
+    ttk.Label(footer, textvariable=status, style='Hint.TLabel').pack(anchor='w', pady=(0, 8))
+    import_button = translate(ttk.Button(footer, name='import_ipa'), 'import')
     import_button.pack(side='left')
-    start_button = translate(ttk.Button(row, name='play'), 'play')
-    start_button.pack(side='left',padx=10)
-    translate(ttk.Label(advanced), 'output_filter').pack(anchor='w')
-    filters = ttk.Combobox(advanced, textvariable=filter_choice, values=list(FILTERS), state='readonly')
-    filters.pack(anchor='w')
-    mod_values = {}
+    start_button = translate(ttk.Button(footer, name='play', style='Play.TButton'), 'play')
+    start_button.pack(side='right')
+    comfort = section(advanced, 'comfort')
+    graphics = section(advanced, 'graphics')
+    tests = section(advanced, 'tests')
+    support = section(advanced, 'diagnostics')
+    translate(ttk.Label(graphics), 'output_filter').pack(anchor='w')
+    filters = ttk.Combobox(graphics, textvariable=filter_choice, values=list(FILTERS), state='readonly')
+    filters.pack(anchor='w', pady=(3, 6))
+    mod_values, boxes = {}, {}
     mod_controls = [preset_button, disclosure]
     for variable, key in [(integer,'integer_scaling'), (fullscreen,'fullscreen')]:
-        box = translate(ttk.Checkbutton(advanced, variable=variable, command=lambda: save_controls()), key)
-        box.pack(anchor='w'); mod_controls.append(box)
-    translate(ttk.Label(advanced), 'language').pack(anchor='w',pady=(14,4))
-    languages = ttk.Combobox(advanced, name='game_language', state='readonly', width=34)
-    languages.pack(anchor='w')
-    translate(ttk.Label(advanced, font=('Segoe UI',9), wraplength=650), 'language_hint').pack(anchor='w',pady=(3,0))
+        box = translate(ttk.Checkbutton(graphics, variable=variable, command=lambda: save_controls()), key)
+        box.pack(anchor='w')
+        mod_controls.append(box)
 
     def update_language(config):
         nonlocal language
@@ -187,6 +236,7 @@ def gui(store, release):
         languages.current(LANGUAGE_CODES.index(selected_language(config)))
         for widget, key, values in localized:
             widget.configure(text=text(key, **values))
+        update_disclosure()
         update_recommendations()
 
     def save_language(_event):
@@ -205,14 +255,30 @@ def gui(store, release):
         update_language(config)
         refresh()
 
-    languages.bind('<<ComboboxSelected>>',save_language)
-    translate(ttk.Label(advanced), 'mods').pack(anchor='w',pady=(14,4))
+    saved = saved_mods(settings)
     for flag, key in MOD_OPTIONS:
-        value = tk.BooleanVar(value=initial_hd if flag == '--hunter-hd-textures' else settings.get('mods', {}).get(flag, False))
-        control = translate(ttk.Checkbutton(advanced, variable=value, name=key, command=lambda f=flag: change_mod(f)), key)
-        control.pack(anchor='w', pady=0)
+        value = tk.BooleanVar(value=initial_hd if flag == '--hunter-hd-textures' else saved.get(flag, False))
         mod_values[flag] = value
+        if key in ('expansion', 'roguelike', 'hardmode_v6', 'xp_share'):
+            parent = campaign
+        elif key in ('hd_textures', 'render_2x'):
+            parent = graphics
+        elif flag in TEST_PROFILES or key == 'gravestone':
+            parent = tests
+        else:
+            parent = comfort
+        control = ttk.Checkbutton(parent, variable=value, name=key, command=lambda f=flag: change_mod(f))
+        control.pack(anchor='w', fill='x')
+        boxes[flag] = control
         mod_controls.append(control)
+    translate(ttk.Label(graphics), 'language').pack(anchor='w', pady=(12, 4))
+    languages = ttk.Combobox(graphics, name='game_language', state='readonly', width=34)
+    languages.pack(anchor='w')
+    translate(ttk.Label(graphics, style='Hint.TLabel'), 'language_hint').pack(anchor='w', pady=(3, 0))
+    languages.bind('<<ComboboxSelected>>', save_language)
+    included = tk.BooleanVar(value=True)
+    automatic = {HARDMODE: (ROGUELIKE, 'with_rogue'), EXTRA_ARENA: (EXPANSION, 'with_expansion')}
+
     def choose_test(flag):
         if mod_values[flag].get():
             for other in TEST_PROFILES:
@@ -226,16 +292,15 @@ def gui(store, release):
             if flag in ROGUELIKE_CONFLICTS:
                 if enabled:
                     mod_values[flag].set(False)
-                advanced.nametowidget(key).configure(state='disabled' if enabled else 'normal')
+                boxes[flag].configure(state='disabled' if enabled else 'normal')
     update_roguelike_controls()
-    translate(ttk.Label(advanced, wraplength=650, font=('Segoe UI',9)), 'collection_hint').pack(anchor='w',pady=(6,0))
-    ttk.Separator(advanced).pack(fill='x',pady=18)
-    export_button = translate(ttk.Button(advanced), 'export')
+    translate(ttk.Label(tests, style='Hint.TLabel'), 'collection_hint').pack(anchor='w', pady=(6, 0))
+    export_button = translate(ttk.Button(support), 'export')
     export_button.pack(anchor='w')
     saves = tk.BooleanVar(value=False)
-    save_check = translate(ttk.Checkbutton(advanced, variable=saves), 'include_save')
-    save_check.pack(anchor='w',pady=8)
-    translate(ttk.Label(advanced, wraplength=580, font=('Segoe UI',9)), 'privacy').pack(anchor='w',pady=(8,0))
+    save_check = translate(ttk.Checkbutton(support, variable=saves), 'include_save')
+    save_check.pack(anchor='w', pady=8)
+    translate(ttk.Label(support, style='Hint.TLabel'), 'privacy').pack(anchor='w')
     busy = False
     events = queue.Queue()
     def update_recommendations():
@@ -244,8 +309,16 @@ def gui(store, release):
             if key == 'render_2x':
                 width, height = (1024,768) if device_names[device.get()] == 'ipad' else (480,320)
                 recommended = root.winfo_screenwidth() >= width*2 and root.winfo_screenheight() >= height*2
-            widget = advanced.nametowidget(key)
-            widget.configure(text=text(key) + (' · ' + text('developer_recommended') if recommended else ''))
+            widget = boxes[flag]
+            suffix = 'developer_recommended' if recommended else None
+            if flag in automatic:
+                parent, hint = automatic[flag]
+                active = mod_values[parent].get()
+                widget.configure(variable=included if active else mod_values[flag],
+                                 state='disabled' if active or busy else 'normal')
+                if active:
+                    suffix = hint
+            widget.configure(text=text(key) + (' · ' + text(suffix) if suffix else ''))
 
     def choose_campaign(config):
         if mod_values[ROGUELIKE].get() or not mod_values['--zalibas-expansion'].get() or not store.needs_expansion_choice(config):
@@ -262,11 +335,11 @@ def gui(store, release):
                 if not choose_campaign(config):
                     mod_values['--zalibas-expansion'].set(False)
                     return False
-                saved_mods = dict(config.get('mods', {}))
+                selected = saved_mods(config)
                 for flag in mod_values:
                     if starting or flag in ('--hunter-hd-textures', '--scale-hack=2') or (expansion_changed and flag == '--zalibas-expansion'):
-                        saved_mods[flag] = mod_values[flag].get()
-                config.update(device=device_names[device.get()], mods=saved_mods,
+                        selected[flag] = mod_values[flag].get()
+                config.update(device=device_names[device.get()], mods=selected,
                               output_filter=FILTERS[filter_choice.get()], integer_scaling=integer.get(),
                               fullscreen=fullscreen.get())
                 atomic_json(store.config, config)
@@ -279,6 +352,8 @@ def gui(store, release):
     def change_mod(flag):
         if flag == ROGUELIKE:
             update_roguelike_controls()
+            update_disclosure()
+            update_recommendations()
         if flag in ('--zalibas-expansion', '--hunter-hd-textures', '--scale-hack=2'):
             save_controls(expansion_changed=flag == '--zalibas-expansion')
     def apply_preset():
@@ -316,6 +391,7 @@ def gui(store, release):
             for widget in (import_button,start_button,export_button,save_check,*mod_controls):
                 widget.configure(state='normal')
             update_roguelike_controls()
+            update_recommendations()
             filters.configure(state='readonly')
             devices.configure(state='readonly')
             languages.configure(state='readonly')

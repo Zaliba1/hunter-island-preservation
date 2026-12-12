@@ -403,13 +403,11 @@ fn member(env: &mut Environment, battle: id, living: id, active: bool) -> Option
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Policy {
-    V2,
     V6,
 }
 
 fn select_policy(additional_arena: bool, roguelike: bool, scripted_hardmode: bool) -> Option<Policy> {
-    if additional_arena || roguelike { Some(Policy::V6) }
-    else if scripted_hardmode { Some(Policy::V2) }
+    if additional_arena || roguelike || scripted_hardmode { Some(Policy::V6) }
     else { None }
 }
 
@@ -533,12 +531,11 @@ fn take_turn(env: &mut Environment, ai: id, actor: id, battle: id, policy: Polic
         for choice in choices {
             let (slot, target_ids, last_attack) = match choice {
                 Move::Ability { slot, target_ids, last_attack } => (slot, target_ids, last_attack),
-                Move::Delay if policy == Policy::V6 => {
+                Move::Delay => {
                     if !queue_delay(env, actor, battle) { continue; }
                     if env.options.capture_frames { log!("Hardmode {policy:?} native turn: delay"); }
                     return Ok(true);
                 }
-                Move::Delay => continue,
             };
             rejected_last_attack |= last_attack;
             if !attempted.insert((slot, target_ids.clone())) { continue; }
@@ -668,7 +665,7 @@ pub(super) fn try_assign(env: &mut Environment, ai: id, actor: id) -> bool {
     }
     let arena = super::hunter_additional_arena::is_current(env, encounter);
     let roguelike = env.options.hunter_roguelike;
-    let scripted_hardmode = !arena && !roguelike && env.options.hunter_hardmode_v2
+    let scripted_hardmode = !arena && !roguelike && env.options.hunter_hardmode_v6
         && scripted_encounter(env, battle, encounter);
     let Some(policy) = select_policy(arena, roguelike, scripted_hardmode) else { return false; };
     if env.options.capture_frames {
@@ -716,12 +713,12 @@ mod tests {
     }
 
     #[test]
-    fn additional_arena_takes_priority_over_campaign_policies() {
+    fn all_enabled_modes_select_v6() {
         assert_eq!(select_policy(true, true, true), Some(Policy::V6));
         assert_eq!(select_policy(true, false, false), Some(Policy::V6));
         assert_eq!(select_policy(false, true, true), Some(Policy::V6));
         assert_eq!(select_policy(false, true, false), Some(Policy::V6));
-        assert_eq!(select_policy(false, false, true), Some(Policy::V2));
+        assert_eq!(select_policy(false, false, true), Some(Policy::V6));
         assert_eq!(select_policy(false, false, false), None);
     }
 

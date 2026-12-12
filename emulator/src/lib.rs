@@ -293,7 +293,7 @@ pub fn main<T: Iterator<Item = String>>(mut args: T) -> Result<(), String> {
     let mut bundle_data = fs::BundleData::open_any(&bundle_path)
         .map_err(|e| format!("Could not open app bundle: {e}"))?;
     if expansion || options.hunter_gravestone_codes || roguelike {
-        let overlay = expansion::build(&bundle_path, expansion, options.hunter_gravestone_codes, roguelike)
+        let overlay = expansion::build(&bundle_path, expansion, options.hunter_gravestone_codes, roguelike, options.hunter_hardmode_v6)
             .map_err(|e| format!("Hunter Island mod resources: {e}"))?;
         bundle_data.set_overlay(overlay)?;
     }

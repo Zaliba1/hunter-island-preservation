@@ -1,3 +1,13 @@
+# Validation for 0.2.0-preview.28
+
+The release includes platform checks and a balance report. Pre-release
+Windows checks used two isolated copies of the same campaign checkpoint
+with Expansion and Exp. Share enabled. The regular story encounter
+used V6 both with standalone Hardmode and with Roguelike. Each victory
+credited three participants and six reserves. The eight Expedition
+formations were checked against the campaign data. A full playthrough
+and physical device tests on the other platforms remain outstanding.
+
 # Validation for 0.2.0-preview.27
 
 The platform reports on the release page identify the exact tested builds.

@@ -242,18 +242,21 @@ fn raise_wild_spawns(
     Ok(changed)
 }
 
+#[path = "expansion_balance.rs"]
+pub(crate) mod balance;
+
 #[path = "expansion_fixes.rs"]
 mod repairs;
 
-pub(crate) fn build(ipa: &Path, expansion: bool, codes: bool, roguelike: bool) -> Result<BTreeMap<String, Vec<u8>>> {
-    let mut overlay = build_campaign(ipa, expansion, codes, roguelike)?;
+pub(crate) fn build(ipa: &Path, expansion: bool, codes: bool, roguelike: bool, hardmode: bool) -> Result<BTreeMap<String, Vec<u8>>> {
+    let mut overlay = build_campaign(ipa, expansion, codes, roguelike, hardmode)?;
     if expansion {
         repairs::mount(ipa, &mut overlay)?;
     }
     Ok(overlay)
 }
 
-fn build_campaign(ipa: &Path, expansion: bool, codes: bool, roguelike: bool) -> Result<BTreeMap<String, Vec<u8>>> {
+fn build_campaign(ipa: &Path, expansion: bool, codes: bool, roguelike: bool, hardmode: bool) -> Result<BTreeMap<String, Vec<u8>>> {
     let encoded = include_bytes!("expansion.json.gz");
     let recipe: Option<Recipe> = if expansion { Some(serde_json::from_reader(GzDecoder::new(&encoded[..]))?) } else { None };
     let text = crate::preservation::checked_save_key(ipa, Some("5b9572690e5dba80c3f6244c2e45d1c50479b46ed91045f6fd036780178e3b08"))?;
@@ -300,11 +303,14 @@ fn build_campaign(ipa: &Path, expansion: bool, codes: bool, roguelike: bool) -> 
             }
             stock.insert(name.clone(), decode(raw)?);
         }
+        let mut encounters = balance::Coverage::default();
         for (name, edit) in recipe.resources {
-            let result = recipe.edits[edit].apply(stock.get(&name), &stock, &recipe.edits)?;
+            let mut result = recipe.edits[edit].apply(stock.get(&name), &stock, &recipe.edits)?;
+            balance::apply(&mut result, roguelike || hardmode, &mut encounters)?;
             let bytes = encode(&name, &result)?;
             output.insert(name, bytes);
         }
+        if !encounters.complete() { return Err("Missing Expedition formation in recipe".into()); }
     }
     let standalone_points: Vec<_> = if roguelike {
         archive.file_names().filter_map(|path| path.strip_prefix(&prefix))
@@ -422,13 +428,13 @@ mod tests {
         let ipa = Path::new(&original);
         for codes in [false, true] {
             for roguelike in [false, true] {
-                let base = build(ipa, false, codes, roguelike)?;
-                assert_eq!(base, build_campaign(ipa, false, codes, roguelike)?);
+                let base = build(ipa, false, codes, roguelike, false)?;
+                assert_eq!(base, build_campaign(ipa, false, codes, roguelike, false)?);
                 assert!(!base.contains_key("HunterIsland"));
             }
         }
-        let original = build_campaign(ipa, true, true, true)?;
-        let corrected = build(ipa, true, true, true)?;
+        let original = build_campaign(ipa, true, true, true, false)?;
+        let corrected = build(ipa, true, true, true, false)?;
         for (name, value) in &original {
             if name != "Chats.plist" && !name.ends_with("/Localizable.strings") {
                 assert_eq!(&corrected[name], value, "{name} changed");
@@ -484,7 +490,7 @@ mod tests {
             Ok(Value::from_reader(Cursor::new(read(GzDecoder::new(&compressed[..]))?))?)
         };
         for expansion in [false, true] {
-            let output = build(ipa, expansion, false, true)?;
+            let output = build(ipa, expansion, false, true, false)?;
             let regions: BTreeMap<String, u8> = serde_json::from_slice(&output[ROGUELIKE_REGIONS])?;
             assert!(regions.len() > 900);
             assert_eq!(regions["over-28x105"], 1);
@@ -553,7 +559,7 @@ mod tests {
             *byte = u8::from_str_radix(std::str::from_utf8(pair)?,16)?;
         }
         for expansion in [false,true] {
-            let overlay = build(ipa,expansion,true,false)?;
+            let overlay = build(ipa,expansion,true,false,false)?;
             let plain = crate::libc::crypto::transform_local(1,1,&key,&[0;16],&overlay["Towns.plist"]).unwrap();
             let towns = Value::from_reader(Cursor::new(read(GzDecoder::new(&plain[..]))?))?;
             let buildings = towns.as_dictionary().unwrap()["over-26x111"].as_dictionary().unwrap()["buildings"].as_array().unwrap();
@@ -594,7 +600,7 @@ mod tests {
     fn local_original_matches_authored_expansion() -> Result<()> {
         let Some(original) = std::env::var_os("HI_QA_ORIGINAL_IPA") else { return Ok(()) };
         let reference = std::env::var_os("HI_QA_EXPANSION_IPA").ok_or("missing private QA reference")?;
-        let overlay = build_campaign(Path::new(&original), true, false, false)?;
+        let overlay = build_campaign(Path::new(&original), true, false, false, false)?;
         let mut archive = zip::ZipArchive::new(std::fs::File::open(reference)?)?;
         let prefix = archive.file_names().find(|n| n.ends_with(".app/overworld.tmx")).unwrap().trim_end_matches("overworld.tmx").to_owned();
         let text = crate::preservation::save_key(Path::new(&original))?;
@@ -633,7 +639,9 @@ mod tests {
                     };
                     Ok(Value::from_reader(Cursor::new(raw))?)
                 };
-                assert!(decode(bytes)? == decode(expected)?, "expansion mismatch in {name}");
+                let mut authored = decode(expected)?;
+                balance::apply(&mut authored, false, &mut balance::Coverage::default())?;
+                assert!(decode(bytes)? == authored, "expansion mismatch in {name}");
             }
         }
         Ok(())

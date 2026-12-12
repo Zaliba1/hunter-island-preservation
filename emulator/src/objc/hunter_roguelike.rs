@@ -100,7 +100,6 @@ pub(super) struct State {
     regions: Option<BTreeMap<String, u8>>,
     map_bonus: u8,
     rewards: Rewards,
-    classic_catch_up: bool,
     experience: battle_xp::BattleExperience,
     tutorial_battle: Option<id>,
     wild_victory_room: Option<id>,
@@ -173,6 +172,11 @@ fn prepare_battle(env: &mut Environment, battle: id) {
         let location: id = msg![env; encounter gameLocationRenderable];
         let key: id = msg![env; location instanceName];
         bonus = bonus_at(env, key).unwrap_or(bonus);
+    }
+    if env.options.zalibas_expansion && quest != nil {
+        if let Some(formation) = crate::expansion::balance::formation(&to_rust_string(env, quest)) {
+            bonus = formation.regional_bonus(bonus);
+        }
     }
     let settings: id = msg_class![env; GameSettings sharedInstance];
     let formula: id = msg![env; settings xpFormula];

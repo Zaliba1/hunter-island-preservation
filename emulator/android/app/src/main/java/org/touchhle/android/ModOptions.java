@@ -11,15 +11,17 @@ import java.util.List;
 /** Optional rules for the locally imported Hunter Island game. */
 final class ModOptions {
     private static final String ROGUELIKE = "--hunter-roguelike";
+    private static final String HARDMODE = "--hunter-hardmode-v6";
+    private static final String ARENA = "--hunter-additional-arena-fights";
     private static final String[][] OPTIONS = {
         {"--zalibas-expansion", "Zalibas Expansion"},
         {ROGUELIKE, "Roguelike (separate campaign, Hardmode V6)"},
+        {HARDMODE, "Hardmode V6 for Hunter, story and arena battles"},
         {"--hunter-xp-share", "Exp. Share (up to 25% for reserves)"},
         {"--hunter-rare-dragons", "Find rare starter dragons more often (5% per wild battle)"},
         {"--hunter-silver-exchange", "Exchange silver for gold (50:1)"},
         {"--hunter-no-arena-cooldown", "Skip the 12-hour arena wait"},
-        {"--hunter-hardmode-v2", "Hardmode V2 for Hunter, story and arena battles"},
-        {"--hunter-additional-arena-fights", "Additional Arena Fights (Hardmode V6)"},
+        {ARENA, "Additional Arena Fights (Hardmode V6)"},
         {"--hunter-test-save", "Full collection and resources (separate save copy)"},
         {"--hunter-level1-save", "New game with all monsters at level 1"},
         {"--hunter-triple99-save", "New game with 3 of each monster, level 99, rank S"},
@@ -117,25 +119,51 @@ final class ModOptions {
             .setNeutralButton("Cancel", (d,w) -> cancel.run()).setOnCancelListener(d -> cancel.run()).show();
     }
 
-    static void addControls(Context context, LinearLayout root) {
+    private static void section(Context context, LinearLayout parent, String title) {
         TextView heading = new TextView(context);
-        heading.setText("Optional mods (apply on next launch)");
-        root.addView(heading);
+        int gap = Math.round(8 * context.getResources().getDisplayMetrics().density);
+        heading.setPadding(0, 2 * gap, 0, gap);
+        heading.setTextSize(17);
+        heading.setTypeface(null, android.graphics.Typeface.BOLD);
+        heading.setText(title);
+        parent.addView(heading);
+    }
+
+    private static boolean selected(SharedPreferences preferences, String flag) {
+        return preferences.getBoolean(flag, HARDMODE.equals(flag)
+                && preferences.getBoolean("--hunter-hardmode-v2", false));
+    }
+
+    static void addControls(Context context, LinearLayout campaign, LinearLayout advanced) {
+        section(context, campaign, "Campaign and difficulty");
+        LinearLayout parent = campaign;
         SharedPreferences preferences = preferences(context);
         java.util.Map<String,CheckBox> boxes=new java.util.HashMap<>();
         for (String[] option : OPTIONS) {
             String flag = option[0];
+            if (flag.equals("--hunter-rare-dragons")) {
+                parent = advanced;
+                section(context, parent, "Arena and convenience");
+            } else if (flag.equals("--hunter-test-save")) {
+                section(context, parent, "Test saves and codes");
+            }
             CheckBox checkbox = new CheckBox(context);
             if (flag.equals("--hunter-additional-arena-fights")) {
                 checkbox.setText(R.string.additional_arena_fights);
             } else {
                 checkbox.setText(option[1] + (flag.equals("--zalibas-expansion") || flag.equals("--hunter-no-arena-cooldown") ? " · Recommended by the developer" : ""));
             }
-            checkbox.setChecked(preferences.getBoolean(flag, false));
+            checkbox.setTag(checkbox.getText());
+            checkbox.setChecked(selected(preferences, flag));
             boxes.put(flag,checkbox);
             checkbox.setOnCheckedChangeListener((button, checked) -> {
+                // Automatic checkmarks must never overwrite the standalone preference.
+                if (!button.isEnabled() && (HARDMODE.equals(flag) || ARENA.equals(flag))) return;
                 if (checked && flag.equals("--zalibas-expansion")) {
-                    chooseCampaign(context, () -> preferences.edit().putBoolean(flag, true).apply(), () -> checkbox.setChecked(false));
+                    chooseCampaign(context, () -> {
+                        preferences.edit().putBoolean(flag, true).apply();
+                        syncRoguelikeControls(boxes, preferences);
+                    }, () -> checkbox.setChecked(false));
                     return;
                 }
                 if(checked) for(String[] profile:PROFILES) if(profile[0].equals(flag)) {
@@ -145,14 +173,15 @@ final class ModOptions {
                     }
                 }
                 preferences.edit().putBoolean(flag,checked).apply();
-                if (flag.equals(ROGUELIKE)) syncRoguelikeControls(boxes, preferences);
+                if (flag.equals(ROGUELIKE) || flag.equals("--zalibas-expansion")) syncRoguelikeControls(boxes, preferences);
             });
-            root.addView(checkbox);
+            parent.addView(checkbox);
         }
         syncRoguelikeControls(boxes, preferences);
         TextView explanation = new TextView(context);
         explanation.setText("Each collection has its own saves. Leave all three unchecked to use your normal saves. Level 1 and level 99 starts have no bonus resources.");
-        root.addView(explanation);
+        advanced.addView(explanation);
+        section(context, advanced, "Saves and diagnostics");
     }
 
     private static void syncRoguelikeControls(java.util.Map<String,CheckBox> boxes, SharedPreferences preferences) {
@@ -162,6 +191,16 @@ final class ModOptions {
             if (enabled) entry.getValue().setChecked(false);
             entry.getValue().setEnabled(!enabled);
         }
+        included(boxes.get(HARDMODE), enabled, selected(preferences, HARDMODE), "Included in Roguelike");
+        included(boxes.get(ARENA), selected(preferences, "--zalibas-expansion"),
+                selected(preferences, ARENA), "Included in the Expansion");
+    }
+
+    private static void included(CheckBox box, boolean active, boolean manual, String hint) {
+        box.setEnabled(false);
+        box.setChecked(active || manual);
+        box.setText(box.getTag().toString() + (active ? " · " + hint : ""));
+        box.setEnabled(!active);
     }
 
     static void appendArguments(Context context, List<String> arguments) {
@@ -173,7 +212,7 @@ final class ModOptions {
             arguments.add("--expansion-" + origin + "-campaign");
         }
         for (String[] option : OPTIONS) {
-            if (preferences.getBoolean(option[0], false)) arguments.add(option[0]);
+            if (selected(preferences, option[0])) arguments.add(option[0]);
         }
     }
 
