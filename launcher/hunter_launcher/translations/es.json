@@ -1,6 +1,6 @@
 {
   "title": "Iniciador",
-  "version": "Versión de prueba para Windows {version} · touchHLE",
+  "version": "Versión de prueba para {platform} {version} · touchHLE",
   "import": "Importar tu IPA…",
   "play": "Jugar",
   "language": "Idioma",
