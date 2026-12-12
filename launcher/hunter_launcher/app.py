@@ -6,7 +6,7 @@ import os
 import queue
 import sys
 import threading
-from . import VERSION, ipa
+from . import VERSION, ipa, windows_arm
 from .storage import Store, atomic_json
 from .language import (LANGUAGES, LANGUAGE_CODES, active_language, issue_message,
                        language_arguments, message, selected_language)
@@ -70,38 +70,41 @@ def play(store, release, timeout=None, test_taps=(), capture=False):
         store.require_testing_seed()
         executable = store.stage_runtime(release)
         store.backup()
-        container = Container(store)
-        try:
-            container.prepare()
-            container.probe()
-            args = ['HunterIsland.ipa','--no-error-popup','--experimental-gles2',
+        args = ['HunterIsland.ipa','--no-error-popup','--experimental-gles2',
                 '--legacy-string-unsigned-int','--legacy-deferred-texture-deletes','--landscape-left','--runtime-metrics']
-            settings = store.settings()
-            if settings.get('device','ipad') == 'ipad':
-                args.append('--device-family=ipad')
-            args.extend(language_arguments(settings))
-            args.extend(mod_arguments(settings))
-            output, hd = graphic_settings(settings)
-            if output in FILTERS.values() and output != 'bilinear':
-                args.append('--upscale=' + output)
-            if hd and '--hunter-hd-textures' not in args:
-                args.append('--hunter-hd-textures')
-            if settings.get('integer_scaling'): args.append('--integer-scaling')
-            if settings.get('fullscreen'): args.append('--fullscreen')
-            origin = settings.get('expansion_origin')
-            if '--zalibas-expansion' in args and ROGUELIKE not in args and origin in ('copy', 'new'):
-                args.append('--expansion-' + origin + '-campaign')
-            if capture:
-                args.append('--capture-frames')
-            for tap in test_taps:
-                if not __import__('re').fullmatch(r'\d+,\d+,\d+',tap):
-                    raise ValueError('Invalid QA input')
-                args.append('--test-tap='+tap)
-            result = container.launch(executable,args,timeout=timeout)
-            store.backup()
-            return result
-        finally:
-            container.close()
+        settings = store.settings()
+        if settings.get('device','ipad') == 'ipad':
+            args.append('--device-family=ipad')
+        args.extend(language_arguments(settings))
+        args.extend(mod_arguments(settings))
+        output, hd = graphic_settings(settings)
+        if output in FILTERS.values() and output != 'bilinear':
+            args.append('--upscale=' + output)
+        if hd and '--hunter-hd-textures' not in args:
+            args.append('--hunter-hd-textures')
+        if settings.get('integer_scaling'): args.append('--integer-scaling')
+        if settings.get('fullscreen'): args.append('--fullscreen')
+        origin = settings.get('expansion_origin')
+        if '--zalibas-expansion' in args and ROGUELIKE not in args and origin in ('copy', 'new'):
+            args.append('--expansion-' + origin + '-campaign')
+        if capture:
+            args.append('--capture-frames')
+        for tap in test_taps:
+            if not __import__('re').fullmatch(r'\d+,\d+,\d+',tap):
+                raise ValueError('Invalid QA input')
+            args.append('--test-tap='+tap)
+        if windows_arm.is_arm_windows():
+            result = windows_arm.launch(store, executable, args, timeout=timeout)
+        else:
+            container = Container(store)
+            try:
+                container.prepare()
+                container.probe()
+                result = container.launch(executable,args,timeout=timeout)
+            finally:
+                container.close()
+        store.backup()
+        return result
 
 def gui(store, release):
     import tkinter as tk
@@ -210,6 +213,8 @@ def gui(store, release):
     disclosure.configure(command=toggle_advanced)
     status = tk.StringVar()
     ttk.Label(footer, textvariable=status, style='Hint.TLabel').pack(anchor='w', pady=(0, 8))
+    if windows_arm.is_arm_windows():
+        translate(ttk.Label(footer, style='Hint.TLabel'), 'windows_arm_mode').pack(anchor='w', pady=(0, 6))
     import_button = translate(ttk.Button(footer, name='import_ipa'), 'import')
     import_button.pack(side='left')
     start_button = translate(ttk.Button(footer, name='play', style='Play.TButton'), 'play')
@@ -457,7 +462,10 @@ def main(argv=None):
     if args.inspect_ipa:
         result = ipa.inspect(args.inspect_ipa)
     else:
-        store = Store(args.data_root)
+        data_root = args.data_root
+        if data_root is None and windows_arm.is_arm_windows():
+            data_root = Path(os.environ['LOCALAPPDATA']) / 'HunterIslandPreservation-Arm'
+        store = Store(data_root)
         release = (args.release_root or release_root()).resolve()
         if store.root.is_relative_to(release):
             raise ValueError('User data must be outside the program directory')

@@ -74,5 +74,6 @@
   "diagnostics": "Diagnose",
   "with_rogue": "In Roguelike enthalten",
   "with_expansion": "In der Expansion enthalten",
-  "collapse": "Weniger anzeigen"
+  "collapse": "Weniger anzeigen",
+  "windows_arm_mode": "ARM-Kompatibilitätsmodus · Das Spiel läuft mit deinen Windows-Benutzerrechten."
 }
