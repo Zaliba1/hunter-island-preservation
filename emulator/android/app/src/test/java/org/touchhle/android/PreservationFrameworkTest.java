@@ -94,6 +94,9 @@ public class PreservationFrameworkTest {
             android.widget.CheckBox exchange = (android.widget.CheckBox) button(root, "Exchange silver for gold (50:1)");
             android.widget.CheckBox cooldown = (android.widget.CheckBox) button(root, "Skip the 12-hour arena wait · Recommended by the developer");
             android.widget.CheckBox expansion = (android.widget.CheckBox) button(root, "Zalibas Expansion · Recommended by the developer");
+            android.widget.CheckBox share = (android.widget.CheckBox) button(root, "Exp. Share (up to 25% for reserves)");
+            assertFalse(share.isChecked());
+            share.setChecked(true);
             assertNotNull(roguelike);
             assertFalse(roguelike.isChecked());
             exchange.setChecked(true);
@@ -106,7 +109,7 @@ public class PreservationFrameworkTest {
             assertTrue(expansion.isChecked());
             List<String> arguments = new ArrayList<>();
             ModOptions.appendArguments(activity, arguments);
-            assertEquals(java.util.Arrays.asList("--zalibas-expansion", "--hunter-roguelike", "--hunter-no-arena-cooldown"), arguments);
+            assertEquals(java.util.Arrays.asList("--zalibas-expansion", "--hunter-roguelike", "--hunter-xp-share", "--hunter-no-arena-cooldown"), arguments);
             assertEquals("pockettrend.hunterisland-roguelike-v1-expansion", ModOptions.selectedProfile(activity));
             roguelike.setChecked(false);
             assertTrue(exchange.isEnabled());

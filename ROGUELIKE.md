@@ -6,14 +6,27 @@ Entpacke das Windows-ZIP vollständig und öffne **Start Hunter Island.exe**. W�
 | --- | --- | --- | --- |
 | Gewöhnliche Wildbegegnung | 0 | 0 | Originallevel |
 | Fangspur in Zalibas Expansion | 0 | 0 | Festgelegte Fangspurlevel |
-| Hauptgeschichte, Nebenquests und andere geskriptete Begegnungen | 100 % des Originalbetrags | 160 % des Originalbetrags | Regionaler Bonus |
+| Originalquests und sonstige geskriptete Begegnungen | 100 % des Originalbetrags | 160 % des Originalbetrags | Regionaler Bonus |
+| Expansion-Questkämpfe | 50 %, dann 15 %, nach Tiamat 100 % | Bisherige Silberregel | Regionaler Bonus |
 | Reguläre Kolosseumsrunden | 50 % des Originalbetrags | 80 % des Originalbetrags | Regionaler Bonus |
 | Zusätzliche Arenakämpfe | 50 % etwaiger EP | 80 % etwaigen Silbers, eigene Arena-Prämien | Beide Teams auf Level 75 und Rang S |
 | Zusatzarena als Testkampf | 0 | 0, kein Fortschritt für Prämien oder Erfolge | Beide Teams auf Level 75 und Rang S |
 
 Alle Fangspuren in Zalibas Expansion geben 0 XP und 0 Silber. Das gilt auch, wenn das Zielmonster erscheint.
 
-Roguelike halbiert EP-Gutschriften. Für jede fehlende Stufe gegenüber einem besiegten Gegner kommen 7,5 % des reduzierten EP-Anteils dieses Gegners hinzu. Zehn fehlende Stufen erhöhen eine Grundrate von 50 % auf 87,5 %. Bei geskripteten Kämpfen wird die Halbierung auf die verdoppelten Quest-EP angewandt. Die Abrechnung rundet erst am Ende auf ganze Punkte ab. Positive Geister-EP haben einen Mindestwert von einem Punkt.
+### Kampf-EP
+
+Die Storyreferenz gilt in jedem Roguelike-Abenteuer, auch ohne Expansion und ohne EP-Teiler. Für jedes Monster wird der positive Levelrückstand gegenüber jedem besiegten Gegner mit dessen EP-Beitrag gewichtet. Pro Stufe gibt es 10 % zusätzlich, höchstens für 15 Stufen und höchstens bis zur Storyreferenz. Gegen einen Boss auf Level 99 bei Referenz 66 erhält ein Monster auf Level 60 also 160 %, eines auf Level 66 erhält 100 %.
+
+Ab der vierten Stufe über der Referenz sinkt der Faktor pro Stufe um 7,5 Prozentpunkte bis auf 25 %. Auf Level 75 im obigen Beispiel bleiben 55 %. Bei leichten Gegnern kann der originale Abzug stärker sein. Es gilt jeweils der stärkere der beiden Abzüge. Nach Abschluss der Tiamat-Quest entfallen die Storygrenzen und die bisherige Aufholrate von 7,5 % gilt wieder, mit maximal 250 % im Abenteuer. Das Kolosseum behält seine eigene Aufholrate von 7,5 % und die halbe Grundrate. Geister-EP bleiben unverändert.
+
+Für Questkämpfe aus Zalibas Expansion gelten bis zum Abschluss der Vulcarex-Quest 50 %, danach bis zum Abschluss der Tiamat-Quest 15 %, anschließend 100 %. Diese Grundrate wird vor dem individuellen Bonus angewendet. Silber bleibt unverändert.
+
+### Optionaler EP-Teiler
+
+Aktiviere unter **Erweitert** den **EP-Teiler**. Der Schalter ist standardmäßig aus und ändert den Speicherort nicht. Bei A Beteiligten und R ungenutzten Reserven beträgt der Reserveanteil am Kampfpool min(25 %, R / (2A + R)). Innerhalb der beiden Gruppen wird gleich geteilt, anschließend gelten die persönlichen Levelregeln. Beispiel für 1.200 EP mit drei Beteiligten und drei Reserven vor Levelkorrektur: je 300 und 100 EP. Das Spiel schreibt ganze Punkte gut. Abrunden kann kleine Restbeträge kosten.
+
+Gefallene Teilnehmer zählen weiter, einsatzfähige Reserven nur bei eingeschaltetem Teiler. Beschwörungen, Geister und gelagerte Monster erhalten keinen Reserveanteil. Die Siegesanzeige summiert die einzelnen Gutschriften.
 
 Gefangene Monster erreichen mindestens den Referenzlevel des erreichten Hauptquest-Abschnitts minus zwölf Stufen. Die Referenz folgt in kleinen Schritten den üblichen Gegnerleveln der Kampagne. Ein einzelner starker Boss erhöht sie um den für seine Stelle in der Geschichte vorgesehenen Schritt. Beispielsweise liegt die Fanggrenze beim ersten Dahag-Kampf auf Level 22, im Finale von Aurandal auf Level 38 und bei Esapid auf Level 54. Bei vorhandenen Spielständen ergibt sich die Fanggrenze aus den gespeicherten Hauptquest-Szenen und abgeschlossenen Hauptquests. Das eigene Ausgangslevel eines neu gefangenen Monsters gilt weiter, wenn es höher ist.
 

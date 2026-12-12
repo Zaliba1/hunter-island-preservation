@@ -60,12 +60,6 @@ const PLOT_MILESTONES: &[(&str, u32, &str)] = &[
     ("TheTower.TiamatIntroChat", 80, "Priory.DefeatTiamat"),
 ];
 
-#[derive(Default)]
-pub(super) struct BattleExperience {
-    pub(super) opponents: Vec<(u32, u32)>,
-    pub(super) awarded: u32,
-}
-
 pub(super) fn experience(native: u32, multiplier: u32, player_level: u32, opponents: &[(u32, u32)]) -> u32 {
     let (total, deficit) = opponents.iter().fold((0u128, 0u128), |(total, deficit), &(level, xp)| {
         let xp = u128::from(xp);
@@ -157,18 +151,22 @@ fn recover_plot_level(recorded: u32, mut reached: impl FnMut(&'static str, &'sta
         .unwrap_or(recorded)
 }
 
-fn plot_level(env: &mut Environment, save: id) -> u32 {
-    // Preview 21 and 22 stored a raw enemy average. Recover from the actual
-    // campaign markers so that a legacy boss value cannot raise the new floor.
-    let recorded = saved_level(env, save);
+pub(super) fn campaign_level(env: &mut Environment, save: id, recorded: u32) -> u32 {
     let completed: id = msg![env; save completedQuests];
-    let reached = recover_plot_level(recorded, |scene, quest| {
+    recover_plot_level(recorded, |scene, quest| {
         let key = get_static_str(env, scene);
         let seen: bool = msg![env; save hasSeenChatDialog:key];
         if seen || quest.is_empty() { return seen; }
         let key = get_static_str(env, quest);
         msg![env; completed containsObject:key]
-    });
+    })
+}
+
+pub(super) fn plot_level(env: &mut Environment, save: id) -> u32 {
+    // Preview 21 and 22 stored a raw enemy average. Recover from the actual
+    // campaign markers so that a legacy boss value cannot raise the new floor.
+    let recorded = saved_level(env, save);
+    let reached = campaign_level(env, save, recorded);
     if reached > recorded {
         save_level(env, save, reached);
         if env.options.capture_frames {

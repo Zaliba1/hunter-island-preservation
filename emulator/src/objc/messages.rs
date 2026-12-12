@@ -244,7 +244,7 @@ Type mismatch when sending message {} to {:?}!
             if super::hunter_roguelike::suppress_practice_reward(env, guest_imp) {
                 return;
             }
-            if env.options.hunter_roguelike
+            if (env.options.hunter_roguelike || env.options.hunter_xp_share || env.options.zalibas_expansion)
                 && super::hunter_roguelike::before_guest_call(env, receiver, guest_imp) {
                 return;
             }
@@ -354,7 +354,7 @@ Type mismatch when sending message {} to {:?}!
                     *env.cpu.regs_mut() = regs;
                     env.cpu.set_cpsr(flags);
                 }
-                if env.options.hunter_roguelike {
+                if env.options.hunter_roguelike || env.options.hunter_xp_share || env.options.zalibas_expansion {
                     super::hunter_roguelike::after_guest_call(env, receiver, guest_imp);
                 }
                 if super::hunter_additional_arena::available(env)

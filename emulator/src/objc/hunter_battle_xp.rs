@@ -1,0 +1,304 @@
+// SPDX-License-Identifier: MPL-2.0
+//! Victory accounting for Hunter Island 2.02. Keep the game's job updates,
+//! evolution checks and popup rows on the same path for both groups.
+use super::{hunter_battle_ai, id, msg, msg_class, nil, objects, progression, Rewards,
+    AWARD_BATTLE_XP, AWARD_XP, XP_POPUP};
+use crate::cpu::Cpu;
+use crate::frameworks::foundation::ns_string::{get_static_str, to_rust_string};
+use crate::Environment;
+
+#[derive(Default)]
+pub(super) struct BattleExperience {
+    pub(super) enabled: bool,
+    pub(super) opponents: Vec<(u32, u32)>,
+    percent: u32,
+    adventure: bool,
+    reference: Option<u32>,
+    collecting: bool,
+    active: usize,
+    reserve_jobs: Vec<id>,
+    pool: Option<u32>,
+    awarded: u32,
+}
+
+fn expansion_rate(expedition: bool, vulcarex: bool, tiamat: bool) -> u32 {
+    if !expedition || tiamat { 100 } else if vulcarex { 15 } else { 50 }
+}
+
+
+// Map the shared story markers to the lower, unscaled campaign levels.
+// This lookup is read-only and never writes a Roguelike property to a classic save.
+fn classic_target(milestone: u32) -> u32 {
+    match milestone {
+        76.. => 64, 66.. => 60, 55.. => 48, 53.. => 43, 50.. => 38,
+        44.. => 35, 41.. => 32, 33.. => 26, 26.. => 22, 23.. => 20,
+        19.. => 18, 13.. => 12, 6.. => 7, _ => 1,
+    }
+}
+
+fn expedition_battle(env: &mut Environment, battle: id) -> bool {
+    if !env.options.zalibas_expansion { return false; }
+    let key: id = msg![env; battle questKey];
+    key != nil && to_rust_string(env, key).starts_with("Expedition.Hi")
+}
+
+fn eligible(env: &mut Environment, monster: id) -> bool {
+    if hunter_battle_ai::class_name(env, monster) != Some("Monster") { return false; }
+    let summoned: bool = msg![env; monster summoned];
+    let dead: bool = msg![env; monster dead];
+    let hp: i32 = msg![env; monster hp];
+    !summoned && !dead && hp > 0
+}
+
+fn classic_catch_up(env: &mut Environment, battle: id) -> bool {
+    if !expedition_battle(env, battle) { return false; }
+    let save: id = msg_class![env; UserSavedData sharedInstance];
+    let target = classic_target(progression::campaign_level(env, save, 0));
+    let teams: id = msg![env; battle teams];
+    let party: id = msg![env; teams firstObject];
+    let active: id = msg![env; party monsterMembers];
+    let mut roster = objects(env, active);
+    if env.options.hunter_xp_share {
+        let bench: id = msg![env; party replacements];
+        roster.extend(objects(env, bench));
+    }
+    let mut sum = 0u32;
+    let mut count = 0u32;
+    for monster in roster {
+        if eligible(env, monster) {
+            let level: u32 = msg![env; monster level];
+            sum += level;
+            count += 1;
+        }
+    }
+    if env.options.capture_frames {
+        log!("Hunter XP classic: level sum {sum} for {count} recipients, target {target}");
+    }
+    sum < target * count
+}
+
+fn initial(env: &mut Environment) -> BattleExperience {
+    let save: id = msg_class![env; UserSavedData sharedInstance];
+    let completed: id = msg![env; save completedQuests];
+    let battle: id = msg_class![env; Battle sharedInstance];
+    let expedition = expedition_battle(env, battle);
+    let scale = get_static_str(env, "Aurandal.SearchForTheScale");
+    let end = get_static_str(env, "Priory.DefeatTiamat");
+    let vulcarex: bool = msg![env; completed containsObject:scale];
+    let tiamat: bool = msg![env; completed containsObject:end];
+    let full = !env.options.hunter_roguelike && env.objc.hunter_roguelike.classic_catch_up;
+    let suppressed = (env.options.hunter_roguelike && env.objc.hunter_roguelike.rewards == Rewards::Wild)
+        || super::hunter_additional_arena::practice_active(env);
+    let percent = if suppressed { 0 } else { expansion_rate(expedition && !full, vulcarex, tiamat) };
+    let adventure = env.options.hunter_roguelike && env.objc.hunter_roguelike.rewards == Rewards::Story;
+    let reference = (adventure && !tiamat).then(|| progression::plot_level(env, save).max(1));
+    if env.options.capture_frames {
+        log!("Hunter XP victory: {percent}% adventure={adventure} plot={reference:?} expedition={expedition}");
+    }
+    BattleExperience {
+        enabled: env.options.hunter_roguelike || env.options.hunter_xp_share || percent != 100,
+        percent, adventure, reference, ..Default::default()
+    }
+}
+
+// For small benches one reserve weighs half a participant. Larger benches
+// share a fixed quarter. Apply individual level adjustments only afterwards.
+fn share(active: usize, reserves: usize, reserve: bool) -> f64 {
+    let a = active as f64;
+    let r = reserves as f64;
+    let bench = (r / (2.0 * a + r)).min(0.25);
+    if reserve { bench / r } else { (1.0 - bench) / a }
+}
+
+fn native_factor(level: u32, opponents: &[(u32,u32)]) -> f64 {
+    if opponents.is_empty() { return 1.0; }
+    let mean = opponents.iter().map(|&(l,_)| l as f64).sum::<f64>() / opponents.len() as f64;
+    ((mean + 5.0) / level.max(1) as f64).min(1.0)
+}
+
+fn adventure_factor(level: u32, reference: Option<u32>, opponents: &[(u32,u32)]) -> f64 {
+    let mut total = 0.0_f64;
+    let mut deficit = 0.0_f64;
+    for &(enemy, xp) in opponents {
+        total += xp as f64;
+        deficit += xp as f64 * enemy.saturating_sub(level) as f64;
+    }
+    let (limit, rate, brake) = match reference {
+        Some(plot) => (plot.saturating_sub(level).min(15) as f64, 0.10,
+            (1.0 - level.saturating_sub(plot + 3) as f64 * 0.075).max(0.25)),
+        // No story brake in the postgame. Keep the old 7.5% rate,
+        // with the general ceiling for extreme boss gaps.
+        None => (20.0, 0.075, 1.0),
+    };
+    let bonus = (deficit / total.max(1.0)).min(limit) * rate;
+    (1.0 + bonus) * native_factor(level, opponents).min(brake)
+}
+
+impl BattleExperience {
+    fn points(&self, native: u32, level: u32, reserve: bool, rogue: bool) -> u32 {
+        if self.percent == 0 { return 0; }
+        let factor = native_factor(level, &self.opponents);
+        let redistribution = self.pool.filter(|_| self.active > 0 && (self.adventure || self.percent < 100 || !self.reserve_jobs.is_empty()));
+        let base = match redistribution {
+            Some(pool) => pool as f64 * share(self.active, self.reserve_jobs.len(), reserve),
+            None => native as f64 / factor, // native already includes its own penalty
+        };
+        let pool = base * self.percent as f64 / 100.0;
+        if self.adventure {
+            return (pool * adventure_factor(level, self.reference, &self.opponents) + 1e-8) as u32;
+        }
+        let scaled = if redistribution.is_some() {
+            (pool * factor + 1e-8) as u32
+        } else {
+            (native as u64 * self.percent as u64 / 100) as u32
+        };
+        if rogue { progression::experience(scaled, 1, level, &self.opponents) } else { scaled }
+    }
+}
+
+// Only replace the temporary array read by the victory routine. Never append
+// to the actual fighting team. The guest has already copied deadMembers.
+fn recipients(env: &mut Environment, team: id) -> id {
+    let living: id = msg![env; team monsterMembers];
+    let fallen: id = msg![env; team deadMembers];
+    let bench: id = msg![env; team replacements];
+    let mut seen = std::collections::HashSet::new();
+    let mut active = 0;
+    for monster in objects(env, living).into_iter().chain(objects(env, fallen)) {
+        seen.insert(monster);
+        let summoned: bool = msg![env; monster summoned];
+        if !summoned { active += 1; }
+    }
+    env.objc.hunter_roguelike.experience.active = active;
+    if active == 0 || !env.options.hunter_xp_share { return living; }
+    let result: id = msg_class![env; NSMutableArray arrayWithArray:living];
+    let mut reserve_jobs = Vec::new();
+    for monster in objects(env, bench) {
+        if !seen.insert(monster) || !eligible(env, monster) { continue; }
+        let jobs: id = msg![env; monster jobs];
+        let job: id = msg![env; jobs firstObject];
+        if job == nil || reserve_jobs.contains(&job) { continue; }
+        reserve_jobs.push(job);
+        let _: () = msg![env; result addObject:monster];
+    }
+    if env.options.capture_frames {
+        log!("Hunter XP sharing: {active} participants, {} reserves", reserve_jobs.len());
+    }
+    let state = &mut env.objc.hunter_roguelike.experience;
+    state.reserve_jobs = reserve_jobs;
+    result
+}
+
+pub(super) fn before(env: &mut Environment, receiver: id, address: u32) -> bool {
+    if address == super::BATTLE_START && env.options.zalibas_expansion
+        && !env.options.hunter_roguelike && hunter_battle_ai::compatible(env) {
+        let regs = *env.cpu.regs();
+        let flags = env.cpu.cpsr();
+        env.objc.hunter_roguelike.classic_catch_up = classic_catch_up(env, receiver);
+        *env.cpu.regs_mut() = regs;
+        env.cpu.set_cpsr(flags);
+    }
+    if address != AWARD_BATTLE_XP && !env.objc.hunter_roguelike.experience.enabled { return false; }
+    let lr = env.cpu.regs()[Cpu::LR];
+    match (address,lr) {
+        (AWARD_BATTLE_XP, _) if hunter_battle_ai::compatible(env) => {
+            let regs = *env.cpu.regs();
+            let flags = env.cpu.cpsr();
+            env.objc.hunter_roguelike.experience = initial(env);
+            *env.cpu.regs_mut() = regs;
+            env.cpu.set_cpsr(flags);
+        }
+        (0x86645, 0x16ed97) if env.objc.hunter_roguelike.experience.percent > 0 && (env.options.hunter_xp_share
+            || env.objc.hunter_roguelike.experience.adventure || env.objc.hunter_roguelike.experience.percent < 100)
+            && !env.objc.hunter_roguelike.experience.collecting => {
+            let regs = *env.cpu.regs();
+            let flags = env.cpu.cpsr();
+            env.objc.hunter_roguelike.experience.collecting = true;
+            let list = recipients(env, receiver);
+            env.objc.hunter_roguelike.experience.collecting = false;
+            *env.cpu.regs_mut() = regs;
+            env.cpu.set_cpsr(flags);
+            env.cpu.regs_mut()[0] = list.to_bits();
+            return true;
+        }
+        // At -[Battle rewardKeyToUse], r11 contains the total including
+        // breeder bonuses. The game's own reward eligibility still runs.
+        (_, 0x16ef19) => {
+            env.objc.hunter_roguelike.experience.pool = Some(env.cpu.regs()[11]);
+        }
+        (AWARD_XP, 0x16f1a7) => {
+            let regs = *env.cpu.regs();
+            let flags = env.cpu.cpsr();
+            let level: u32 = msg![env; receiver level];
+            *env.cpu.regs_mut() = regs;
+            env.cpu.set_cpsr(flags);
+            let state = &mut env.objc.hunter_roguelike.experience;
+            let reserve = state.reserve_jobs.contains(&receiver);
+            let amount = state.points(regs[2], level, reserve, env.options.hunter_roguelike);
+            state.awarded = state.awarded.saturating_add(amount);
+            env.cpu.regs_mut()[2] = amount;
+            if env.options.capture_frames {
+                log!("Hunter XP: {} -> {amount} (level {level}, reserve={reserve}, pool={:?}, opponents {:?})",
+                    regs[2], state.pool, state.opponents);
+            }
+        }
+        (XP_POPUP, 0x16f429) => {
+            env.cpu.regs_mut()[3] = env.objc.hunter_roguelike.experience.awarded.min(i32::MAX as u32);
+        }
+        _ => {}
+    }
+    false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn boss_bonus_tracks_plot_in_all_adventures() {
+        let factor = |level| adventure_factor(level,Some(66),&[(99, 900)]);
+        assert_eq!(factor(60), 1.6);
+        assert_eq!(factor(66), 1.0);
+        assert_eq!(factor(69), 1.0);
+        assert_eq!(factor(75), 0.55);
+        assert_eq!(factor(80), 0.25);
+        assert_eq!(factor(10), 2.5);
+        assert_eq!(adventure_factor(10,None,&[(99,100)]),2.5);
+        assert_eq!(adventure_factor(75,None,&[(99,100)]),2.5);
+        assert_eq!(adventure_factor(80,Some(66),&[(3,100)]),0.1);
+        assert_eq!(adventure_factor(50,Some(66),&[(48,300),(60,100),(99,0)]),1.25);
+    }
+    #[test]
+    fn stages_and_party_budgets() {
+        assert_eq!(classic_target(53),43);
+        assert_eq!(classic_target(66),60);
+        assert_eq!(expansion_rate(false,true,false),100);
+        assert_eq!(expansion_rate(true,false,false),50);
+        assert_eq!(expansion_rate(true,true,false),15);
+        assert_eq!(expansion_rate(true,true,true),100);
+        for a in 1..=12 {
+            for r in 1..=12 {
+                let x = share(a,r,false);
+                let y = share(a,r,true);
+                assert!((x*a as f64 + y*r as f64 - 1.0).abs()<1e-10);
+                assert!(y*r as f64 <= 0.25000001 && y <= 0.5*x + 1e-10);
+            }
+        }
+        let mut state = BattleExperience { active:3, reserve_jobs:vec![nil;3], pool:Some(1200),
+            percent:100, opponents:vec![(99,1200)], ..Default::default() };
+        assert_eq!(state.points(200,66,false,false),300);
+        assert_eq!(state.points(200,66,true,false),100);
+        state.adventure=true;
+        state.reference=Some(66);
+        state.percent=15;
+        assert_eq!(state.points(200,60,false,true),72);
+        assert_eq!(state.points(200,60,true,true),24);
+        state.reserve_jobs.clear();
+        assert_eq!(state.points(400,60,false,true),96);
+        state.percent=0;
+        assert_eq!(state.points(500,1,false,true),0);
+        state.percent=100;
+        state.pool=Some(0);
+        assert_eq!(state.points(0,60,false,true),0);
+    }
+}
+

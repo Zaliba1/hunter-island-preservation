@@ -5,6 +5,8 @@
 mod dungeon_silver;
 #[path = "hunter_roguelike_progression.rs"]
 mod progression;
+#[path = "hunter_battle_xp.rs"]
+mod battle_xp;
 
 use super::{expedition_register, hunter_battle_ai, hunter_additional_arena, id, msg, msg_class, nil, release, retain};
 use crate::abi::GuestFunction;
@@ -98,7 +100,8 @@ pub(super) struct State {
     regions: Option<BTreeMap<String, u8>>,
     map_bonus: u8,
     rewards: Rewards,
-    experience: progression::BattleExperience,
+    classic_catch_up: bool,
+    experience: battle_xp::BattleExperience,
     tutorial_battle: Option<id>,
     wild_victory_room: Option<id>,
     opening_wild_victory_room: bool,
@@ -381,6 +384,8 @@ pub(super) fn suppress_practice_reward(env: &mut Environment, imp: GuestFunction
 }
 
 pub(super) fn before_guest_call(env: &mut Environment, receiver: id, imp: GuestFunction) -> bool {
+    if battle_xp::before(env, receiver, imp.addr_with_thumb_bit()) { return true; }
+    if !env.options.hunter_roguelike { return false; }
     if dungeon_silver::before_guest_call(env, receiver, imp) {
         return true;
     }
@@ -445,33 +450,8 @@ pub(super) fn before_guest_call(env: &mut Environment, receiver: id, imp: GuestF
             env.cpu.regs_mut()[0] = 0;
             return true;
         }
-        AWARD_BATTLE_XP => {
-            env.objc.hunter_roguelike.experience = progression::BattleExperience::default();
-            return false;
-        }
-        AWARD_XP => {
-            let amount = if lr == 0x16f1a7 {
-                let flags = env.cpu.cpsr();
-                let level: u32 = msg![env; receiver level];
-                *env.cpu.regs_mut() = regs;
-                env.cpu.set_cpsr(flags);
-                let state = &mut env.objc.hunter_roguelike;
-                let amount = progression::experience(regs[2], state.rewards.multiplier(),
-                    level, &state.experience.opponents);
-                state.experience.awarded = state.experience.awarded.saturating_add(amount);
-                if env.options.capture_frames && regs[2] > 0 {
-                    log!("Hunter Roguelike experience: {} -> {amount} (level {level}, opponents {:?})",
-                        regs[2], env.objc.hunter_roguelike.experience.opponents);
-                }
-                amount
-            } else {
-                regs[2] / 2
-            };
-            env.cpu.regs_mut()[2] = amount;
-            return false;
-        }
-        XP_POPUP if lr == 0x16f429 => {
-            env.cpu.regs_mut()[3] = env.objc.hunter_roguelike.experience.awarded.min(i32::MAX as u32);
+        AWARD_XP if lr != 0x16f1a7 => {
+            env.cpu.regs_mut()[2] = regs[2] / 2;
             return false;
         }
         EGG_WHEEL_INIT => {
@@ -530,16 +510,20 @@ pub(super) fn before_guest_call(env: &mut Environment, receiver: id, imp: GuestF
 }
 
 pub(super) fn after_guest_call(env: &mut Environment, receiver: id, imp: GuestFunction) {
-    dungeon_silver::after_guest_call(env, imp);
+    if env.options.hunter_roguelike { dungeon_silver::after_guest_call(env, imp); }
     let address = imp.addr_with_thumb_bit();
     let lr = env.cpu.regs()[Cpu::LR];
-    if address == MONSTER_XP_AWARD && lr == 0x16ee73 {
+    if address == AWARD_BATTLE_XP {
+        env.objc.hunter_roguelike.experience.enabled = false;
+    } else if address == MONSTER_XP_AWARD && lr == 0x16ee73 && env.objc.hunter_roguelike.experience.enabled {
         let regs = *env.cpu.regs();
         let flags = env.cpu.cpsr();
         let level: u32 = msg![env; receiver level];
         *env.cpu.regs_mut() = regs;
         env.cpu.set_cpsr(flags);
         env.objc.hunter_roguelike.experience.opponents.push((level, regs[0]));
+    } else if !env.options.hunter_roguelike {
+        return;
     } else if address == EGG_SLOT_DISPLAY && lr == EGG_PREVIEW_DISPLAY_CALL {
         let regs = env.cpu.regs();
         let wheel: id = env.mem.read(ConstPtr::from_bits(regs[Cpu::SP] + 0x58));
