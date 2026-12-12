@@ -74,5 +74,6 @@
   "diagnostics": "診断",
   "with_rogue": "ローグライクに含まれます",
   "with_expansion": "拡張版に含まれます",
-  "collapse": "閉じる"
+  "collapse": "閉じる",
+  "windows_arm_mode": "ARM 互換モード · ゲームは Windows ユーザーの権限で実行されます。"
 }
