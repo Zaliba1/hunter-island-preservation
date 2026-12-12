@@ -95,6 +95,8 @@ public class PreservationFrameworkTest {
             android.widget.CheckBox cooldown = (android.widget.CheckBox) button(root, "Skip the 12-hour arena wait · Recommended by the developer");
             android.widget.CheckBox expansion = (android.widget.CheckBox) button(root, "Zalibas Expansion · Recommended by the developer");
             android.widget.CheckBox share = (android.widget.CheckBox) button(root, "Exp. Share (up to 25% for reserves)");
+            android.widget.CheckBox hard = (android.widget.CheckBox) button(root, "Hardmode V6 for Hunter, story and arena battles");
+            android.widget.CheckBox extra = (android.widget.CheckBox) button(root, activity.getString(R.string.additional_arena_fights));
             assertFalse(share.isChecked());
             share.setChecked(true);
             assertNotNull(roguelike);
@@ -105,6 +107,10 @@ public class PreservationFrameworkTest {
             expansion.setChecked(true);
             assertFalse(exchange.isEnabled());
             assertFalse(exchange.isChecked());
+            assertTrue(hard.isChecked());
+            assertFalse(hard.isEnabled());
+            assertTrue(extra.isChecked());
+            assertFalse(extra.isEnabled());
             assertTrue(cooldown.isChecked());
             assertTrue(expansion.isChecked());
             List<String> arguments = new ArrayList<>();
@@ -113,6 +119,18 @@ public class PreservationFrameworkTest {
             assertEquals("pockettrend.hunterisland-roguelike-v1-expansion", ModOptions.selectedProfile(activity));
             roguelike.setChecked(false);
             assertTrue(exchange.isEnabled());
+            assertTrue(hard.isEnabled());
+            assertFalse(hard.isChecked());
+            expansion.setChecked(false);
+            assertFalse(extra.isChecked());
+            assertTrue(extra.isEnabled());
+            hard.setChecked(true);
+            roguelike.setChecked(true);
+            roguelike.setChecked(false);
+            assertTrue(hard.isChecked());
+            arguments.clear();
+            ModOptions.appendArguments(activity, arguments);
+            assertTrue(arguments.contains("--hunter-hardmode-v6"));
         }
     }
 

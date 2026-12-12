@@ -288,7 +288,7 @@ mod tests {
     fn overview_draws_the_mounted_terrain_and_current_story_overlays() -> Result<()> {
         let Some(path) = std::env::var_os("HI_QA_ORIGINAL_IPA") else { return Ok(()) };
         let path = Path::new(&path);
-        let expansion = crate::expansion::build(path, true, false, false)?;
+        let expansion = crate::expansion::build(path, true, false, false, false)?;
         let stock = |name: &str| -> Result<Vec<u8>> {
             let mut ipa = zip::ZipArchive::new(File::open(path)?)?;
             let mut bytes = Vec::new();

@@ -20,10 +20,13 @@ public final class LauncherActivity extends Activity {
         super.onCreate(state);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(24*getResources().getDisplayMetrics().density);root.setPadding(pad,pad,pad,pad);
-        TextView title=new TextView(this);title.setText("Hunter Island");title.setTextSize(28);root.addView(title);
+        TextView title=new TextView(this);title.setText("Hunter Island");title.setTextSize(28);title.setTypeface(null, android.graphics.Typeface.BOLD);root.addView(title);
         TextView subtitle=new TextView(this);subtitle.setText("Android preview · touchHLE");root.addView(subtitle);
         LinearLayout advanced = new LinearLayout(this);
         advanced.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout campaign = new LinearLayout(this);
+        campaign.setOrientation(LinearLayout.VERTICAL);
+        root.addView(campaign);
         DisplayOptions.addControls(this, root, advanced);
         Button disclosure = new Button(this); disclosure.setText("Advanced ▸"); root.addView(disclosure);
         root.addView(advanced); advanced.setVisibility(android.view.View.GONE);
@@ -33,7 +36,7 @@ public final class LauncherActivity extends Activity {
             disclosure.setText(open ? "Advanced ▾" : "Advanced ▸");
         });
         LanguageOptions.addControls(this, advanced);
-        ModOptions.addControls(this, advanced);
+        ModOptions.addControls(this, campaign, advanced);
         status=new TextView(this);status.setPadding(0,pad,0,pad);root.addView(status);
         choose=new Button(this);choose.setText("Import your IPA…");root.addView(choose);
         start=new Button(this);start.setText("Play");root.addView(start);

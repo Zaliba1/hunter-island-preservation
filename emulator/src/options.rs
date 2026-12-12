@@ -77,7 +77,7 @@ pub struct Options {
     pub hunter_gravestone_codes: bool,
     pub hunter_rare_dragons: bool,
     pub hunter_silver_exchange: bool,
-    pub hunter_hardmode_v2: bool,
+    pub hunter_hardmode_v6: bool,
     pub hunter_roguelike: bool,
     pub hunter_xp_share: bool,
     pub hunter_additional_arena: bool,
@@ -135,7 +135,7 @@ impl Default for Options {
             hunter_gravestone_codes: false,
             hunter_rare_dragons: false,
             hunter_silver_exchange: false,
-            hunter_hardmode_v2: false,
+            hunter_hardmode_v6: false,
             hunter_roguelike: false,
             hunter_xp_share: false,
             hunter_additional_arena: false,
@@ -325,8 +325,8 @@ impl Options {
             self.hunter_triple99_save = true;
         } else if arg == "--hunter-silver-exchange" {
             self.hunter_silver_exchange = true;
-        } else if arg == "--hunter-hardmode-v2" {
-            self.hunter_hardmode_v2 = true;
+        } else if matches!(arg, "--hunter-hardmode-v6" | "--hunter-hardmode-v2") {
+            self.hunter_hardmode_v6 = true;
         } else if arg == "--hunter-xp-share" {
             self.hunter_xp_share = true;
         } else if arg == "--hunter-roguelike" {
@@ -503,6 +503,17 @@ pub(crate) fn parse_diagnostic_tap(value: &str) -> Result<DiagnosticTap, String>
     }
     Ok(DiagnosticTap { frame, x, y })
 }
+#[test]
+fn legacy_and_current_hardmode_flags_enable_only_v6() {
+    for flag in ["--hunter-hardmode-v6", "--hunter-hardmode-v2"] {
+        let mut options = Options::default();
+        assert!(!options.hunter_hardmode_v6);
+        assert!(options.parse_argument(flag).unwrap());
+        assert!(options.hunter_hardmode_v6);
+        assert!(!options.hunter_roguelike);
+    }
+}
+
 #[cfg(test)]
 mod diagnostic_tap_tests {
     #[cfg(feature = "diagnostic-live-cycles")]

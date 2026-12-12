@@ -199,7 +199,7 @@ Type mismatch when sending message {} to {:?}!
                 super::expedition_progress::before_call(env, receiver, guest_imp);
                 super::expedition_milestones::before_call(env, receiver, guest_imp);
             }
-            if (env.options.hunter_hardmode_v2 || env.options.hunter_roguelike || super::hunter_additional_arena::active(env))
+            if (env.options.hunter_hardmode_v6 || env.options.hunter_roguelike || super::hunter_additional_arena::active(env))
                 && guest_imp.addr_with_thumb_bit() == 0x81241
                 && selector.as_str(&env.mem) == "assignAbilityToMonster:"
             {
@@ -213,7 +213,7 @@ Type mismatch when sending message {} to {:?}!
                     return;
                 }
             }
-            if env.options.hunter_roguelike || super::hunter_additional_arena::active(env) {
+            if env.options.hunter_hardmode_v6 || env.options.hunter_roguelike || super::hunter_additional_arena::active(env) {
                 super::hunter_battle_ai::observe_turn(env, receiver, guest_imp);
             }
             if env.options.zalibas_expansion

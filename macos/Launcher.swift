@@ -18,6 +18,8 @@ final class LauncherBackground: NSView {
     var fullscreen: NSButton!, integerScaling: NSButton!, hdTextures: NSButton!, internal2x: NSButton!
     var preset: NSButton!, advancedButton: NSButton!, filter: NSPopUpButton!
     let advanced = NSStackView()
+    // Remember each standalone option while its parent mode supplies it.
+    var manual = [String: Bool]()
     var gameProcess: Process?, lockFD: Int32 = -1
     var busy = false
     static func main() {
@@ -32,8 +34,8 @@ final class LauncherBackground: NSView {
         do {
             let explicit = ProcessInfo.processInfo.environment["HI_MAC_TEST_DATA"].map { URL(fileURLWithPath: $0) }
             store = try MacStore(root: explicit)
-            window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 680, height: min(540, (NSScreen.main?.visibleFrame.height ?? 620) - 60)), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
-            window.contentView = LauncherBackground(frame: NSRect(x: 0, y: 0, width: 680, height: min(540, (NSScreen.main?.visibleFrame.height ?? 620) - 60)))
+            window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 680, height: min(650, (NSScreen.main?.visibleFrame.height ?? 620) - 60)), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
+            window.contentView = LauncherBackground(frame: NSRect(x: 0, y: 0, width: 680, height: min(650, (NSScreen.main?.visibleFrame.height ?? 620) - 60)))
             window.title = "Hunter Island · Mac Preview"; window.delegate = self; window.center()
             let stack = NSStackView(); stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 10
             let scroll = NSScrollView(frame: window.contentView!.bounds)
@@ -48,7 +50,19 @@ final class LauncherBackground: NSView {
             let title = label("Hunter Island"); title.font = .boldSystemFont(ofSize: 26); stack.addArrangedSubview(title)
             stack.addArrangedSubview(label("Experimental Apple Silicon preview · macOS 13 or later"))
             status = label(""); status.maximumNumberOfLines = 3; stack.addArrangedSubview(status)
-            stack.addArrangedSubview(label("Display mode"))
+            func section(_ text: String, in group: NSStackView) {
+                let heading = label(text)
+                heading.font = .systemFont(ofSize: 15, weight: .semibold)
+                heading.textColor = .controlAccentColor
+                group.addArrangedSubview(heading)
+            }
+            section("Campaign and difficulty", in: stack)
+            let campaign = NSStackView()
+            campaign.orientation = .vertical
+            campaign.alignment = .leading
+            campaign.spacing = 7
+            stack.addArrangedSubview(campaign)
+            section("Display mode", in: stack)
             device = NSPopUpButton(); device.addItems(withTitles: ["iPad · 1024 × 768", "iPhone · 480 × 320"])
             device.selectItem(at: store.settings["device"] as? String == "iphone" ? 1 : 0)
             device.target = self; device.action = #selector(saveOptions); buttons.append(device)
@@ -74,13 +88,23 @@ final class LauncherBackground: NSView {
             let savedLanguage = gameLanguage(store.settings["language"] as? String)
             language.selectItem(at: languageChoices.firstIndex { $0.0 == savedLanguage } ?? 0)
             language.target = self; language.action = #selector(saveOptions); buttons.append(language); advanced.addArrangedSubview(language)
-            advanced.addArrangedSubview(label("Optional mods · disabled on first launch"))
+            var group = campaign
             let values = store.settings["mods"] as? [String: Bool] ?? [:]
             for (flag, text) in modChoices {
-                let title = flag == "--hunter-additional-arena-fights" ? additionalArenaLabel(savedLanguage) : text
+                if flag == extraArenaFlag {
+                    group = advanced
+                    section("Arena and convenience", in: group)
+                } else if flag == "--hunter-test-save" {
+                    section("Test saves and codes", in: group)
+                }
+                let title = flag == extraArenaFlag ? additionalArenaLabel(savedLanguage) : text
                 let box = NSButton(checkboxWithTitle: ["--zalibas-expansion", "--hunter-no-arena-cooldown"].contains(flag) ? title + " · Recommended by the developer" : title, target: self, action: #selector(saveMod(_:)))
                 box.identifier = NSUserInterfaceItemIdentifier(flag)
-                box.state = values[flag] == true ? .on : .off; mods.append(box); buttons.append(box); advanced.addArrangedSubview(box)
+                box.state = modSelected(flag, values) ? .on : .off
+                if flag == hardmodeFlag || flag == extraArenaFlag { manual[flag] = box.state == .on }
+                mods.append(box)
+                buttons.append(box)
+                group.addArrangedSubview(box)
             }
             advanced.addArrangedSubview(label("Full test save: expands a copy of your normal campaign.\nLevel 1 / 3 each at level 99: fresh campaigns, no bonus resources.\nAll collection boxes unchecked: normal saves. Each has its own folder."))
             advanced.addArrangedSubview(button("Open saves, backups and local logs", #selector(openData)))
@@ -178,6 +202,9 @@ final class LauncherBackground: NSView {
     }
     @objc func saveMod(_ sender: NSButton) {
         if sender.identifier?.rawValue == "--zalibas-expansion" && sender.state == .on && !chooseCampaign() { sender.state = .off; return }
+        if let flag = sender.identifier?.rawValue, manual[flag] != nil {
+            manual[flag] = sender.state == .on
+        }
         let profiles = collectionProfiles.map { $0.0 }
         if sender.state == .on && profiles.contains(sender.identifier?.rawValue ?? "") {
             for box in mods where box !== sender && profiles.contains(box.identifier?.rawValue ?? "") { box.state = .off }
@@ -190,6 +217,17 @@ final class LauncherBackground: NSView {
             if enabled { box.state = .off }
             box.isEnabled = !busy && !enabled
         }
+        let expansion = mods.first?.state == .on
+        let selectedLanguage = languageChoices[language.indexOfSelectedItem].0
+        for ((flag, title), box) in zip(modChoices, mods) {
+            guard let selected = manual[flag] else { continue }
+            let included = flag == hardmodeFlag ? enabled : expansion
+            let base = flag == extraArenaFlag ? additionalArenaLabel(selectedLanguage) : title
+            let hint = flag == hardmodeFlag ? "Included in Roguelike" : "Included in the Expansion"
+            box.title = included ? base + " · " + hint : base
+            box.state = (included || selected) ? .on : .off
+            box.isEnabled = !busy && !included
+        }
     }
     @objc func saveOptions() {
         syncDisplay()
@@ -197,15 +235,12 @@ final class LauncherBackground: NSView {
         store.settings["outputFilter"] = outputFilters[filter.indexOfSelectedItem]
         let selectedLanguage = languageChoices[language.indexOfSelectedItem].0
         store.settings["language"] = selectedLanguage
-        if let index = modChoices.firstIndex(where: { $0.0 == "--hunter-additional-arena-fights" }), index < mods.count {
-            mods[index].title = additionalArenaLabel(selectedLanguage)
-        }
         store.settings["device"] = device.indexOfSelectedItem == 0 ? "ipad" : "iphone"
         store.settings["fullscreen"] = fullscreen.state == .on
         store.settings["integerScaling"] = integerScaling.state == .on
         store.settings["internal2x"] = internal2x.state == .on
         store.settings["hdTextures"] = hdTextures.state == .on
-        store.settings["mods"] = Dictionary(uniqueKeysWithValues: zip(modChoices, mods).map { ($0.0.0, $0.1.state == .on) })
+        store.settings["mods"] = Dictionary(uniqueKeysWithValues: zip(modChoices, mods).map { ($0.0.0, manual[$0.0.0] ?? ($0.1.state == .on)) })
         do { let fd = try store.lock(); defer { flock(fd, LOCK_UN); close(fd) }; try store.save() } catch { show(error) }
     }
     @objc func importIPA() {

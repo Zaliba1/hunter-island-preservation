@@ -108,6 +108,8 @@ import Darwin
                 try require(arguments.contains("--integer-scaling") == integerScaling, "Incorrect integer scaling startup flag.")
             }
         }
+        let legacy = gameArguments(language: "en", device: "iphone", mods: ["--hunter-hardmode-v2": true])
+        try require(legacy.contains(hardmodeFlag), "Previous Hardmode settings should load V6.")
         for mask in 0..<(1 << modChoices.count) {
             let flags = Dictionary(uniqueKeysWithValues: modChoices.enumerated().map { ($0.element.0, mask & (1 << $0.offset) != 0) })
             let arguments = gameArguments(language: "en", device: "iphone", mods: flags)

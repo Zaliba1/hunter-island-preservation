@@ -1,6 +1,6 @@
 # Hunter Island Roguelike
 
-Entpacke das Windows-ZIP vollständig und öffne **Start Hunter Island.exe**. Wähle deine Hunter-Island-2.02-IPA aus und aktiviere unter **Erweitert** die Option **Roguelike**. Für das Basisspiel und für Zalibas Expansion gibt es jeweils einen eigenen Roguelike-Spielstand.
+Entpacke das Windows-ZIP vollständig und öffne **Start Hunter Island.exe**. Wähle deine Hunter-Island-2.02-IPA aus und aktiviere unter **Kampagne und Schwierigkeit** die Option **Roguelike**. Für das Basisspiel und für Zalibas Expansion gibt es jeweils einen eigenen Roguelike-Spielstand.
 
 | Kampf | EP vor Aufholbonus | Silber | Gegnerlevel |
 | --- | --- | --- | --- |
@@ -11,6 +11,8 @@ Entpacke das Windows-ZIP vollständig und öffne **Start Hunter Island.exe**. W�
 | Reguläre Kolosseumsrunden | 50 % des Originalbetrags | 80 % des Originalbetrags | Regionaler Bonus |
 | Zusätzliche Arenakämpfe | 50 % etwaiger EP | 80 % etwaigen Silbers, eigene Arena-Prämien | Beide Teams auf Level 75 und Rang S |
 | Zusatzarena als Testkampf | 0 | 0, kein Fortschritt für Prämien oder Erfolge | Beide Teams auf Level 75 und Rang S |
+
+In acht Kämpfen der Expansion treten weniger Gegner an. Bei Waage 2, Feuerwege 3, Esse 1, Geleit 2, Schmelze 2, Blitz 3, Schicht 2 und Wächter 1 steigt das Gegnerlevel regional um höchstens drei Stufen. Das bisherige EP-Budget vor der Verteilung bleibt erhalten. Die individuelle Aufholregel für die klassische Expansion gilt nur außerhalb des Roguelike.
 
 Alle Fangspuren in Zalibas Expansion geben 0 XP und 0 Silber. Das gilt auch, wenn das Zielmonster erscheint.
 
