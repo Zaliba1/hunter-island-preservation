@@ -32,15 +32,18 @@ def export(store, target, with_saves=False):
         from .language import selected_language
         report = dict(schema='hunter-tester-report-v1', launcher=VERSION,
             created_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),
-            windows=platform.release(), os_version=platform.version(), architecture=platform.machine(),
+            os=platform.system(), os_release=platform.release(), os_version=platform.version(), architecture=platform.machine(),
             game=config.get('game'), device=config.get('device','ipad'), language=selected_language(config), active_mods=mod_arguments(config), includes_saves=with_saves,
             raw_logs_included=False, emulator_savestate=False)
-        executable=store.run/'touchHLE.exe'
+        if os.name == 'nt':
+            report['windows'] = platform.release()
+        executable=store.run/store.runtime_name
         report['emulator_sha256']=ipa.digest(executable) if executable.is_file() else None
         isolation = store.logs / 'game-isolation.json'
         if isolation.exists():
             data = json.loads(isolation.read_text())
-            report['last_run'] = {key:data.get(key) for key in ('is_appcontainer','capabilities','sid_verified','resumed','exit_code','timed_out')}
+            fields = ('launch_mode','is_appcontainer','capabilities','sid_verified','resumed','exit_code','timed_out')
+            report['last_run'] = {key:data.get(key) for key in fields}
         game_log = store.logs / 'game.log'
         panic_lines = []
         if game_log.exists():
@@ -86,7 +89,7 @@ def export(store, target, with_saves=False):
                 if with_saves:
                     manifest = dict(schema='hunter-game-save-debug-v1',bundle=ipa.BUNDLE,
                                     kind='game-save-and-diagnostics',emulator_savestate=False,
-                                    created_utc=report['created_utc'],producer='Hunter Island Windows '+VERSION,
+                                    created_utc=report['created_utc'],producer=f'Hunter Island {platform.system()} {VERSION}',
                                     files=records,save_files=[name for name in records if name.startswith('guest-data/')])
                     archive.writestr('manifest.json',json.dumps(manifest,indent=2))
             temp.rename(target)
