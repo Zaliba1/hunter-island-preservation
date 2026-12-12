@@ -56,7 +56,10 @@ class ReleaseGateTests(unittest.TestCase):
         key.unlink();pem=self.root/'secret.pem';pem.write_bytes(b'-----BEGIN '+b'RSA PRIVATE KEY-----\nfixture')
         with self.assertRaisesRegex(ValueError,'credential marker'):audit(self.root)
     def test_desktop_cli_error_returns_without_interactive_pause(self):
-        command=f'"{Path(os.environ["SystemRoot"])/"System32/cmd.exe"}" /d /s /c ""{ROOT/"Start.cmd"}" --unknown-test-argument"'
+        if os.name == 'nt':
+            command=f'"{Path(os.environ["SystemRoot"])/"System32/cmd.exe"}" /d /s /c ""{ROOT/"Start.cmd"}" --unknown-test-argument"'
+        else:
+            command = ['sh', str(ROOT/'Start-Hunter-Island.sh'), '--unknown-test-argument']
         result=subprocess.run(command,capture_output=True,text=True,stdin=subprocess.DEVNULL,timeout=15)
         self.assertEqual(result.returncode,2,result.stdout+result.stderr)
         self.assertIn('unrecognized arguments',result.stderr)

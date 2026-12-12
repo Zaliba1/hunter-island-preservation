@@ -20,20 +20,19 @@ class LanguageOptionsTest(unittest.TestCase):
                        {'language': None}, {'language': []}):
             self.assertEqual(language_arguments(config), ['--preferred-languages=en'])
 
-    def test_launch_uses_saved_choice_and_system_mode_passes_the_supported_windows_language(self):
+    def test_launch_uses_saved_choice_and_system_mode_passes_the_supported_language(self):
         with tempfile.TemporaryDirectory() as folder:
             store = Store(Path(folder) / 'profile')
             with patch.object(store, 'stage_runtime', return_value=Path(folder) / 'fixture.exe'), \
-                    patch('hunter_launcher.language.windows_ui_languages', return_value=['pl-PL', 'fr-CA']), \
-                    patch('hunter_launcher.isolation.Container') as container:
-                container.return_value.launch.return_value = {'exit_code': 0}
+                    patch('hunter_launcher.language.system_ui_languages', return_value=['pl-PL', 'fr-CA']), \
+                    patch('hunter_launcher.app.launch_game', return_value={'exit_code': 0}) as launch:
                 for code, _ in LANGUAGES:
                     atomic_json(store.config, {'language': code})
                     play(store, Path(folder))
-                    args = container.return_value.launch.call_args.args[1]
+                    args = launch.call_args.args[2]
                     overrides = [a for a in args if a.startswith('--preferred-languages=')]
                     self.assertEqual(overrides, ['--preferred-languages=' + ('fr' if code == 'system' else code)])
-            with patch('hunter_launcher.language.windows_ui_languages', return_value=['pl-PL']):
+            with patch('hunter_launcher.language.system_ui_languages', return_value=['pl-PL']):
                 self.assertEqual(language_arguments({'language': 'system'}), ['--preferred-languages=en'])
 
     def test_complete_catalogs_keep_the_same_message_parameters(self):
@@ -98,7 +97,7 @@ class LanguageOptionsTest(unittest.TestCase):
 
                 root.after(50, check)
                 with patch('tkinter.Tk', return_value=root), \
-                        patch('hunter_launcher.language.windows_ui_languages', return_value=['fr-CA']):
+                        patch('hunter_launcher.language.system_ui_languages', return_value=['fr-CA']):
                     gui(store, Path(folder))
                 if failures:
                     raise failures[0]

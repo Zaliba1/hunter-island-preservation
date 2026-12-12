@@ -1,6 +1,6 @@
 {
   "title": "ランチャー",
-  "version": "Windows プレビュー {version} · touchHLE",
+  "version": "{platform} プレビュー {version} · touchHLE",
   "import": "IPA をインポート…",
   "play": "プレイ",
   "language": "言語",
