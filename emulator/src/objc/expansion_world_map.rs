@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
-//! Replace the overview sprite with the same terrain and story overlays as the world.
+//! Preserve the illustrated overview and composite only changed terrain and story overlays.
 
-use super::{id, msg, msg_class, nil};
+use super::{autorelease, id, msg, msg_class, nil};
 use crate::expansion::map_layer;
-use crate::frameworks::core_graphics::{cg_image, CGRect, CGSize};
-use crate::frameworks::foundation::ns_string::to_rust_string;
+use crate::frameworks::core_graphics::{cg_image, CGPoint, CGRect, CGSize};
+use crate::frameworks::foundation::ns_string::{from_rust_string, get_static_str, to_rust_string};
 use crate::image::Image;
 use crate::Environment;
 use quick_xml::{events::{BytesStart, Event}, Reader};
@@ -148,11 +148,7 @@ struct Overview {
 }
 
 impl Overview {
-    fn new(size: [usize; 2], map: &TileMap) -> Self {
-        Self { size, grid: [map.width, map.height], pixels: vec![0; size[0] * size[1] * 4] }
-    }
-
-    fn paint(&mut self, map: &TileMap, atlas: &Image, origin: [i32; 2]) -> Result<()> {
+    fn paint(&mut self, map: &TileMap, atlas: &Image, origin: [i32; 2], stock: Option<&TileMap>) -> Result<()> {
         let (aw, ah) = atlas.dimensions();
         let aw = aw as usize;
         let [tw, th] = map.tile;
@@ -162,15 +158,32 @@ impl Overview {
         if columns == 0 {
             return Err("Empty overworld atlas".into());
         }
+        // Compare resolved cells, including adjacent smart tiles whose
+        // coastlines change even though their stored GID stays the same.
+        let layers: Vec<_> = map.layers.iter()
+            .map(|layer| map.resolve_smart(layer, columns as u32)).collect();
+        let mut changed = vec![stock.is_none(); map.width * map.height];
+        if let Some(base) = stock {
+            if (base.width, base.height, base.layers.len(), &base.atlas)
+                != (map.width, map.height, layers.len(), &map.atlas) {
+                return Err("Incompatible original overview terrain".into());
+            }
+            for (layer, edited) in base.layers.iter().zip(&layers) {
+                let prior = base.resolve_smart(layer, columns as u32);
+                for ((flag, before), after) in changed.iter_mut().zip(prior).zip(edited) {
+                    *flag |= before != *after;
+                }
+            }
+        }
         let project = |axis: usize, tile: usize, offset: i32| {
             let cell = (tile as i32 + offset).clamp(0, self.grid[axis] as i32) as usize;
             (cell * self.size[axis] + self.grid[axis] / 2) / self.grid[axis]
         };
         let xs: Vec<_> = (0..=map.width).map(|x| project(0, x, origin[0])).collect();
         let ys: Vec<_> = (0..=map.height).map(|y| project(1, y, origin[1])).collect();
-        for layer in &map.layers {
-            let tiles = map.resolve_smart(layer, columns as u32);
+        for tiles in layers {
             for (index, value) in tiles.into_iter().enumerate() {
+                if !changed[index] { continue; }
                 let gid = value & 0x1fff_ffff;
                 if gid == 0 {
                     continue;
@@ -195,12 +208,13 @@ impl Overview {
                         let source = &atlas.pixels()[from..from + 4];
                         let dest = &mut self.pixels[to..to + 4];
                         let alpha = source[3];
-                        if alpha == 255 {
-                            dest.copy_from_slice(source);
-                        } else if alpha > 0 {
-                            for (over, under) in source.iter().zip(dest) {
-                                *under = (*over as u16 + (*under as u16 * (255 - alpha as u16) + 127) / 255) as u8;
-                            }
+                        // bigmap-hd.jpg uses about 43% of the daylight atlas
+                        // brightness. Both image buffers use premultiplied RGBA.
+                        if alpha == 0 { continue; }
+                        for (over, under) in source[..3].iter().zip(&mut dest[..3]) {
+                            let foreground = *over as u16 * 110;
+                            let background = *under as u16 * (255 - alpha as u16);
+                            *under = ((foreground + background + 127) / 255) as u8;
                         }
                     }
                 }
@@ -213,16 +227,69 @@ impl Overview {
 fn draw(read: impl Fn(&str) -> Result<Vec<u8>>, names: &[String], dimensions: [usize; 2]) -> Result<Image> {
     let terrain = TileMap::read(&read("overworld.tmx")?)?;
     let atlas = Image::from_bytes(&read(&terrain.atlas)?)?;
-    let mut image = Overview::new(dimensions, &terrain);
-    image.paint(&terrain, &atlas, [0, 0])?;
+    let stock = TileMap::read(&read("HunterOverviewBase.tmx")?)?;
+    // The compass and the shaded terrain are baked into the original JPEG.
+    // Always start from the player's file, never from a previous save's map.
+    let art = Image::from_bytes(&read("bigmap-hd.jpg")?)?;
+    let (width, height) = art.dimensions();
+    if [width as usize, height as usize] != dimensions {
+        return Err("Unexpected original overview size".into());
+    }
+    let mut image = Overview {
+        size: dimensions, grid: [terrain.width, terrain.height], pixels: art.pixels().to_vec(),
+    };
+    drop(art);
+    image.paint(&terrain, &atlas, [0, 0], Some(&stock))?;
     for name in names {
         let overlay = TileMap::read(&read(&format!("{name}.tmx"))?)?;
         if overlay.atlas != terrain.atlas {
             return Err("Unexpected overworld overlay atlas".into());
         }
-        image.paint(&overlay, &atlas, overlay.top_left())?;
+        image.paint(&overlay, &atlas, overlay.top_left(), None)?;
     }
     Ok(Image::from_pixel_vec(image.pixels, (dimensions[0] as u32, dimensions[1] as u32)))
+}
+
+fn caption(tag: &str, level: u32) -> Option<String> {
+    let tag = tag.split(['-', '_']).next()?.to_ascii_lowercase();
+    Some(match tag.as_str() {
+        "de" => format!("Fanglevel {level}+"),
+        "en" => format!("Catch Lv. {level}+"),
+        "fr" => format!("Capture niv. {level}+"),
+        "es" => format!("Captura Nv. {level}+"),
+        "it" => format!("Cattura Liv. {level}+"),
+        "ja" => format!("捕獲 Lv.{level}以上"),
+        _ => return None,
+    })
+}
+
+fn add_capture_label(env: &mut Environment, popup: id, level: u32) {
+    let languages: id = msg_class![env; NSLocale preferredLanguages];
+    let count: u32 = msg![env; languages count];
+    let text = (0..count).find_map(|index| {
+        let language: id = msg![env; languages objectAtIndex:index];
+        caption(&to_rust_string(env, language), level)
+    }).unwrap_or_else(|| format!("Catch Lv. {level}+"));
+    let director: id = msg_class![env; CCDirector sharedDirector];
+    let size: CGSize = msg![env; director winSize];
+    let font_size = (size.height * 0.029).round().max(11.0);
+    let value = from_rust_string(env, text);
+    let value = autorelease(env, value);
+    let font = get_static_str(env, "Helvetica");
+    let label: id = msg_class![env; CCLabelTTF labelWithString:value fontName:font fontSize:font_size];
+    if label == nil { return; }
+    let bounds: CGSize = msg![env; label contentSize];
+    let margin = (size.height * 0.018).round();
+    let w = (bounds.width + font_size).ceil();
+    let h = (bounds.height + font_size * 0.45).ceil();
+    let color = u32::from_le_bytes([11, 24, 34, 196]);
+    let panel: id = msg_class![env; CCLayerColor layerWithColor:color width:w height:h];
+    // The map sprite pans, the popup stays anchored to the viewport.
+    () = msg![env; panel setPosition:(CGPoint { x: size.width - margin - w, y: margin })];
+    () = msg![env; label setPosition:(CGPoint { x: w / 2.0, y: h / 2.0 })];
+    () = msg![env; panel addChild:label z:1i32];
+    () = msg![env; popup addChild:panel z:10i32];
+    if env.options.capture_frames { log!("Hunter map capture floor: {level}"); }
 }
 
 pub(super) fn refresh(env: &mut Environment, popup: id, world: id) {
@@ -238,6 +305,12 @@ pub(super) fn refresh(env: &mut Environment, popup: id, world: id) {
     if original == nil {
         return;
     }
+    if env.options.hunter_roguelike {
+        if let Some(level) = super::hunter_roguelike::visible_capture_floor(env) {
+            add_capture_label(env, popup, level);
+        }
+    }
+    if !env.options.zalibas_expansion { return; }
     let size: CGSize = msg![env; original contentSizeInPixels];
     let (width, height) = (size.width, size.height);
     if !(1.0..=4096.0).contains(&width) || !(1.0..=4096.0).contains(&height) {
@@ -285,6 +358,16 @@ mod tests {
     use std::{fs::File, io::Read, path::Path};
 
     #[test]
+    fn overview_caption_is_a_minimum_in_every_game_language() {
+        for tag in ["de-DE", "en_US", "fr", "it", "es", "ja-JP"] {
+            let text = caption(tag, 72).unwrap();
+            assert!(text.contains("72+") || text.contains("72以上"));
+        }
+        assert_eq!(caption("de", 1).unwrap(), "Fanglevel 1+");
+        assert!(caption("unknown", 1).is_none());
+    }
+
+    #[test]
     fn overview_draws_the_mounted_terrain_and_current_story_overlays() -> Result<()> {
         let Some(path) = std::env::var_os("HI_QA_ORIGINAL_IPA") else { return Ok(()) };
         let path = Path::new(&path);
@@ -296,21 +379,29 @@ mod tests {
             Ok(bytes)
         };
         let mounted = |name: &str| expansion.get(name).cloned().map_or_else(|| stock(name), Ok);
-        let dimensions = [1200, 1120];
-        let original = draw(stock, &[], dimensions)?;
+        let original = Image::from_bytes(&stock("bigmap-hd.jpg")?)?;
+        let (w, h) = original.dimensions();
+        let dimensions = [w as usize, h as usize];
         let base = draw(mounted, &[], dimensions)?;
-        assert_ne!(original.pixels(), base.pixels());
+        let edits = original.pixels().chunks_exact(4).zip(base.pixels().chunks_exact(4))
+            .enumerate().filter(|(_, (a, b))| a != b).map(|(i, _)| (i % dimensions[0], i / dimensions[0]))
+            .collect::<Vec<_>>();
+        assert!(!edits.is_empty() && edits.len() < dimensions[0] * dimensions[1] / 100);
+        // Includes the entire compass off the southern shore.
+        assert!(!edits.iter().any(|(x, y)| (530..770).contains(x) && (1290..1540).contains(y)));
 
         for (name, position) in [("GreenpathOverlay", [244, 197]), ("CollapsedCastleOverlay", [172, 197])] {
             let map = TileMap::read(&mounted(&format!("{name}.tmx"))?)?;
             assert_eq!(map.top_left(), position);
             let opened = draw(mounted, &[name.into()], dimensions)?;
             let changed: Vec<_> = base.pixels().chunks_exact(4).zip(opened.pixels().chunks_exact(4))
-                .enumerate().filter_map(|(i, (a, b))| (a != b).then_some((i % 1200, i / 1200))).collect();
+                .enumerate().filter_map(|(i, (a, b))| (a != b).then_some((i % dimensions[0], i / dimensions[0]))).collect();
             assert!(!changed.is_empty());
-            let (left, top) = (position[0] as usize * 4, position[1] as usize * 4);
-            assert!(changed.iter().all(|&(x, y)| (left..left + map.width * 4).contains(&x)
-                && (top..top + map.height * 4).contains(&y)));
+            let [x, y] = position.map(|x| x as usize);
+            let col = |i| (i * dimensions[0] + 150) / 300;
+            let row = |i| (i * dimensions[1] + 140) / 280;
+            assert!(changed.iter().all(|&(px, py)| (col(x)..col(x + map.width)).contains(&px)
+                && (row(y)..row(y + map.height)).contains(&py)));
         }
         Ok(())
     }

@@ -1,3 +1,12 @@
+# 0.2.0-preview.29 — World map and Roguelike recovery
+
+- Zalibas Expansion once again shows the original shaded world map and compass. Changed terrain, coastlines and active story events stay visible.
+- In Roguelike, the lower right of the overview and fast travel maps shows the minimum level of a new capture in all six game languages. “Catch Lv. 72+” means a level 1 catch joins at 72 and a level 74 catch keeps its level.
+- The minimum capture level rises to 68 at Deucalion, 70 at Weidman on the Ark and 72 at the Tiamat intro.
+- Tap your character on an ordinary overworld tile to train. A win grants half battle XP up to five levels below the story reference (75 at Tiamat), with or without Exp. Share. A win can take each monster as far as its next level. Training grants no battle silver. Random encounters and capture trails still give no battle XP.
+- Losing to one of seven story bosses unlocks up to ten successful emergency captures per boss. Below 150 silver the basic card is free for ordinary overworld monsters of up to six stars once your own cards run out. Failed attempts preserve the allowance. Reloading or losing again does not refill it.
+- Back up your saves before updating. Import your own compatible decrypted Hunter Island 2.02 IPA. Game files and saves are excluded.
+
 # 0.2.0-preview.28 — Hardmode V6, Expedition balance and launcher updates
 
 - Hardmode uses V6 for Hunters, story battles, regular arenas and other scripted opponents. Ordinary wild battles keep the original AI outside Roguelike. Existing V2 preferences carry over to V6.
