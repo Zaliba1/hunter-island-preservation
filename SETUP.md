@@ -10,7 +10,7 @@ The following steps use the English launcher labels.
 
 ## Windows
 
-1. Download the standalone Windows x64 ZIP from Releases and extract it completely.
+1. Download the standalone Windows ZIP and extract it completely.
    A short path such as C:/Games/HunterIsland is suitable.
 2. Open **Start Hunter Island.exe** from the extracted
    folder. Keep `_internal`, `launcher` and `runtime` beside it. Python and Tk are included.
@@ -20,11 +20,13 @@ The following steps use the English launcher labels.
 
 Playing requires working graphics drivers and the Windows system components.
 Rust and compilers are development requirements.
-Windows runs the game in an AppContainer without network capabilities.
-If the isolation check fails, the launcher displays the error.
+On Intel and AMD PCs, the launcher runs the game in an AppContainer without
+network capabilities. If the isolation check fails, the launcher displays the error.
+On Windows 11 ARM64, it selects [ARM compatibility mode](WINDOWS-ON-ARM.md).
 
 Windows data is stored by default in
-%LOCALAPPDATA%/HunterIslandPreservation.
+%LOCALAPPDATA%/HunterIslandPreservation on Intel and AMD PCs, or
+%LOCALAPPDATA%/HunterIslandPreservation-Arm on ARM64.
 This directory contains the imported copy, settings, normal game saves and
 local backups. To update, extract the new package into its own directory and
 open its launcher. It uses the same local data directory.

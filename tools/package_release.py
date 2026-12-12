@@ -61,6 +61,7 @@ def main():
         shutil.copyfile(root/name,package/name)
     if (root/'VALIDATION.md').exists():shutil.copyfile(root/'VALIDATION.md',package/'VALIDATION.md')
     if (root/'TEST_PROFILE.md').exists():shutil.copyfile(root/'TEST_PROFILE.md',package/'TEST_PROFILE.md')
+    shutil.copyfile(root/'WINDOWS-ON-ARM.md',package/'WINDOWS-ON-ARM.md')
     licenses=package/'licenses';licenses.mkdir()
     shutil.copytree(root/'licenses',licenses,dirs_exist_ok=True)
     if args.portable_runtime_cache:
