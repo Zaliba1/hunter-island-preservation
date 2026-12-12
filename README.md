@@ -10,8 +10,8 @@ installation, data locations and the remaining gameplay checks.
 
 ## Current release
 
-**0.2.0-preview.29** restores the shaded map and compass in Zalibas
-Expansion. Roguelike shows the current minimum capture level on the
+**0.2.0-preview.29** restores the shaded map and compass in
+Zalibas Expansion. Roguelike shows the current minimum capture level on the
 map and adds training and emergency captures after boss defeats.
 See the [release notes](RELEASE_NOTES.md) and [Roguelike rules](MODS.md).
 
