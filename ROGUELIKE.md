@@ -4,7 +4,8 @@ Entpacke das Windows-ZIP vollständig und öffne **Start Hunter Island.exe**. W�
 
 | Kampf | EP vor Aufholbonus | Silber | Gegnerlevel |
 | --- | --- | --- | --- |
-| Gewöhnliche Wildbegegnung | 0 | 0 | Originallevel |
+| Zufällige Wildbegegnung beim Gehen oder im Dungeon | 0 | 0 | Originallevel |
+| Training durch Antippen der eigenen Figur auf der Weltkarte | 50 % bis zur Trainingsgrenze | 0 | Originallevel |
 | Fangspur in Zalibas Expansion | 0 | 0 | Festgelegte Fangspurlevel |
 | Originalquests und sonstige geskriptete Begegnungen | 100 % des Originalbetrags | 160 % des Originalbetrags | Regionaler Bonus |
 | Expansion-Questkämpfe | 50 %, dann 15 %, nach Tiamat 100 % | Bisherige Silberregel | Regionaler Bonus |
@@ -30,7 +31,21 @@ Aktiviere unter **Erweitert** den **EP-Teiler**. Der Schalter ist standardmäßi
 
 Gefallene Teilnehmer zählen weiter, einsatzfähige Reserven nur bei eingeschaltetem Teiler. Beschwörungen, Geister und gelagerte Monster erhalten keinen Reserveanteil. Die Siegesanzeige summiert die einzelnen Gutschriften.
 
-Gefangene Monster erreichen mindestens den Referenzlevel des erreichten Hauptquest-Abschnitts minus zwölf Stufen. Die Referenz folgt in kleinen Schritten den üblichen Gegnerleveln der Kampagne. Ein einzelner starker Boss erhöht sie um den für seine Stelle in der Geschichte vorgesehenen Schritt. Beispielsweise liegt die Fanggrenze beim ersten Dahag-Kampf auf Level 22, im Finale von Aurandal auf Level 38 und bei Esapid auf Level 54. Bei vorhandenen Spielständen ergibt sich die Fanggrenze aus den gespeicherten Hauptquest-Szenen und abgeschlossenen Hauptquests. Das eigene Ausgangslevel eines neu gefangenen Monsters gilt weiter, wenn es höher ist.
+### Wiederholbares Training
+
+Tippe auf einem gewöhnlichen Feld der Weltkarte erneut auf deine Figur, um einen Kampf zu starten. Bei einem Sieg erhalten Monster unterhalb der Storyreferenz minus fünf Stufen die Hälfte der regulären Kampf-EP. Es gelten die normale Abwertung bei schwachen Gegnern und die gewählte EP-Verteilung. Der Anteil ist auf die noch fehlenden EP zum nächsten Level begrenzt. Wer die Trainingsgrenze erreicht, bekommt keine weiteren Trainings-EP. Überschüsse verfallen. Bei Tiamat kannst du so bis Level 75 trainieren. Training bringt kein Kampfsilber. Zufällige Kämpfe beim Gehen, Dungeons und Fangspuren bleiben davon unabhängig.
+
+### Notfallkarte
+
+Nach einer Niederlage gegen Zephys, Arborus, den zweiten Dahag, Vulcarex, Esapid, Deucalion oder Tiamat kostet die einfache Fangkarte für gewöhnliche Wildmonster bis einschließlich sechs Sterne **0 Silber**, solange du weniger als 150 Silber hast. Öffne auf der Weltkarte wie gewohnt das Fangmenü. Die normale Fangchance und alle Fangsperren bleiben bestehen. Vorhandene Karten werden weiterhin zuerst verwendet.
+
+Die Hilfe gilt für bis zu zehn erfolgreiche kostenlose Fänge pro Boss. Ein Fehlversuch kostet keinen Platz. Weitere Niederlagen beim selben Boss und ein Neustart füllen das Kontingent nicht auf. Bei mindestens 150 Silber pausiert die Hilfe. Ein Sieg oder der nächste Storyabschnitt beendet sie. Nur Niederlagen ab dieser Version können die Hilfe freischalten. Ein Rückzug genügt nicht. Bei einer Niederlage mit höherem Guthaben wird die Hilfe erst nutzbar, wenn du später unter die Grenze fällst.
+
+### Fangstufen
+
+Unten rechts auf der Übersichtskarte steht die aktuelle Mindeststufe für neue Fänge. „Fanglevel 72+“ bedeutet, dass ein Monster mindestens auf Level 72 ins Team kommt. Höhere Wildlevel bleiben erhalten. Die Anzeige gilt auch für das Roguelike ohne Expansion.
+
+Gefangene Monster erreichen mindestens den Referenzlevel des erreichten Hauptquest-Abschnitts minus zwölf Stufen. Ab Deucalion beträgt der Abstand acht Stufen. Die Mindestlevel liegen bei 68 für Deucalion, 70 für Weidman auf der Arche und 72 ab dem Tiamat-Intro. Die Referenz folgt in kleinen Schritten den üblichen Gegnerleveln der Kampagne. Ein einzelner starker Boss erhöht sie um den für seine Stelle in der Geschichte vorgesehenen Schritt. Beispielsweise liegt die Fanggrenze beim ersten Dahag-Kampf auf Level 22, im Finale von Aurandal auf Level 38 und bei Esapid auf Level 54. Bei vorhandenen Spielständen ergibt sich die Fanggrenze aus den gespeicherten Hauptquest-Szenen und abgeschlossenen Hauptquests. Das eigene Ausgangslevel eines neu gefangenen Monsters gilt weiter, wenn es höher ist.
 
 Beim ersten Betreten einer Dungeon-Ebene speichert Roguelike die zufälligen Silbertruhen und ihre Beträge im Spielstand. Bewachte Truhen geben ihr Silber nach dem Sieg über die Wache. Bei späteren Besuchen kann sich der Grundriss ändern. Die Ebene bietet weiterhin die ungeöffneten Silberbeträge der ersten Begehung. Bewachte Beträge erscheinen wieder in bewachten Räumen. Bei gemischter Beute gilt die Sperre für den Silberanteil. In älteren Spielständen werden bewachte Truhen beim nächsten Aufbau der Ebene erstmals erfasst.
 

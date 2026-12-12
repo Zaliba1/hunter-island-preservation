@@ -5,6 +5,10 @@
 mod dungeon_silver;
 #[path = "hunter_roguelike_progression.rs"]
 mod progression;
+pub(super) use progression::visible_capture_floor;
+#[path = "hunter_roguelike_rescue.rs"]
+mod rescue;
+pub(super) use rescue::finish as resolve_rescue;
 #[path = "hunter_battle_xp.rs"]
 mod battle_xp;
 
@@ -101,6 +105,7 @@ pub(super) struct State {
     map_bonus: u8,
     rewards: Rewards,
     experience: battle_xp::BattleExperience,
+    rescue: rescue::Rescue,
     tutorial_battle: Option<id>,
     wild_victory_room: Option<id>,
     opening_wild_victory_room: bool,
@@ -143,6 +148,8 @@ fn prepare_battle(env: &mut Environment, battle: id) {
     let practice = hunter_additional_arena::practice(env, encounter);
     let rewards = if practice { Rewards::Wild } else { battle_rewards(habitat, normal, scripted) };
     env.objc.hunter_roguelike.rewards = rewards;
+    let field = world && !scripted && !habitat && !custom_arena && !practice;
+    rescue::begin(env, battle, encounter, field);
     let unique: id = msg![env; battle uniqueKey];
     let tutorial = unique != nil && matches!(to_rust_string(env, unique).as_ref(), "FirstCaptureBattle" | "FirstCapture");
     env.objc.hunter_roguelike.tutorial_battle = tutorial.then_some(battle);
@@ -151,7 +158,8 @@ fn prepare_battle(env: &mut Environment, battle: id) {
         return;
     }
 
-    progression::record_plot_level(env, encounter, quest);
+    let stage = progression::record_plot_level(env, encounter, quest);
+    if !ordinary_arena { rescue::track_boss(env, battle, stage); }
     if tutorial {
         if env.options.capture_frames { log!("Hunter Roguelike battle: enemies unchanged, rewards {rewards:?}"); }
         return;
@@ -396,6 +404,7 @@ pub(super) fn before_guest_call(env: &mut Environment, receiver: id, imp: GuestF
     let address = imp.addr_with_thumb_bit();
     let regs = *env.cpu.regs();
     let lr = regs[Cpu::LR];
+    if rescue::before(env, receiver, address) { return true; }
     let habitat_scene = env.options.zalibas_expansion && address == SCENE_WITH_ENCOUNTER
         && matches!(lr, START_BATTLE_EVENT_SCENE_RETURN | DELAYED_BATTLE_EVENT_SCENE_RETURN);
     if habitat_scene {
@@ -450,7 +459,8 @@ pub(super) fn before_guest_call(env: &mut Environment, receiver: id, imp: GuestF
             env.objc.hunter_roguelike.habitat_encounters.remove(&receiver);
             return false;
         }
-        MONSTER_XP_AWARD if lr == 0x16ee73 && env.objc.hunter_roguelike.rewards == Rewards::Wild => {
+        MONSTER_XP_AWARD if lr == 0x16ee73 && env.objc.hunter_roguelike.rewards == Rewards::Wild
+            && env.objc.hunter_roguelike.rescue.training.is_none() => {
             env.cpu.regs_mut()[0] = 0;
             return true;
         }
@@ -473,6 +483,7 @@ pub(super) fn before_guest_call(env: &mut Environment, receiver: id, imp: GuestF
         CAPTURED => {
             // Capture succeeds before this callback. The native victory code and
             // Expansion's pending gold-capture journal both read this monster's level.
+            rescue::caught(env, receiver, id::from_bits(regs[2]));
             progression::raise_captured_monster(env, id::from_bits(regs[2]));
             None
         }
@@ -517,6 +528,7 @@ pub(super) fn after_guest_call(env: &mut Environment, receiver: id, imp: GuestFu
     if env.options.hunter_roguelike { dungeon_silver::after_guest_call(env, imp); }
     let address = imp.addr_with_thumb_bit();
     let lr = env.cpu.regs()[Cpu::LR];
+    if env.options.hunter_roguelike { rescue::after(env, receiver, address); }
     if address == AWARD_BATTLE_XP {
         env.objc.hunter_roguelike.experience.enabled = false;
     } else if address == MONSTER_XP_AWARD && lr == 0x16ee73 && env.objc.hunter_roguelike.experience.enabled {

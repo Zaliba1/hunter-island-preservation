@@ -135,14 +135,15 @@ fn save_level(env: &mut Environment, save: id, level: u32) {
     () = msg![env; save setPropertyValue:value forKey:key];
 }
 
-pub(super) fn record_plot_level(env: &mut Environment, encounter: id, quest_key: id) {
-    let Some(level) = plot_battle_level(env, encounter, quest_key) else { return };
+pub(super) fn record_plot_level(env: &mut Environment, encounter: id, quest_key: id) -> Option<u32> {
+    let level = plot_battle_level(env, encounter, quest_key)?;
     let save: id = msg_class![env; UserSavedData sharedInstance];
-    if level <= saved_level(env, save) { return; }
+    if level <= saved_level(env, save) { return Some(level); }
     save_level(env, save, level);
     if env.options.capture_frames {
         log!("Hunter Roguelike plot battle level: {level}");
     }
+    Some(level)
 }
 
 fn recover_plot_level(recorded: u32, mut reached: impl FnMut(&'static str, &'static str) -> bool) -> u32 {
@@ -177,17 +178,30 @@ pub(super) fn plot_level(env: &mut Environment, save: id) -> u32 {
 }
 
 fn capture_floor(plot_level: u32, max: u32) -> u32 {
-    plot_level.saturating_sub(12).min(max)
+    plot_level.saturating_sub(if plot_level >= 76 { 8 } else { 12 }).min(max)
+}
+
+fn floor_for_game(env: &mut Environment, reference: u32) -> u32 {
+    let settings: id = msg_class![env; GameSettings sharedInstance];
+    let formula: id = msg![env; settings xpFormula];
+    let max: u32 = msg![env; formula maxLevel];
+    capture_floor(reference, max).max(1)
+}
+
+// Opening the overview must not write migration data to the save.
+pub(in crate::objc) fn visible_capture_floor(env: &mut Environment) -> Option<u32> {
+    let save: id = msg_class![env; UserSavedData sharedInstance];
+    if save == nil { return None; }
+    let recorded = saved_level(env, save);
+    let reference = campaign_level(env, save, recorded);
+    Some(floor_for_game(env, reference))
 }
 
 pub(super) fn raise_captured_monster(env: &mut Environment, monster: id) {
     if hunter_battle_ai::class_name(env, monster) != Some("Monster") { return; }
     let save: id = msg_class![env; UserSavedData sharedInstance];
     let reference = plot_level(env, save);
-    let settings: id = msg_class![env; GameSettings sharedInstance];
-    let formula: id = msg![env; settings xpFormula];
-    let max: u32 = msg![env; formula maxLevel];
-    let target = capture_floor(reference, max);
+    let target = floor_for_game(env, reference);
     let original: u32 = msg![env; monster level];
     if original >= target { return; }
     let jobs: id = msg![env; monster jobs];
@@ -247,8 +261,10 @@ mod tests {
             ("Vasek.DahagBattleEndChat", 22),
             ("MountRakken.VulcarexAwakenChat", 41),
             ("Yelan.EsapidQuestionChat", 54),
-            ("TheTower.DeucalionMissionChat", 64),
-            ("TheTower.TiamatIntroChat", 68),
+            ("TheTower.GarinBerzerkChat", 63),
+            ("TheTower.DeucalionMissionChat", 68),
+            ("TheTower.WeidmanPlanChat", 70),
+            ("TheTower.TiamatIntroChat", 72),
         ] {
             assert_eq!(capture_floor(scene_level(scene).unwrap(), 99), floor, "{scene}");
         }

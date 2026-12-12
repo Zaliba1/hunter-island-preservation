@@ -429,6 +429,9 @@ fn finish(env: &mut Environment, outcome: Option<Outcome>) {
             () = msg![env; save safeSaveToFile];
         }
     }
+    if env.options.hunter_roguelike && matches!(outcome, Some(Outcome::Win | Outcome::Defeat)) {
+        super::hunter_roguelike::resolve_rescue(env, battle, matches!(outcome, Some(Outcome::Win)));
+    }
     if matches!(outcome, Some(Outcome::Defeat)) {
         increment(env, defeat);
     }

@@ -1,3 +1,15 @@
+# Validation for 0.2.0-preview.29
+
+Windows gameplay checks on isolated save copies compared the world map
+with and without Expansion and Roguelike, including fast travel, the
+compass, story overlays and the capture level in German and English.
+A loss to Zephys unlocked emergency captures. Further tests covered
+failed captures, the 150 silver boundary, the last free catch and a
+reload. Training stopped at level 75 with and without Exp. Share.
+Late story progress and boundary cases used prepared test profiles.
+These checks cover individual battles and maps. A full campaign and
+gameplay on other platforms remain untested for this release.
+
 # Validation for 0.2.0-preview.28
 
 The release includes platform checks and a balance report. Pre-release

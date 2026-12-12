@@ -321,7 +321,7 @@ Type mismatch when sending message {} to {:?}!
                 };
                 let track_walk = env.options.zalibas_expansion
                     && super::expedition_progress::tracks_move(env, receiver, guest_imp);
-                let preview_world = if env.options.zalibas_expansion
+                let preview_world = if (env.options.zalibas_expansion || env.options.hunter_roguelike)
                     && address == super::expansion_world_map::INIT_MAP_POPUP
                     && super::hunter_battle_ai::compatible(env)
                 {

@@ -250,6 +250,10 @@ pub(super) fn mount(ipa: &Path, overlay: &mut BTreeMap<String, Vec<u8>>) -> Resu
         Ok(bytes)
     };
 
+    // Keep an unmodified terrain reference in the in-memory mount. The
+    // overview uses it to distinguish edited shorelines from stock artwork.
+    overlay.insert("HunterOverviewBase.tmx".into(), original("overworld.tmx")?);
+
     let edits = serde_json::from_str(include_str!("expansion_fixes/localizations.json"))?;
     let tips = serde_json::from_str(include_str!("expansion_fixes/battle_tips.json"))?;
     for language in LANGUAGES {

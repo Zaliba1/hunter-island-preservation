@@ -12,6 +12,7 @@ pub(super) struct BattleExperience {
     pub(super) enabled: bool,
     pub(super) opponents: Vec<(u32, u32)>,
     percent: u32,
+    training: Option<u32>,
     classic_target: Option<u32>,
     budget: Option<u32>,
     adventure: bool,
@@ -66,9 +67,11 @@ fn initial(env: &mut Environment) -> BattleExperience {
     let end = get_static_str(env, "Priory.DefeatTiamat");
     let vulcarex: bool = msg![env; completed containsObject:scale];
     let tiamat: bool = msg![env; completed containsObject:end];
-    let suppressed = (env.options.hunter_roguelike && env.objc.hunter_roguelike.rewards == Rewards::Wild)
+    let training = env.objc.hunter_roguelike.rescue.training;
+    let suppressed = (env.options.hunter_roguelike && env.objc.hunter_roguelike.rewards == Rewards::Wild && training.is_none())
         || super::hunter_additional_arena::practice_active(env);
-    let percent = if suppressed { 0 } else { expansion_rate(expedition, vulcarex, tiamat) };
+    let percent = if suppressed { 0 } else if training.is_some() { 50 }
+        else { expansion_rate(expedition, vulcarex, tiamat) };
     let classic_target = (!env.options.hunter_roguelike && matches!(percent, 15 | 50))
         .then(|| classic_target(progression::campaign_level(env, save, 0)));
     let adventure = env.options.hunter_roguelike && env.objc.hunter_roguelike.rewards == Rewards::Story;
@@ -78,7 +81,7 @@ fn initial(env: &mut Environment) -> BattleExperience {
     }
     BattleExperience {
         enabled: env.options.hunter_roguelike || env.options.hunter_xp_share || percent != 100 || budget.is_some(),
-        percent, classic_target, budget, adventure, reference, ..Default::default()
+        percent, training, classic_target, budget, adventure, reference, ..Default::default()
     }
 }
 
@@ -130,7 +133,7 @@ impl BattleExperience {
     }
 
     fn points(&self, native: u32, level: u32, reserve: bool, rogue: bool) -> u32 {
-        if self.percent == 0 { return 0; }
+        if self.percent == 0 || self.training.is_some_and(|cap| level >= cap) { return 0; }
         let factor = native_factor(level, &self.opponents);
         let redistribution = self.pool.filter(|_| self.active > 0 && (self.adventure || self.percent < 100 || self.budget.is_some() || !self.reserve_jobs.is_empty()));
         let base = match redistribution {
@@ -147,7 +150,7 @@ impl BattleExperience {
         } else {
             (native as f64 * percent / 100.0 + 1e-8) as u32
         };
-        if rogue { progression::experience(scaled, 1, level, &self.opponents) } else { scaled }
+        if rogue && self.training.is_none() { progression::experience(scaled, 1, level, &self.opponents) } else { scaled }
     }
 }
 
@@ -218,11 +221,18 @@ pub(super) fn before(env: &mut Environment, receiver: id, address: u32) -> bool 
             let regs = *env.cpu.regs();
             let flags = env.cpu.cpsr();
             let level: u32 = msg![env; receiver level];
+            // Use this job's own XP curve (including its penalty). Training
+            // never grants more than the remaining XP to the next level.
+            let room = if env.objc.hunter_roguelike.experience.training.is_some_and(|cap| level < cap) {
+                let cost: u32 = msg![env; receiver xpCostOfNextLevel];
+                let earned: u32 = msg![env; receiver xpThisLevel];
+                cost.saturating_sub(earned)
+            } else { u32::MAX };
             *env.cpu.regs_mut() = regs;
             env.cpu.set_cpsr(flags);
             let state = &mut env.objc.hunter_roguelike.experience;
             let reserve = state.reserve_jobs.contains(&receiver);
-            let amount = state.points(regs[2], level, reserve, env.options.hunter_roguelike);
+            let amount = state.points(regs[2], level, reserve, env.options.hunter_roguelike).min(room);
             state.awarded = state.awarded.saturating_add(amount);
             env.cpu.regs_mut()[2] = amount;
             if env.options.capture_frames {
@@ -241,6 +251,20 @@ pub(super) fn before(env: &mut Environment, receiver: id, address: u32) -> bool 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn repeat_field_training_respects_caps_share_and_empty_pools() {
+        let mut state = BattleExperience { active: 3, reserve_jobs: vec![nil; 3], pool: Some(2400),
+            training: Some(75), percent: 50, opponents: vec![(74, 2400)], ..Default::default() };
+        assert_eq!(state.points(0, 74, false, true), 300);
+        assert_eq!(state.points(0, 74, true, true), 100);
+        assert_eq!(state.points(0, 75, false, true), 0);
+        assert_eq!(state.points(0, 85, true, true), 0);
+        state.reserve_jobs.clear();
+        assert_eq!(state.points(0, 74, false, true), 400);
+        state.record_pool(0);
+        assert_eq!(state.points(10, 74, false, true), 0);
+    }
+
     #[test]
     fn classic_catch_up_is_individual_and_smooth() {
         let mut state = BattleExperience { active: 3, reserve_jobs: vec![nil; 3], pool: Some(3168),
