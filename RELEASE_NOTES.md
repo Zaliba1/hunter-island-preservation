@@ -1,3 +1,10 @@
+# 0.2.0-preview.27 — Adventure XP and optional Exp. Share
+
+- In Roguelike, very high boss levels no longer inflate catch-up XP beyond the current story milestone. A monster can earn up to 250% of its adventure share. Starting four levels above the milestone, each extra level removes 7.5 percentage points down to 25%. A stronger original level penalty still applies on its own. This works with or without the Expansion and Exp. Share.
+- Expansion quest battles give 50% before completing the Vulcarex quest, 15% until the Tiamat quest is complete and 100% afterward. In classic mode a party below the story target retains the full rate. Roguelike uses individual catch-up bonuses. Silver rewards are unchanged.
+- Under **Advanced**, enable **Exp. Share** to distribute up to one quarter of battle XP among healthy unused reserves. Participants retain at least three quarters of the pool before personal adjustments. The switch defaults to off and keeps your current campaign. See [the full rules](MODS.md#battle-xp-and-optional-exp-share).
+- Keep your own decrypted Hunter Island 2.02 IPA. Back up your saves before trying a preview. This release contains no game copy or saves.
+
 # 0.2.0-preview.26 — Faster battles, towns and dialogue
 
 - Towns and dialogue windows spend less time waiting for images. The emulator reuses verified HD textures and replaces temporary images when the finished artwork becomes available. The additional pixel cache is limited to 16 MiB on Android and 40 MiB on desktop.

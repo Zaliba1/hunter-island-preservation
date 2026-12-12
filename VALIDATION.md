@@ -1,3 +1,16 @@
+# Validation for 0.2.0-preview.27
+
+The platform reports on the release page identify the exact tested builds.
+The Windows XP checks used disposable profiles. In Roguelike without the
+Expansion or Exp. Share, Zephys at level 33 with story reference 21 yielded
+91 XP in total. Two level-65 allies received 16 each and a level-25 ally
+received 59. With sharing and Expansion enabled, an arena victory showed
+47 XP across five participants and one reserve. The reserve received six
+points and reached level six in the saved game.
+
+These are targeted Windows checks. The complete campaign and physical
+Android, Apple Silicon, Linux and Windows on Arm devices remain unverified.
+
 # Validation for 0.2.0-preview.26
 
 The release includes platform reports with the source commit and package
