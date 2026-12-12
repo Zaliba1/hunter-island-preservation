@@ -10,6 +10,7 @@ import zipfile
 from .language import LauncherInputError, LauncherRuntimeError
 from . import VERSION, ipa
 from .storage import clean_tree
+from .windows_arm import is_arm_windows
 
 def redact(text, roots=()):
     for root in sorted((str(p) for p in roots if str(p)), key=len, reverse=True):
@@ -35,12 +36,14 @@ def export(store, target, with_saves=False):
             windows=platform.release(), os_version=platform.version(), architecture=platform.machine(),
             game=config.get('game'), device=config.get('device','ipad'), language=selected_language(config), active_mods=mod_arguments(config), includes_saves=with_saves,
             raw_logs_included=False, emulator_savestate=False)
+        report['windows_on_arm'] = is_arm_windows()
         executable=store.run/'touchHLE.exe'
         report['emulator_sha256']=ipa.digest(executable) if executable.is_file() else None
         isolation = store.logs / 'game-isolation.json'
         if isolation.exists():
             data = json.loads(isolation.read_text())
-            report['last_run'] = {key:data.get(key) for key in ('is_appcontainer','capabilities','sid_verified','resumed','exit_code','timed_out')}
+            fields = ('launch_mode','is_appcontainer','capabilities','sid_verified','resumed','exit_code','timed_out','gles1')
+            report['last_run'] = {key:data.get(key) for key in fields}
         game_log = store.logs / 'game.log'
         panic_lines = []
         if game_log.exists():

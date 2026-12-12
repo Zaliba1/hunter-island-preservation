@@ -12,6 +12,8 @@
   emulator savestate.
 - The portable Windows launcher can include saves in a diagnostic export when
   explicitly selected. It currently has no button for importing phone saves.
+- The [Windows on Arm compatibility build](WINDOWS-ON-ARM.md) is awaiting a
+  hardware test of the exact package on Snapdragon.
 - VALIDATION.md records the scope of verification for this release. Historical
   device tests do not establish complete testing of the current binary.
 

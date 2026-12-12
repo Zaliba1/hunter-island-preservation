@@ -66,5 +66,6 @@
   "fullscreen": "全画面で開始",
   "developer_recommended": "開発者のおすすめ",
   "campaign_choice": "現在のセーブデータを拡張版用にコピーしますか？「はい」でコピー、「いいえ」で新規開始、「キャンセル」で戻ります。",
-  "additional_arena_fights": "闘技場の追加バトル (Hardmode V6)"
+  "additional_arena_fights": "闘技場の追加バトル (Hardmode V6)",
+  "windows_arm_mode": "ARM 互換モード · ゲームは Windows ユーザーの権限で実行されます。"
 }
