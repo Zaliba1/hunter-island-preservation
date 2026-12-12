@@ -1,6 +1,6 @@
 {
   "title": "Launcher",
-  "version": "Windows-Testversion {version} · touchHLE",
+  "version": "{platform}-Testversion {version} · touchHLE",
   "import": "Eigene IPA importieren …",
   "play": "Spiel starten",
   "language": "Sprache",

@@ -122,7 +122,7 @@ class ImportTests(unittest.TestCase):
         self.assertEqual((store.bundle/'Save').read_bytes(),b'player')
     def test_runtime_manifest_cannot_copy_user_data_and_checks_hashes(self):
         store=Store(self.root/'profile');release=self.root/'release';release.mkdir()
-        files={name:dict(sha256='0'*64) for name in ('touchHLE.exe','isolation-probe.exe','touchHLE_default_options.txt',
+        files={name:dict(sha256='0'*64) for name in (store.runtime_name,'isolation-probe.exe','touchHLE_default_options.txt',
             '../Save')}
         files={'../Save':files['../Save'],**files}
         atomic_json(release/'runtime-manifest.json',dict(files=files))
@@ -134,7 +134,7 @@ class ImportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'private-data filename'):audit(root)
         (root/'private.ipa').unlink()
         with zipfile.ZipFile(root/'modules.zip','w',zipfile.ZIP_DEFLATED) as archive:
-            archive.writestr('module.pyc',os.environ['USERPROFILE'].encode())
+            archive.writestr('module.pyc',str(Path.home()).encode())
         with self.assertRaisesRegex(ValueError,'local identity/path marker'):audit(root)
 
     def test_redaction_covers_escaped_paths_and_sid(self):
