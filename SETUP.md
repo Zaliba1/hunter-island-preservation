@@ -77,6 +77,8 @@ game launch. The Mac launcher offers **Start in fullscreen** and
 
 The launcher opens in Easy mode. Choose your display profile and toggle **Recommended view settings** for bilinear output, local HD artwork and 2Ã— internal resolution on Android, or Anime4K and local HD artwork on desktop. **More settings** (Windows) or **Advanced** exposes individual filters, internal resolution, integer scaling and optional mods. Windows labels 2Ã— GPU as recommended when the selected profile fits twice in each screen dimension.
 
+**Game speed**  With a keyboard connected, press **1** to slow down or **2** to speed up by 0.25x per press, from 0.25x to 10x. The current rate appears briefly in the game. Each session starts at 1x. The shortcuts are inactive while editing text. Music and sound playback stay at normal speed. Actual performance depends on the scene and hardware.
+
 On Windows and Mac, **F11** enters fit-to-screen fullscreen with Anime4K selected and returns to a decorated window. **F9** cycles Anime4K, FSRCNNX, bilinear, FSR 1.2 and FSR + RCAS. From windowed or integer mode, F9 first selects Anime4K in fit-to-screen fullscreen. **F10** toggles integer scaling. Neural enlargement runs when the output is sufficiently larger than the rendered image.
 
 When enabling **Zalibas Expansion** with an existing original campaign, choose to copy that campaign or start fresh. The game creates a separate Expansion save on launch and resumes it on future starts. Cancel leaves the mod off when activating it.

@@ -142,7 +142,7 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
     let window = env.window();
     let (viewport, nearest) = window.viewport_and_filter();
     let upscale = (!nearest).then_some((window.upscale, (fb_width, fb_height)));
-    let show_upscale_notice = window.show_upscale_notice();
+    let frame_notice = window.frame_notice();
     let rotation = window.rotation_matrix();
     let cursor = window.virtual_cursor_visible_at();
 
@@ -406,7 +406,7 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
     #[cfg(not(target_os = "android"))]
     let filtered = false;
     if !filtered {
-        unsafe { present_frame(gles.as_mut(), viewport, rotation, cursor, upscale, show_upscale_notice); }
+        unsafe { present_frame(gles.as_mut(), viewport, rotation, cursor, upscale, frame_notice); }
     }
     std::mem::drop(gles);
     if !filtered { window.swap_window(); }

@@ -229,14 +229,10 @@ pub(super) fn add_perform_request(
     retain(env, target);
     retain(env, argument);
 
+    let due_by = delay.map(|dur| env.game_now() + Duration::from_secs_f64(dur));
     let NSRunLoopHostObject {
         selector_objects, ..
     } = &mut env.objc.borrow_mut::<NSRunLoopHostObject>(run_loop);
-    let due_by = delay.map(|dur| {
-        Instant::now()
-            .checked_add(Duration::from_secs_f64(dur))
-            .unwrap()
-    });
     selector_objects.push_back(ObjectSelectorSource {
         target,
         selector,
@@ -332,6 +328,7 @@ pub(super) fn drain_perform_requests(env: &mut Environment, run_loop: id) -> Opt
         run_loop
     );
     loop {
+        let now = env.game_now();
         let selector_objects = &mut env
             .objc
             .borrow_mut::<NSRunLoopHostObject>(run_loop)
@@ -339,7 +336,7 @@ pub(super) fn drain_perform_requests(env: &mut Environment, run_loop: id) -> Opt
         let to_run = selector_objects
             .iter()
             .enumerate()
-            .find(|(_, oss)| oss.due_by.is_none_or(|due_by| Instant::now() >= due_by))
+            .find(|(_, oss)| oss.due_by.is_none_or(|due_by| now >= due_by))
             .map(|(index, _)| index);
 
         match to_run {
@@ -429,6 +426,7 @@ pub fn run_run_loop(
 
     loop {
         let mut sleep_until = None;
+        let mut game_deadline = None;
 
         // Commit implicit CATransactions
         // From the CATransaction docs:
@@ -458,7 +456,7 @@ pub fn run_run_loop(
 
         for timer in timers_tmp.drain(..) {
             let next_due = ns_timer::handle_timer(env, timer);
-            limit_sleep_time(&mut sleep_until, next_due);
+            limit_sleep_time(&mut game_deadline, next_due);
             release(env, timer);
         }
 
@@ -487,7 +485,7 @@ pub fn run_run_loop(
         }
 
         let next_due = drain_perform_requests(env, run_loop);
-        limit_sleep_time(&mut sleep_until, next_due);
+        limit_sleep_time(&mut game_deadline, next_due);
 
         if is_main_run_loop {
             media_player::handle_players(env);
@@ -508,9 +506,12 @@ pub fn run_run_loop(
         // or until the next scheduled event, whichever is sooner. iPhone OS
         // apps can't do more than 60fps so this should be fine.
         let limit = Duration::from_millis(1000 / 60);
-        env.sleep(sleep_until.map_or(limit, |i| {
-            i.saturating_duration_since(Instant::now()).min(limit)
-        }));
+        // Only guest deadlines scale. Keep polling input and the host compositor.
+        let mut wait = sleep_until.map_or(limit, |i| i.saturating_duration_since(Instant::now()).min(limit));
+        if let Some(deadline) = game_deadline {
+            wait = wait.min(env.host_delay(deadline.saturating_duration_since(env.game_now())));
+        }
+        env.sleep(wait);
 
         if single_iteration {
             break;

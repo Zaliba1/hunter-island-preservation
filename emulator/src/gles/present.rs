@@ -92,7 +92,13 @@ impl FpsCounter {
     }
 }
 
-/// Present the the latest frame (e.g. the app's splash screen or rendering
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FrameNotice {
+    Filter,
+    Speed(u8), // quarter steps
+}
+
+/// Present the latest frame (e.g. the app's splash screen or rendering
 /// output), provided as a texture bound to `GL_TEXTURE_2D`, by drawing it on
 /// the window. It may be rotated, scaled and/or letterboxed as necessary. The
 /// virtual cursor is also drawn if it should be currently visible.
@@ -104,7 +110,7 @@ pub unsafe fn present_frame(
     rotation_matrix: Matrix<2>,
     virtual_cursor_visible_at: Option<(f32, f32, bool)>,
     upscale: Option<(UpscaleMode, (u32, u32))>,
-    show_upscale_notice: bool,
+    notice: Option<FrameNotice>,
 ) {
     // While this is a generic utility, it is closely tied to
     // crate::frameworks::opengles::eagl::present_renderbuffer, which handles
@@ -157,8 +163,14 @@ pub unsafe fn present_frame(
     if upscaled.is_none() {
         gles.DrawArrays(gles11::TRIANGLES, 0, 6);
     }
-    if show_upscale_notice && upscale.is_some() {
-        gles.draw_upscale_notice(upscaled.unwrap_or(UpscaleMode::Bilinear), viewport);
+    match notice {
+        Some(FrameNotice::Filter) if upscale.is_some() => {
+            gles.draw_notice(upscaled.unwrap_or(UpscaleMode::Bilinear).label(), viewport);
+        }
+        Some(FrameNotice::Speed(q)) => {
+            gles.draw_notice(&format!("{:.2}x", f64::from(q) / 4.0), viewport);
+        }
+        _ => {}
     }
     // clean this up so we don't need to worry about it in e.g. Core Animation
     gles.LoadIdentity();

@@ -1,3 +1,10 @@
+# Validation for 0.2.0-preview.30
+
+The game clock tests cover all 40 settings and rate changes during a
+pending timer. The local IPA test checks every ranked and plain code in
+both campaigns, before and after the original riddle. The release reports
+list platform-specific test results and hardware limitations.
+
 # Validation for 0.2.0-preview.29
 
 Windows gameplay checks on isolated save copies compared the world map

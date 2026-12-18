@@ -1,7 +1,7 @@
 {
-  "version": "0.2.0-preview.29",
-  "version_code": 42,
+  "version": "0.2.0-preview.30",
+  "version_code": 43,
   "application_id": "org.hunterislandpreservation.android",
   "base_desktop": "0.1.0-test4",
-  "modified_date": "2026-12-12"
+  "modified_date": "2026-12-18"
 }

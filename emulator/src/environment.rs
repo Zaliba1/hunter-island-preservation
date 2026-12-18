@@ -993,9 +993,19 @@ impl Environment {
         }
     }
 
+    /// The timeline used by game callbacks, including pending timers.
+    pub(crate) fn game_now(&self) -> Instant {
+        let host = Instant::now();
+        self.window.as_ref().map_or(host, |w| w.game_clock.at(host))
+    }
+
+    pub(crate) fn host_delay(&self, game_delay: Duration) -> Duration {
+        self.window.as_ref().map_or(game_delay, |w| w.game_clock.host_delay(game_delay))
+    }
+
     /// Monotonic time available to the guest, excluding Android suspension.
     pub fn guest_uptime(&self) -> Duration {
-        let elapsed = self.startup_time.elapsed();
+        let elapsed = self.game_now().saturating_duration_since(self.startup_time);
         #[cfg(target_os = "android")]
         if let Some(window) = &self.window {
             return elapsed.saturating_sub(window.android_suspended_time);

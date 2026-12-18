@@ -579,12 +579,30 @@ mod tests {
                     assert_eq!(item["type"].as_string(), Some(if n<=353 {crate::gravestone::JOIN} else {crate::gravestone::TOTEM}));
                     let short = item["arguments"].as_dictionary().unwrap()["shortType"].as_string().unwrap();
                     assert!(species.insert(short));
+                    assert!(!item["arguments"].as_dictionary().unwrap().contains_key("tier"));
+                    for (suffix, tier) in [("E", 0), ("D", 1), ("C", 2), ("B", 3), ("A", 4), ("S", 5)] {
+                        let key = format!("{n}{suffix}");
+                        if n > 353 {
+                            assert!(!answers.contains_key(&key));
+                            continue;
+                        }
+                        let ranked = &answers[&key];
+                        assert_eq!(ranked, &answers[&format!("{n:03}{suffix}")]);
+                        let mut expected = event.clone();
+                        let grant = expected.as_dictionary_mut().unwrap()["arguments"].as_dictionary_mut().unwrap();
+                        let loot = grant["treasureData"].as_dictionary_mut().unwrap()["items"].as_array_mut().unwrap();
+                        let data = loot[0].as_dictionary_mut().unwrap()["data"].as_dictionary_mut().unwrap();
+                        data["arguments"].as_dictionary_mut().unwrap().insert("tier".into(), tier.into());
+                        assert_eq!(ranked, &expected, "{key}");
+                    }
                     if n==1 {assert_eq!(short,"Electricgorilla01");}
                     if n==360 {assert_eq!(short,"Tiamat");}
                 }
                 let condition = b["conditions"].as_dictionary().unwrap()["chats"].as_string().unwrap();
                 assert_eq!(answers.contains_key("DIQuestionAnswer"),condition.starts_with('!'));
-                assert!(!answers.contains_key("0") && !answers.contains_key("361"));
+                for invalid in ["0", "361", "000S", "361S", "123X", "123SS", "S123", "123 S"] {
+                    assert!(!answers.contains_key(invalid));
+                }
                 states.push(condition);
             }
             assert_eq!(states, ["!DI.DIRightAnswer","DI.DIRightAnswer"]);

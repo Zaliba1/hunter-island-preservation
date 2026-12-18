@@ -12,7 +12,7 @@
 //! window system interaction in general, because it is assumed only one window
 //! will be needed for the runtime of the app.
 
-use crate::gles::present::{present_frame, set_presentation_filter, UpscaleMode};
+use crate::gles::present::{present_frame, set_presentation_filter, FrameNotice, UpscaleMode};
 use crate::gles::{create_gles1_ctx_no_parent_stack, GLESContext, GLES};
 use crate::image::Image;
 use crate::matrix::Matrix;
@@ -455,7 +455,9 @@ pub struct Window {
     fullscreen: bool,
     integer_scaling: bool,
     pub(crate) upscale: UpscaleMode,
-    upscale_notice_until: Option<Instant>,
+    notice: Option<(Instant, FrameNotice)>,
+    pub(crate) game_clock: crate::game_clock::GameClock,
+    editing_text: std::cell::Cell<bool>,
     backing_scale: u32,
     scale_hack: NonZeroU32,
     internal_gl_ins: Option<Box<dyn GLESContext>>,
@@ -478,6 +480,18 @@ pub struct Window {
     /// certain SDL functions (that call JNI functions) are on the main
     /// stack on Android.
     pub(super) on_main_stack: bool,
+}
+
+fn speed_key(key: sdl2::keyboard::Keycode, modifiers: sdl2::keyboard::Mod) -> Option<bool> {
+    use sdl2::keyboard::{Keycode, Mod};
+    if !(modifiers - (Mod::NUMMOD | Mod::CAPSMOD)).is_empty() {
+        return None;
+    }
+    match key {
+        Keycode::Num1 | Keycode::Kp1 => Some(false),
+        Keycode::Num2 | Keycode::Kp2 => Some(true),
+        _ => None,
+    }
 }
 
 impl Window {
@@ -620,7 +634,9 @@ impl Window {
             fullscreen,
             integer_scaling: options.integer_scaling,
             upscale: options.upscale,
-            upscale_notice_until: None,
+            notice: None,
+            game_clock: crate::game_clock::GameClock::new(Instant::now()),
+            editing_text: std::cell::Cell::new(false),
             backing_scale: if options.experimental_retina { 2 } else { 1 },
             scale_hack,
             internal_gl_ins: None,
@@ -771,6 +787,27 @@ impl Window {
             } else {
                 break;
             };
+
+            if let E::KeyDown { keycode: Some(key), keymod, repeat: false, .. } = event {
+                if let Some(faster) = speed_key(key, keymod).filter(|_| !self.editing_text.get()) {
+                    let now = Instant::now();
+                    let quarters = self.game_clock.step(now, faster);
+                    self.notice = Some((now + Duration::from_secs(2), FrameNotice::Speed(quarters)));
+                    let label = format!("{:.2}x", f64::from(quarters) / 4.0);
+                    log!("Game speed: {label}");
+                    #[cfg(target_os = "android")]
+                    {
+                        // The Android GLES presenter bypasses desktop notices.
+                        extern "C" {
+                            fn SDL_AndroidShowToast(message: *const std::ffi::c_char,
+                                duration: i32, gravity: i32, x: i32, y: i32) -> i32;
+                        }
+                        let message = std::ffi::CString::new(label).unwrap();
+                        unsafe { SDL_AndroidShowToast(message.as_ptr(), 0, -1, 0, 0); }
+                    }
+                    continue;
+                }
+            }
 
             // Virtual accelerometer
             match event {
@@ -1128,7 +1165,7 @@ impl Window {
                     } else {
                         self.upscale = self.upscale.next();
                     }
-                    self.upscale_notice_until = Some(Instant::now() + Duration::from_secs(2));
+                    self.notice = Some((Instant::now() + Duration::from_secs(2), FrameNotice::Filter));
                     log!("Upscaling filter: {}", self.upscale.label());
                     continue;
                 }
@@ -1250,7 +1287,7 @@ impl Window {
                 sdl2_sys::SDL_HasEvent(event_type as u32) == sdl2_sys::SDL_bool::SDL_TRUE
             },
         );
-        self.android_suspended_time += started.elapsed();
+        self.android_suspended_time += self.game_clock.at(Instant::now()) - self.game_clock.at(started);
         self.enable_event_polling = resume == AndroidResume::Foreground;
         resume
     }
@@ -1627,7 +1664,7 @@ impl Window {
                 matrix,
                 /* virtual_cursor_visible_at: */ None,
                 /* upscale: */ None,
-                /* show_upscale_notice: */ false,
+                /* notice: */ None,
             );
 
             gl_ctx.DeleteTextures(1, &texture);
@@ -1781,8 +1818,8 @@ impl Window {
         self.viewport_and_filter().0
     }
 
-    pub(crate) fn show_upscale_notice(&self) -> bool {
-        self.upscale_notice_until.is_some_and(|until| Instant::now() < until)
+    pub(crate) fn frame_notice(&self) -> Option<FrameNotice> {
+        self.notice.filter(|(until, _)| Instant::now() < *until).map(|(_, notice)| notice)
     }
 
     /// Viewport and whether whole-pixel nearest-neighbor scaling is possible.
@@ -1842,12 +1879,14 @@ impl Window {
 
     pub fn start_text_input(&self) {
         assert!(self.on_main_stack);
+        self.editing_text.set(true);
         unsafe {
             sdl2_sys::SDL_StartTextInput();
         }
     }
     pub fn stop_text_input(&self) {
         assert!(self.on_main_stack);
+        self.editing_text.set(false);
         unsafe {
             sdl2_sys::SDL_StopTextInput();
         }
@@ -1996,6 +2035,18 @@ pub(crate) fn check_macos_work_area() -> Result<(), String> {
     Ok(())
 }
 
+#[test]
+fn speed_keys_accept_number_row_and_keypad_without_shortcut_modifiers() {
+    use sdl2::keyboard::{Keycode, Mod};
+    assert_eq!(speed_key(Keycode::Num1, Mod::NOMOD), Some(false));
+    assert_eq!(speed_key(Keycode::Kp1, Mod::NUMMOD), Some(false));
+    assert_eq!(speed_key(Keycode::Num2, Mod::CAPSMOD), Some(true));
+    assert_eq!(speed_key(Keycode::Kp2, Mod::NUMMOD), Some(true));
+    assert_eq!(speed_key(Keycode::Num2, Mod::LCTRLMOD), None);
+    assert_eq!(speed_key(Keycode::Num1, Mod::LSHIFTMOD), None);
+    assert_eq!(speed_key(Keycode::F9, Mod::NOMOD), None);
+}
+
 #[cfg(all(test, target_os = "windows"))]
 #[test]
 #[ignore = "opens a native OpenGL window on the interactive desktop"]
@@ -2046,6 +2097,16 @@ fn desktop_shortcuts_change_sdl_window_mode_and_preserve_mouse_mapping() {
         window.poll_for_events(&options);
     };
 
+    key(&mut window, Keycode::Num1, Scancode::Num1, false);
+    assert_eq!(window.frame_notice(), Some(FrameNotice::Speed(3)));
+    key(&mut window, Keycode::Num1, Scancode::Num1, true);
+    assert_eq!(window.frame_notice(), Some(FrameNotice::Speed(3)));
+    window.start_text_input();
+    key(&mut window, Keycode::Num2, Scancode::Num2, false);
+    assert_eq!(window.frame_notice(), Some(FrameNotice::Speed(3)));
+    window.stop_text_input();
+    key(&mut window, Keycode::Num2, Scancode::Num2, false);
+    assert_eq!(window.frame_notice(), Some(FrameNotice::Speed(4)));
     key(&mut window, Keycode::F11, Scancode::F11, false);
     assert_eq!(window.window.fullscreen_state(), FullscreenType::Desktop);
     key(&mut window, Keycode::F11, Scancode::F11, true);
@@ -2092,7 +2153,7 @@ fn desktop_shortcuts_change_sdl_window_mode_and_preserve_mouse_mapping() {
     assert_eq!(window.window.fullscreen_state(), FullscreenType::Desktop);
     assert!(!window.integer_scaling);
     assert_eq!(window.upscale, UpscaleMode::Anime4K);
-    assert!(window.show_upscale_notice());
+    assert_eq!(window.frame_notice(), Some(FrameNotice::Filter));
     key(&mut window, Keycode::F9, Scancode::F9, true);
     assert_eq!(window.upscale, UpscaleMode::Anime4K);
     key(&mut window, Keycode::F9, Scancode::F9, false);

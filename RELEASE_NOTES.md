@@ -1,3 +1,9 @@
+# 0.2.0-preview.30 — Gravestone ranks and game speed
+
+- With Gravestone codes enabled, enter `123s` or `123S` in Orlen for Monsterpedia entry 123 at S rank. Entries 1–353 accept E, D, C, B, A or S. Plain numbers, spirit totems (354–360) and the original riddle still work as before.
+- Use **1** to slow down or **2** to speed up by 0.25× per press. Each session starts at 1× and allows 0.25× to 10×. The shortcuts pause during text entry. Android requires a connected keyboard for speed control.
+- Sound plays at normal speed. The selected rate is a target. Performance depends on your device and the scene.
+
 # 0.2.0-preview.29 — World map and Roguelike recovery
 
 - Zalibas Expansion once again shows the original shaded world map and compass. Changed terrain, coastlines and active story events stay visible.

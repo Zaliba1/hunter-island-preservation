@@ -709,6 +709,11 @@ pub(super) fn after(env: &mut Environment, hook: Hook) {
             let bench: id = msg![env;(hook.receiver) monstersOnBench];
             let accepted: bool = msg![env;bench containsObject:monster];
             if let Some(short) = monster_species(env, monster).filter(|_| accepted) {
+                if env.options.capture_frames {
+                    let tier: u32 = msg![env; monster tier];
+                    let level: u32 = msg![env; monster level];
+                    log!("Gravestone monster: {short} tier={tier} level={level}");
+                }
                 let s = &mut env.objc.hunter_history;
                 let uid = origin::new_id();
                 if let Some(record) = s.record.as_mut() {

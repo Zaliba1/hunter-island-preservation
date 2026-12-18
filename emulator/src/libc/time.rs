@@ -497,7 +497,12 @@ fn gettimeofday(
         return 0; // success
     }
 
-    let time = SystemTime::now()
+    // Cocos2d computes its per-frame delta with gettimeofday. Keep calendar
+    // dates (time(), NSDate) and host save timestamps on the real clock.
+    let host = Instant::now();
+    let game = env.window.as_ref().map_or(host, |w| w.game_clock.at(host));
+    let time = (SystemTime::now() + game.saturating_duration_since(host)
+        - host.saturating_duration_since(game))
         .duration_since(SystemTime::UNIX_EPOCH)
         .unwrap();
 

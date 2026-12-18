@@ -153,7 +153,12 @@ Enable **Gravestone codes in Orlen** in the launcher, start your campaign and
 tap the gravestone in the southwest corner of Orlen. Enter the number shown
 in the Monsterpedia, press Return and collect the reward. For example, both
 `1` and `001` give Spark. Each redemption from 1 to 353 grants one level-one
-monster. Codes 354 to 360 use the game's spirit totems. A first totem unlocks
+monster. To choose its rank, append E, D, C, B, A or S directly to its
+number. For example, `123s` and `123S` both give Monsterpedia entry 123 at
+rank S. `001a` gives Spark at rank A. Numbers alone work as before.
+
+Codes 354 to 360 use the game's spirit totems and take no rank suffix.
+A first totem unlocks
 the summon and further totems give it experience.
 
 The original riddle still gives its own one-time reward. Its gravestone
