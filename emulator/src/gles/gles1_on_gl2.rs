@@ -768,12 +768,12 @@ impl GLES for GLES1OnGL2<'_> {
     }
 
     #[cfg(not(target_os = "android"))]
-    unsafe fn draw_upscale_notice(
+    unsafe fn draw_notice(
         &mut self,
-        mode: super::present::UpscaleMode,
+        label: &str,
         viewport: (u32, u32, u32, u32),
     ) {
-        self.state.fsr.draw_notice(mode, viewport);
+        self.state.fsr.draw_notice(label, viewport);
     }
 
     fn supports_gles2_shaders(&self) -> bool {

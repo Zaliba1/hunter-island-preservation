@@ -10,12 +10,16 @@ installation, data locations and the remaining gameplay checks.
 
 ## Current release
 
+**0.2.0-preview.30** lets you choose a rank with [Orlen gravestone codes](MODS.md#gravestone-codes-in-orlen).
+Enter `123s` for monster 123 at S rank. Use **1** and **2** on a keyboard
+to adjust game speed from 0.25× to 10× in steps of 0.25×.
+
+## Previous releases
+
 **0.2.0-preview.29** restores the shaded map and compass in
 Zalibas Expansion. Roguelike shows the current minimum capture level on the
 map and adds training and emergency captures after boss defeats.
 See the [release notes](RELEASE_NOTES.md) and [Roguelike rules](MODS.md).
-
-## Previous releases
 
 **0.2.0-preview.28** brings V6 to standalone Hardmode, adjusts eight
 Expansion battles, awards catch-up XP per monster and groups launcher
@@ -96,16 +100,16 @@ inventories. See VALIDATION.md for the checks performed and remaining limits.
 
 ## Play
 
-The [preview.29 release](https://github.com/Zaliba1/hunter-island-preservation/releases/tag/v0.2.0-preview.29)
+The [preview.30 release](https://github.com/Zaliba1/hunter-island-preservation/releases/tag/v0.2.0-preview.30)
 includes its source archives, checksums and test results.
 
 | Platform | Download | Requirements |
 | --- | --- | --- |
-| Windows PC | [Standalone Windows ZIP](https://github.com/Zaliba1/hunter-island-preservation/releases/download/v0.2.0-preview.29/HunterIsland-Windows-x64-0.2.0-preview.29-standalone.zip) | Windows 10/11 x64 with OpenGL drivers. Python and Tk are bundled. |
-| Android | [Android ARM64 release APK](https://github.com/Zaliba1/hunter-island-preservation/releases/download/v0.2.0-preview.29/HunterIsland-Android-arm64-0.2.0-preview.29.apk) | Android 8+, ARM64, OpenGL ES 3.0 |
-| Apple Silicon Mac | [Apple Silicon Mac ZIP](https://github.com/Zaliba1/hunter-island-preservation/releases/download/v0.2.0-preview.29/HunterIsland-macOS-arm64-0.2.0-preview.29.zip) | macOS 13+, ARM64. Experimental, ad-hoc signed. |
-| Linux | [Linux x64 archive](https://github.com/Zaliba1/hunter-island-preservation/releases/download/v0.2.0-preview.29/HunterIsland-Linux-x64-0.2.0-preview.29.tar.gz) | Experimental. See the included LINUX.md for system packages. |
-| Windows on Arm | [ARM compatibility ZIP](https://github.com/Zaliba1/hunter-island-preservation/releases/download/v0.2.0-preview.29/HunterIsland-Windows-0.2.0-preview.29-arm-compat.1-standalone.zip) | Experimental x64 emulation. Runs outside AppContainer on Arm. See WINDOWS-ON-ARM.md before use. |
+| Windows PC | [Standalone Windows ZIP](https://github.com/Zaliba1/hunter-island-preservation/releases/download/v0.2.0-preview.30/HunterIsland-Windows-x64-0.2.0-preview.30-standalone.zip) | Windows 10/11 x64 with OpenGL drivers. Python and Tk are bundled. |
+| Android | [Android ARM64 release APK](https://github.com/Zaliba1/hunter-island-preservation/releases/download/v0.2.0-preview.30/HunterIsland-Android-arm64-0.2.0-preview.30.apk) | Android 8+, ARM64, OpenGL ES 3.0 |
+| Apple Silicon Mac | [Apple Silicon Mac ZIP](https://github.com/Zaliba1/hunter-island-preservation/releases/download/v0.2.0-preview.30/HunterIsland-macOS-arm64-0.2.0-preview.30.zip) | macOS 13+, ARM64. Experimental, ad-hoc signed. |
+| Linux | [Linux x64 archive](https://github.com/Zaliba1/hunter-island-preservation/releases/download/v0.2.0-preview.30/HunterIsland-Linux-x64-0.2.0-preview.30.tar.gz) | Experimental. See the included LINUX.md for system packages. |
+| Windows on Arm | [ARM compatibility ZIP](https://github.com/Zaliba1/hunter-island-preservation/releases/download/v0.2.0-preview.30/HunterIsland-Windows-0.2.0-preview.30-arm-compat.1-standalone.zip) | Experimental x64 emulation. Runs outside AppContainer on Arm. See WINDOWS-ON-ARM.md before use. |
 
 ### Windows
 

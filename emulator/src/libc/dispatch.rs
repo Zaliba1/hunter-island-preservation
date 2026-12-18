@@ -583,7 +583,7 @@ fn dispatch_once(env: &mut Environment, predicate: MutPtr<i32>, block: Handle) {
     }
 }
 fn monotonic(env: &Environment) -> u64 {
-    u64::try_from(env.startup_time.elapsed().as_nanos())
+    u64::try_from(env.game_now().duration_since(env.startup_time).as_nanos())
         .unwrap()
         .max(1)
 }
@@ -647,7 +647,13 @@ fn timer_worker(env: &mut Environment, context: Handle) -> Handle {
         if delay.is_zero() {
             break;
         }
-        env.sleep(delay);
+        // Re-evaluate long monotonic waits when the user changes speed.
+        let wait = if (deadline as i64) < 0 || env.window.is_none() {
+            delay
+        } else {
+            env.host_delay(delay).min(Duration::from_millis(16))
+        };
+        env.sleep(wait);
     }
     enqueue(env, q, work);
     dispatch_release(env, q);

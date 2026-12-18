@@ -185,7 +185,7 @@ pub(super) struct FsrPresenter {
     target: Option<((u32, u32), bool)>,
     logged: Option<UpscaleMode>,
 #[cfg(not(target_os = "android"))]
-    notice: Option<(UpscaleMode, FilterNotice)>,
+    notice: Option<(String, FilterNotice)>,
 }
 
 fn program(result: Result<Program, String>, pass: &str) -> Option<Program> {
@@ -312,11 +312,11 @@ impl FsrPresenter {
 #[cfg(not(target_os = "android"))]
     pub(super) unsafe fn draw_notice(
         &mut self,
-        mode: UpscaleMode,
+        label: &str,
         (x, y, width, height): (u32, u32, u32, u32),
     ) {
-        if self.notice.as_ref().map(|(mode, _)| *mode) != Some(mode) {
-            self.notice = Some((mode, FilterNotice::new(mode.label())));
+        if self.notice.as_ref().map(|(text, _)| text.as_str()) != Some(label) {
+            self.notice = Some((label.to_owned(), FilterNotice::new(label)));
         }
         let bitmap = &self.notice.as_ref().unwrap().1;
         const MARGIN: u32 = 16;

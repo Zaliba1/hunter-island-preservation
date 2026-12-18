@@ -82,10 +82,10 @@ pub trait GLES {
         None
     }
 
-    /// Show the effective host filter briefly over the presented frame.
-    unsafe fn draw_upscale_notice(
+    /// Show a brief host notice over the presented frame.
+    unsafe fn draw_notice(
         &mut self,
-        _mode: super::present::UpscaleMode,
+        _label: &str,
         _viewport: (u32, u32, u32, u32),
     ) {
     }

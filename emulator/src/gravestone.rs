@@ -6,28 +6,14 @@ use std::collections::BTreeMap;
 pub(crate) const JOIN: &str = "DestroyOnPickup.GravestoneJoin";
 pub(crate) const TOTEM: &str = "DestroyOnPickup.GravestoneTotem";
 pub(crate) const PROMPTS: [(&str, &str); 6] = [
-    (
-        "en",
-        "You can also enter a number from the Monsterpedia (1-360).",
-    ),
-    (
-        "de",
-        "Du kannst auch eine Nummer aus der Monsterpedia eingeben (1-360).",
-    ),
-    (
-        "fr",
-        "Tu peux aussi saisir le numéro d’une créature de l’encyclopédie (1 à 360).",
-    ),
-    (
-        "es",
-        "También puedes introducir el número de una criatura de la enciclopedia (1-360).",
-    ),
-    (
-        "it",
-        "Puoi anche inserire il numero di una creatura dell’enciclopedia (1-360).",
-    ),
-    ("ja", "図鑑番号（1から360）を入力することもできます。"),
+    ("en", "Monsterpedia 1–360. Add a rank for 1–353, e.g. 123S."),
+    ("de", "Monsterpedia 1–360. Bei 1–353 geht auch ein Rang, z. B. 123S."),
+    ("fr", "Encyclopédie 1–360. De 1 à 353, ajoute un rang, par ex. 123S."),
+    ("es", "Enciclopedia 1–360. Del 1 al 353 puedes añadir un rango, como 123S."),
+    ("it", "Enciclopedia 1–360. Da 1 a 353 puoi aggiungere un grado, ad es. 123S."),
+    ("ja", "図鑑番号1～360。1～353にはランクも指定できます（例：123S）。"),
 ];
+
 fn dict<const N: usize>(entries: [(&str, Value); N]) -> Value {
     Value::Dictionary(
         entries
@@ -58,11 +44,15 @@ pub(crate) fn items(items: &mut Value) -> Result<(), &'static str> {
     Ok(())
 }
 
-fn reward(short: &str, summon: bool) -> Value {
+fn reward(short: &str, summon: bool, tier: Option<i32>) -> Value {
     let mut args = Dictionary::new();
     args.insert("shortType".into(), short.into());
     if !summon {
         args.insert("jobLevel".into(), 1.into());
+        // MonsterJoin starts at E and performs one increaseTier per step.
+        if let Some(tier) = tier {
+            args.insert("tier".into(), tier.into());
+        }
     }
     let item = dict([
         ("type", if summon { TOTEM } else { JOIN }.into()),
@@ -160,11 +150,20 @@ pub(crate) fn towns(towns: &mut Value, monsters: &Value) -> Result<(), &'static 
         .ok_or("Missing gravestone answers")?;
     for (i, (short, summon)) in book.into_values().enumerate() {
         let number = i + 1;
-        let event = reward(short, summon);
-        if number < 100 {
-            answers.insert(format!("{number:03}"), event.clone());
+        let mut add = |suffix: &str, tier| {
+            let event = reward(short, summon, tier);
+            if number < 100 {
+                answers.insert(format!("{number:03}{suffix}"), event.clone());
+            }
+            answers.insert(format!("{number}{suffix}"), event);
+        };
+        add("", None);
+        if !summon {
+            // The original question compares both strings in uppercase.
+            for (tier, rank) in ["E", "D", "C", "B", "A", "S"].iter().enumerate() {
+                add(rank, Some(tier as i32));
+            }
         }
-        answers.insert(number.to_string(), event);
     }
     // Retail hides the stone after the correct story answer. Keep two disjoint
     // states so that answer and its unique reward still work exactly once.
