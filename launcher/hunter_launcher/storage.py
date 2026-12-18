@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import stat
+import sys
 import uuid
 import zipfile
 from . import ipa
@@ -30,19 +31,35 @@ def clean_tree(root):
 
 class Store:
     def __init__(self, data_root=None):
+        self.runtime_name = 'touchHLE' if sys.platform == 'linux' else 'touchHLE.exe'
         if data_root is None:
-            if os.name != 'nt' or not os.environ.get('LOCALAPPDATA'):
+            if sys.platform == 'linux':
+                data_home = Path(os.environ.get('XDG_DATA_HOME', ''))
+                if not data_home.is_absolute():
+                    data_home = Path.home() / '.local/share'
+                data_root = data_home / 'hunter-island-preservation'
+            elif os.name == 'nt' and os.environ.get('LOCALAPPDATA'):
+                data_root = Path(os.environ['LOCALAPPDATA']) / 'HunterIslandPreservation'
+            else:
                 raise RuntimeError('Windows with a local user profile is required')
-            data_root = Path(os.environ['LOCALAPPDATA']) / 'HunterIslandPreservation'
         self.root = Path(data_root).resolve()
         self.run = self.root / 'profiles/default/run'
         self.logs = self.root / 'logs'
         self.backups = self.root / 'backups'
         self.config = self.root / 'settings.json'
-        self.root.mkdir(parents=True, exist_ok=True)
+        self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
 
     @contextmanager
     def lock(self):
+        if sys.platform == 'linux':
+            import fcntl
+            with (self.root / 'session.lock').open('a+b') as stream:
+                try:
+                    fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError as error:
+                    raise LauncherRuntimeError('profile_busy') from error
+                yield  # Closing the descriptor releases the lock, including on exceptions.
+            return
         import msvcrt
         with (self.root / 'session.lock').open('a+b') as stream:
             if stream.seek(0, 2) == 0:
@@ -138,13 +155,15 @@ class Store:
         manifest = json.loads((release / 'runtime-manifest.json').read_text())
         self.run.mkdir(parents=True, exist_ok=True)
         clean_tree(self.run)
-        required = {'touchHLE.exe', 'isolation-probe.exe', 'touchHLE_default_options.txt'}
+        required = {self.runtime_name, 'touchHLE_default_options.txt'}
+        if sys.platform != 'linux':
+            required.add('isolation-probe.exe')
         if not required.issubset(manifest['files']):
             raise LauncherInputError('package_error')
         # Only this explicit release manifest is copied. Never a profile/tree sync.
         for name, record in manifest['files'].items():
             p = ipa.safe_name(name)
-            if p.parts[0] not in {'touchHLE.exe', 'isolation-probe.exe', 'touchHLE_default_options.txt', 'touchHLE_fonts', 'touchHLE_dylibs'}:
+            if p.parts[0] not in required | {'touchHLE_fonts', 'touchHLE_dylibs'}:
                 raise LauncherInputError('package_error')
             source = release / 'runtime' / name
             if source.is_symlink() or not source.resolve().is_relative_to((release / 'runtime').resolve()):
@@ -157,6 +176,8 @@ class Store:
                 temp = target.with_suffix(target.suffix + '.updating')
                 shutil.copyfile(source, temp)
                 os.replace(temp, target)
+            if sys.platform == 'linux' and name == self.runtime_name:
+                target.chmod(0o700)
         source = self.game_path()
         target = self.run / 'HunterIsland.ipa'
         expected = self.settings()['game']['sha256']
@@ -166,7 +187,7 @@ class Store:
             os.replace(temp, target)
         for name in ('temp', 'profile'):
             (self.run / name).mkdir(exist_ok=True)
-        return self.run / 'touchHLE.exe'
+        return self.run / self.runtime_name
 
     def backup(self):
         clean_tree(self.bundle)
