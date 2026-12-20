@@ -8,6 +8,30 @@ from hunter_launcher import VERSION
 from audit_public import audit
 
 class ReleaseGateTests(unittest.TestCase):
+    def test_public_option_fragments_do_not_mask_private_markers(self):
+        from unittest.mock import patch
+        marker = 'Zalibas Expansion'[:6].lower()
+        packed = (b'--hunter-additioalibas-expansion--z'
+                  b'alibas-expansing-unsigned-int--legacy-string-')
+        self.assertEqual(len(packed), 80)
+        with patch.dict(os.environ, {'HI_PRIVATE_MARKERS': marker}):
+            root = self.root / 'binaries'
+            root.mkdir()
+            for filename in ('touchHLE.exe', 'hunter-history.exe'):
+                binary = root / filename
+                binary.write_bytes(packed)
+                audit(root,release=True)
+                for bad in (packed[:-1], packed[1:], packed + marker.encode(),
+                            packed + marker.encode('utf-16-le'),
+                            b'C:\\Users\\' + marker.encode() + b'\\Windows'):
+                    binary.write_bytes(bad)
+                    with self.assertRaisesRegex(ValueError, 'local identity/path marker'):
+                        audit(root,release=True)
+                binary.unlink()
+            (root / 'unrelated.dll').write_bytes(packed)
+            with self.assertRaisesRegex(ValueError, 'local identity/path marker'):
+                audit(root,release=True)
+
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name)
         self.engine=b'engine fixture, never executed';self.sha=hashlib.sha256(self.engine).hexdigest()

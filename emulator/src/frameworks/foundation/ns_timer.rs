@@ -161,6 +161,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 /// For use by `CADisplayLink`
 pub fn set_time_interval(env: &mut Environment, timer: id, interval: NSTimeInterval) {
+    let interval = interval.max(0.0001);
     let host_object = env.objc.borrow_mut::<NSTimerHostObject>(timer);
     host_object.ns_interval = interval;
     host_object.rust_interval = Duration::from_secs_f64(interval);
@@ -179,7 +180,6 @@ pub(super) fn set_run_loop(env: &mut Environment, timer: id, run_loop: id) {
 /// Returns the next firing time, if any.
 pub(super) fn handle_timer(env: &mut Environment, timer: id) -> Option<Instant> {
     let &NSTimerHostObject {
-        ns_interval,
         rust_interval,
         target,
         selector,
@@ -228,15 +228,10 @@ pub(super) fn handle_timer(env: &mut Environment, timer: id) -> Option<Instant> 
         // should not try to catch up. For example, if the first firing is
         // scheduled for 01:00 but happens at 02:30, then the next firing should
         // be scheduled for 03:00.
-        // TODO: Use `.div_duration_f64()` once that is stabilized.
-        let advance_by = (overdue_by.as_secs_f64() / ns_interval).max(1.0).ceil();
-        assert!(advance_by == (advance_by as u32) as f64);
-        let advance_by = advance_by as u32;
-        if advance_by > 1 {
-            log_dbg!("Warning: Timer {:?} is lagging. It is overdue by {}s and has missed {} interval(s)!", timer, overdue_by.as_secs_f64(), advance_by - 1);
+        if overdue_by >= rust_interval {
+            log_dbg!("Timer {:?} missed {} interval(s)", timer, overdue_by.as_nanos() / rust_interval.as_nanos());
         }
-        let advance_by = rust_interval.checked_mul(advance_by).unwrap();
-        Some(due_by.checked_add(advance_by).unwrap())
+        Some(now + crate::game_clock::next_delay(overdue_by, rust_interval))
     } else {
         ns_run_loop::remove_timer(env, run_loop, timer);
         None

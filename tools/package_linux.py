@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
 """Package and test the exact Linux archive in a disposable profile."""
+from concurrent.futures import ThreadPoolExecutor
 from hashlib import file_digest
 import json
 import os
@@ -11,6 +12,7 @@ import struct
 import subprocess
 import sys
 import tarfile
+import time
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
@@ -90,26 +92,46 @@ def test_archive(archive_path, base_name, staged_files, work):
         assert settings['game']['version'] == '2.02'
         saved = profile/'profiles/default/run/touchHLE_sandbox/pockettrend.hunterisland/Documents'
         saved.mkdir(parents=True)
-        (saved/'qa-marker').write_text('Synthetic backup test', encoding='utf-8')
+        marker = saved/'qa-marker'
+        before, after = b'Synthetic backup before launch', b'Synthetic backup after launch'
+        marker.write_bytes(before)
+        history = profile/'backups'/saved.parent.name
         result_path = scratch/'run.json'
-        run(start, '--run', '--max-seconds', '8', '--result-json', result_path, env=env, cwd=scratch)
+        # A guest with no changes reuses the first archive. Change a fixture
+        # after publication so this exercises both sides of the launch.
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            launched = pool.submit(run, start, '--run', '--max-seconds', '8',
+                                   '--result-json', result_path, env=env, cwd=scratch)
+            while not launched.done() and not any(history.glob('*.zip')):
+                time.sleep(0.05)
+            if launched.done():
+                launched.result()
+                raise RuntimeError('No pre-launch backup observed for the synthetic guest')
+            first, = history.glob('*.zip')
+            marker.write_bytes(after)
+            launched.result()
         result = json.loads(result_path.read_text())
         log = (profile/'logs/game.log').read_text(errors='replace')
         if (result.get('launch_mode') != 'linux-native' or not result.get('resumed')
                 or not result.get('timed_out') or 'Creating an OpenGL ES 1.1 context' not in log
                 or '=> Success!' not in log or 'panicked at' in log):
             raise RuntimeError(f'Synthetic guest did not reach stable OpenGL initialization: {result}\n{log}')
-        backups = sorted((profile/'backups').glob('*.zip'))
-        assert len(backups) == 2
-        for backup in backups:
+        second, = set(history.glob('*.zip')) - {first}
+        assert not any(history.parent.glob('*.zip'))
+        for backup, expected_marker in ((first, before), (second, after)):
             with ZipFile(backup) as archive:
-                assert archive.read('guest-data/Documents/qa-marker') == b'Synthetic backup test'
+                manifest = json.loads(archive.read('manifest.json'))
+                assert manifest['profile'] == saved.parent.name
+                assert manifest['kind'] == 'private-profile-recovery'
+                assert archive.read('guest-data/Documents/qa-marker') == expected_marker
         diagnostics = scratch/'diagnostics.zip'
         run(start, '--diagnostics', diagnostics, env=env, cwd=scratch)
         with ZipFile(diagnostics) as archive:
             assert set(archive.namelist()) == {'report.json', 'panic.txt'}
             report = json.loads(archive.read('report.json'))
             assert report['os'] == 'Linux' and report['last_run']['launch_mode'] == 'linux-native'
+            assert report['profile'] == report['last_started']['profile'] == saved.parent.name
+            assert not report['includes_saves']
             assert report['emulator_sha256'] == staged_files['runtime/touchHLE']
         run(package/'runtime/hunter-history', '--help', capture_output=True, cwd=scratch)
     return dict(ipa_import=True, opengl_x11_software=True, synthetic_guest=True,

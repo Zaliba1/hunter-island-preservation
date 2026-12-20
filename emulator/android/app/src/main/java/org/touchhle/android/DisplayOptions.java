@@ -61,6 +61,9 @@ final class DisplayOptions {
         integerScaling.setChecked(preferences.getBoolean("integerScaling", false));
 
         advanced.addView(integerScaling);
+        TextView filterHint = new TextView(context);
+        filterHint.setText("Whole pixels take priority over filters. Anime4K needs more than 1.2× enlargement in both dimensions, FSRCNNX more than 1.3×. A 2× iPad image is already larger than Full HD.");
+        advanced.addView(filterHint);
 
         CheckBox internal2x = new CheckBox(context);
         internal2x.setText("2× internal resolution");

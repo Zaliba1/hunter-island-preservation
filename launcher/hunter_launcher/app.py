@@ -110,6 +110,9 @@ def play(store, release, timeout=None, test_taps=(), capture=False):
             args.append('--test-tap=' + tap)
         result = launch_game(store, executable, args, timeout)
         store.backup()
+        if result.get('resumed'):
+            from .diagnostics import last_launch
+            atomic_json(store.logs / 'last-selection.json', last_launch(store, settings))
         return result
 
 def gui(store, release):
@@ -232,6 +235,7 @@ def gui(store, release):
     translate(ttk.Label(graphics), 'output_filter').pack(anchor='w')
     filters = ttk.Combobox(graphics, textvariable=filter_choice, values=list(FILTERS), state='readonly')
     filters.pack(anchor='w', pady=(3, 6))
+    translate(ttk.Label(graphics, style='Hint.TLabel'), 'filter_hint').pack(anchor='w', fill='x', pady=(0, 5))
     mod_values, boxes = {}, {}
     mod_controls = [preset_button, disclosure]
     for variable, key in [(integer,'integer_scaling'), (fullscreen,'fullscreen')]:
@@ -306,10 +310,10 @@ def gui(store, release):
                 boxes[flag].configure(state='disabled' if enabled else 'normal')
     update_roguelike_controls()
     translate(ttk.Label(tests, style='Hint.TLabel'), 'collection_hint').pack(anchor='w', pady=(6, 0))
-    export_button = translate(ttk.Button(support), 'export')
+    export_button = translate(ttk.Button(support, name='export'), 'export')
     export_button.pack(anchor='w')
     saves = tk.BooleanVar(value=False)
-    save_check = translate(ttk.Checkbutton(support, variable=saves), 'include_save')
+    save_check = translate(ttk.Checkbutton(support, name='include_save', variable=saves), 'include_save')
     save_check.pack(anchor='w', pady=8)
     translate(ttk.Label(support, style='Hint.TLabel'), 'privacy').pack(anchor='w')
     busy = False
@@ -391,12 +395,15 @@ def gui(store, release):
             except Exception as error:
                 events.put((done, None, error, error_key))
         threading.Thread(target=worker,daemon=False).start()
+        # Only check the queue while an operation is pending. Idle launchers
+        # need no timer and cannot leave a polling callback in a closed Tk root.
+        root.after(50, poll)
     def poll():
         nonlocal busy
         try:
             done, result, error, error_key = events.get_nowait()
         except queue.Empty:
-            pass
+            root.after(150, poll)
         else:
             busy = False
             for widget in (import_button,start_button,export_button,save_check,*mod_controls):
@@ -411,7 +418,6 @@ def gui(store, release):
                 error_dialog(error_key, error)
             else:
                 done(result)
-        root.after(150,poll)
     def choose_ipa():
         source = filedialog.askopenfilename(title=text('choose_ipa'), filetypes=[(text('ios_app'), '*.ipa')], parent=root)
         if source:
@@ -429,11 +435,28 @@ def gui(store, release):
         background(lambda: play(store, release), stopped, 'start_error')
     def export():
         include = saves.get()
-        if include and not messagebox.askyesno(text('save_confirm'), text('save_confirm_body'), parent=root):
-            return
+        # Capture *all* Tk values here. Never read widgets on the worker or
+        # persist unstarted choices just to identify a diagnostics attachment.
+        selection = dict(device=device_names[device.get()], language=LANGUAGE_CODES[languages.current()],
+                         mods={flag: value.get() for flag, value in mod_values.items()},
+                         output_filter=FILTERS[filter_choice.get()], integer_scaling=integer.get(),
+                         fullscreen=fullscreen.get())
+        if include:
+            try:
+                bundle = store.bundle_for(selection)
+                diagnostics.require_checkpoint(bundle)
+            except Exception as error:
+                error_dialog('export_error', error)
+                return
+            labels = [text(key) for flag, key in MOD_OPTIONS
+                      if flag in (EXPANSION, ROGUELIKE, *TEST_PROFILES) and selection['mods'][flag]]
+            profile = ' + '.join(labels) if labels else text('base_campaign')
+            if not messagebox.askyesno(text('save_confirm'),
+                                       text('save_confirm_body', profile=profile), parent=root):
+                return
         path = filedialog.asksaveasfilename(title=text('export'), defaultextension='.zip', initialfile='HunterIsland-Diagnostics.zip', filetypes=[('ZIP','*.zip')], parent=root)
         if path:
-            background(lambda: diagnostics.export(store, path, include),
+            background(lambda: diagnostics.export(store, path, include, selection=selection),
                        lambda _: messagebox.showinfo(text('saved'), text('saved_body'), parent=root),
                        'export_error')
     def close():
@@ -447,7 +470,6 @@ def gui(store, release):
     root.protocol('WM_DELETE_WINDOW',close)
     update_language(settings)
     refresh()
-    poll()
     root.mainloop()
 
 def main(argv=None):

@@ -1,7 +1,7 @@
 name: Linux x64 preview
 on:
   push:
-    branches: [codex/linux-x64-preview30]
+    branches: [codex/linux-x64-preview30, codex/emulator-fixes-30-linux]
   workflow_dispatch:
 permissions:
   contents: read

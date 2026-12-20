@@ -23,7 +23,7 @@ static TRIALS: [Trial; 2] = [
     },
     Trial {
         prompts: ["HiEwigeseis1ActTitle","HiEwigeseis2ActTitle","HiEwigeseis3ActTitle"],
-        stages: ["Expedition.HiEwigeseis1","Expedition.HiEwigeseis2","Expedition.HiEwigeseis3"],
+        stages: ["Expedition.HiEwigeseis1","Expedition.HiEwigeseis2",super::CRYOWYRM_QUEST],
         signature_key: "Expedition.Lineup.Frost",
         restart_message: "HiFrostRestartQuestion",
     },

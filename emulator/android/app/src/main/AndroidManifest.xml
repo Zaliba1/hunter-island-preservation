@@ -5,7 +5,7 @@
     <!-- Local offline preservation: no INTERNET or shared-storage permission. -->
     <application android:allowBackup="false" android:fullBackupContent="false"
         android:hardwareAccelerated="true" android:icon="@drawable/icon_unofficial"
-        android:label="Hunter Island · touchHLE" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:label="${launcherLabel}" android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".LauncherActivity" android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden">
             <intent-filter>

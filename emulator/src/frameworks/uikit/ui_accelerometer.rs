@@ -138,20 +138,8 @@ pub(super) fn handle_accelerometer(env: &mut Environment) -> Option<Instant> {
             return Some(due_by);
         }
 
-        // See NSTimer implementation for a discussion of what this does.
-        // I don't know if iPhone OS uses this approach for accelerometer
-        // updates, but there's no obvious reason not to.
-        let overdue_by = now.duration_since(due_by);
-        // TODO: Use `.div_duration_f64()` once that is stabilized.
-        let advance_by = (overdue_by.as_secs_f64() / ns_interval).max(1.0).ceil();
-        assert!(advance_by == (advance_by as u32) as f64);
-        let advance_by = advance_by as u32;
-        if advance_by > 1 {
-            log_dbg!("Warning: Accelerometer is lagging. It is overdue by {}s and has missed {} interval(s)!", overdue_by.as_secs_f64(), advance_by - 1);
-        }
-        let advance_by = rust_interval.checked_mul(advance_by).unwrap();
-        let new_due_by = due_by.checked_add(advance_by).unwrap();
-        state.due_by = Some(new_due_by);
+        let overdue = now.duration_since(due_by);
+        state.due_by = Some(now + crate::game_clock::next_delay(overdue, rust_interval));
     } else {
         // In Resident Evil 4 the delegate is set before it fully initializes.
         // If the first message is sent immediately, it crashes.

@@ -88,8 +88,8 @@ class ImportTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 with Store(store.root).lock():pass
     def test_diagnostics_excludes_saves_and_arbitrary_guest_messages(self):
-        store=Store(self.root/'profile');store.bundle.mkdir(parents=True)
-        (store.bundle/'Save').write_bytes(b'private player save')
+        store=Store(self.root/'profile');(store.bundle/'Documents/saves0').mkdir(parents=True)
+        (store.bundle/'Documents/saves0/sv_1').write_bytes(b'private player save')
         store.logs.mkdir()
         (store.logs/'game.log').write_text("HunterIsland[0] PlayerName: personal-player panicked at private-message\nthread 'main' panicked at C:\\Users\\test-person\\private\\source.rs:4\n")
         path=diagnostics.export(store,self.root/'report.zip')
@@ -101,7 +101,7 @@ class ImportTests(unittest.TestCase):
             self.assertFalse(json.loads(archive.read('report.json'))['includes_saves'])
         explicit=diagnostics.export(store,self.root/'with-save.zip',True)
         with zipfile.ZipFile(explicit) as archive:
-            self.assertEqual(archive.read('guest-data/Save'),b'private player save')
+            self.assertEqual(archive.read('guest-data/Documents/saves0/sv_1'),b'private player save')
             manifest=json.loads(archive.read('manifest.json'))
             self.assertEqual(manifest['schema'],'hunter-game-save-debug-v1')
             self.assertEqual(manifest['bundle'],ipa.BUNDLE)
@@ -113,13 +113,13 @@ class ImportTests(unittest.TestCase):
                 self.assertEqual(record['sha256'],__import__('hashlib').sha256(data).hexdigest())
             self.assertIn('diagnostics/report.json',manifest['files'])
     def test_backup_contains_guest_data_only_and_preserves_game(self):
-        store=Store(self.root/'profile');store.bundle.mkdir(parents=True)
-        (store.bundle/'Save').write_bytes(b'player')
+        store=Store(self.root/'profile');(store.bundle/'Documents/saves0').mkdir(parents=True)
+        (store.bundle/'Documents/saves0/sv_1').write_bytes(b'player')
         (store.run/'HunterIsland.ipa').write_bytes(b'never export this')
         backup=store.backup()
         with zipfile.ZipFile(backup) as archive:
-            self.assertEqual(archive.namelist(),['guest-data/Save'])
-        self.assertEqual((store.bundle/'Save').read_bytes(),b'player')
+            self.assertEqual(archive.namelist(),['guest-data/Documents/saves0/sv_1','manifest.json'])
+        self.assertEqual((store.bundle/'Documents/saves0/sv_1').read_bytes(),b'player')
     def test_runtime_manifest_cannot_copy_user_data_and_checks_hashes(self):
         store=Store(self.root/'profile');release=self.root/'release';release.mkdir()
         files={name:dict(sha256='0'*64) for name in (store.runtime_name,'isolation-probe.exe','touchHLE_default_options.txt',

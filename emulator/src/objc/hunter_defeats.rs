@@ -245,7 +245,7 @@ fn begin(env: &mut Environment, battle: id) {
                 0
             };
             let boss = env.options.zalibas_expansion && quest != nil
-                && matches!(to_rust_string(env, quest).as_ref(), "Priory.DefeatTiamat" | "Expedition.Hiewigeseis3");
+                && last_stand_boss(&to_rust_string(env, quest));
             let tile = overworld.then(|| wild_tile(env, encounter, quest)).flatten()
                 .filter(|tile| update_statistics(env, |stats| stats.start(tile)));
             if env.options.capture_frames {
@@ -320,36 +320,53 @@ fn unlocked_achievements(env: &mut Environment) -> u32 {
     stats.field_unlocked(highest_hit, knockouts, &expansion)
 }
 
-fn last_arkadion_injured(env: &mut Environment, battle: id) -> bool {
+fn last_stand_boss(quest: &str) -> bool {
+    matches!(quest, "Priory.DefeatTiamat" | expedition_register::CRYOWYRM_QUEST)
+}
+
+fn last_stand(boss: bool, victory: bool, survivor: impl FnOnce() -> Option<(i32, i32)>) -> bool {
+    boss && victory && survivor().is_some_and(|(hp, max)| hp > 0 && hp < max)
+}
+
+// A party can expose the same member through both lists during a switch.
+// Query health only for distinct, non-summoned monsters. Stop at a second survivor.
+fn observe_survivor(
+    survivor: &mut Option<(id, i32)>,
+    member: id,
+    summon: id,
+    health: impl FnOnce() -> (i32, bool),
+) -> Option<()> {
+    if member != nil && member != summon && !survivor.is_some_and(|(who, _)| who == member) {
+        let (hp, dead) = health();
+        if !dead && hp > 0 {
+            if survivor.is_some() {
+                return None;
+            }
+            *survivor = Some((member, hp));
+        }
+    }
+    Some(())
+}
+
+fn sole_survivor_hp(env: &mut Environment, battle: id) -> Option<(i32, i32)> {
     let teams: id = msg![env; battle teams];
     let party: id = msg![env; teams firstObject];
     let active: id = msg![env; party monsterMembers];
     let reserves: id = msg![env; party replacements];
     let summon: id = msg![env; party summon];
-    let mut survivor = nil;
+    let mut survivor = None;
     for roster in [active, reserves] {
         let count: u32 = msg![env; roster count];
         for index in 0..count {
             let member: id = msg![env; roster objectAtIndex:index];
-            if member == nil || member == summon || member == survivor {
-                continue;
-            }
-            let hp: i32 = msg![env; member hp];
-            let dead: bool = msg![env; member dead];
-            if hp > 0 && !dead {
-                if survivor != nil {
-                    return false;
-                }
-                survivor = member;
-            }
+            observe_survivor(&mut survivor, member, summon, || {
+                (msg![env; member hp], msg![env; member dead])
+            })?;
         }
     }
-    if survivor == nil {
-        return false;
-    }
-    let hp: i32 = msg![env; survivor hp];
+    let (survivor, hp) = survivor?;
     let max: i32 = msg![env; survivor valueForCachedStat:0i32];
-    hp < max
+    Some((hp, max))
 }
 
 fn inflicted_hp_loss(hp: i32, delta: i32) -> u32 {
@@ -419,7 +436,7 @@ fn finish(env: &mut Environment, outcome: Option<Outcome>) {
             let save: id = msg_class![env; UserSavedData sharedInstance];
             () = msg![env; save safeSaveToFile];
         }
-        if boss && victory && last_arkadion_injured(env, battle) {
+        if last_stand(boss, victory, || sole_survivor_hp(env, battle)) {
             expedition_statistics::queue_last_stand(env);
         }
     } else if env.options.zalibas_expansion && opponent.is_some() {
@@ -480,6 +497,44 @@ fn increment(env: &mut Environment, kind: Defeat) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn last_stand_counts_reserves_and_ignores_duplicates_summons_and_dead_members() {
+        let summon = id::from_bits(4);
+        let living = id::from_bits(8);
+        let reserve = id::from_bits(12);
+        for first in [living, reserve] {
+            let mut found = None;
+            for skipped in [summon, nil] {
+                assert!(observe_survivor(&mut found, skipped, summon, || panic!()).is_some());
+            }
+            for health in [(0, false), (-2, false), (1, true)] {
+                assert!(observe_survivor(&mut found, living, summon, || health).is_some());
+                assert!(found.is_none());
+            }
+            assert!(observe_survivor(&mut found, first, summon, || (3, false)).is_some());
+            assert!(observe_survivor(&mut found, first, summon, || panic!()).is_some());
+            assert_eq!(found, Some((first, 3)));
+            let other = if first == reserve { living } else { reserve };
+            assert!(observe_survivor(&mut found, other, summon, || (1, false)).is_none());
+        }
+        assert!(!last_stand(false, true, || panic!()));
+        assert!(!last_stand(true, false, || panic!()));
+    }
+
+    #[test]
+    fn last_stand_needs_a_boss_victory_and_one_injured_survivor() {
+        for (quest, boss) in [("Priory.DefeatTiamat", true), ("Expedition.HiEwigeseis3", true),
+                              ("Expedition.HiEwigeseis2", false), ("", false)] {
+            assert_eq!(last_stand_boss(quest), boss);
+            for win in [false, true] {
+                for (survivor, injured) in [(Some((1, 200)), true), (Some((200, 200)), false),
+                                           (Some((0, 200)), false), (None, false)] {
+                    assert_eq!(last_stand(last_stand_boss(quest), win, || survivor), boss && win && injured);
+                }
+            }
+        }
+    }
 
     #[test]
     fn one_action_counts_distinct_defeated_targets() {

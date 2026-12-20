@@ -1,10 +1,17 @@
 plugins { id("com.android.application") version "8.10.1" }
 
+// Keep optional local QA installs separate from existing game data.
+val isolatedTest = providers.gradleProperty("hunterIsolatedTest").orNull == "true"
+
 android {
     namespace = "org.touchhle.android"
     compileSdk = 35
     defaultConfig {
         applicationId = "org.hunterislandpreservation.android"
+        if (isolatedTest) applicationIdSuffix = ".localtest"
+        buildConfigField("boolean", "ISOLATED_TEST", isolatedTest.toString())
+        manifestPlaceholders["launcherLabel"] = if (isolatedTest)
+            "Hunter Island · Local test" else "Hunter Island · touchHLE"
         minSdk = 26
         targetSdk = 35
         versionCode = 43

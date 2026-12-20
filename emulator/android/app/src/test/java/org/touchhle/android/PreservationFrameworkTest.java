@@ -67,6 +67,24 @@ public class PreservationFrameworkTest {
         Files.write(store.game().toPath(),new byte[]{1,2,3});
         try {store.game();fail("Modified IPA accepted");}catch(IOException expected){}
     }
+    @Test public void reimportRepairsOnlyTheDamagedIpaAndPreservesItOnFailure()throws Exception{
+        GameStore store=new GameStore(context);
+        byte[] source=fixture(IpaInspector.BUNDLE),broken={9,5,8};
+        store.importGame(register(source));File game=store.game();
+        store.importGame(register(source));
+        assertEquals(0,Objects.requireNonNull(game.getParentFile().listFiles((d,n)->n.endsWith(".damaged"))).length);
+        Files.write(game.toPath(),broken);
+        try {
+            GameStore.installVerified(game.toPath().resolveSibling("interrupted"),game.toPath(),store.settings().getString("sha256"));
+            fail("Missing replacement was accepted");
+        }catch(IOException expected){}
+        assertArrayEquals(broken,Files.readAllBytes(game.toPath()));
+        store.importGame(register(source));
+        assertArrayEquals(source,Files.readAllBytes(store.game().toPath()));
+        File[] copies=game.getParentFile().listFiles((d,n)->n.endsWith(".damaged"));
+        assertTrue(copies!=null && copies.length>0);
+        for(File f:copies)assertArrayEquals(broken,Files.readAllBytes(f.toPath()));
+    }
     @Test public void parallelImportIsRejectedWhilePrivateLockIsHeld() throws Exception {
         GameStore store=new GameStore(context);
         try(RandomAccessFile file=new RandomAccessFile(new File(context.getFilesDir(),"import.lock"),"rw");java.nio.channels.FileLock lock=file.getChannel().lock()) {
@@ -96,7 +114,7 @@ public class PreservationFrameworkTest {
             android.widget.CheckBox expansion = (android.widget.CheckBox) button(root, "Zalibas Expansion · Recommended by the developer");
             android.widget.CheckBox share = (android.widget.CheckBox) button(root, "Exp. Share (up to 25% for reserves)");
             android.widget.CheckBox hard = (android.widget.CheckBox) button(root, "Hardmode V6 for Hunter, story and arena battles");
-            android.widget.CheckBox extra = (android.widget.CheckBox) button(root, activity.getString(R.string.additional_arena_fights));
+            android.widget.CheckBox extra = (android.widget.CheckBox) button(root, "Additional Arena Fights (Hardmode V6)");
             assertFalse(share.isChecked());
             share.setChecked(true);
             assertNotNull(roguelike);
@@ -111,6 +129,7 @@ public class PreservationFrameworkTest {
             assertFalse(hard.isEnabled());
             assertTrue(extra.isChecked());
             assertFalse(extra.isEnabled());
+            assertEquals("Additional Arena Fights (Hardmode V6) · Included in the Expansion", extra.getText().toString());
             assertTrue(cooldown.isChecked());
             assertTrue(expansion.isChecked());
             List<String> arguments = new ArrayList<>();
@@ -137,7 +156,7 @@ public class PreservationFrameworkTest {
     @Test public void launcherModsDefaultOffAndReachTheGameIndependently() {
         String[] labels = {
             "Zalibas Expansion · Recommended by the developer",
-            "Find rare starter dragons more often (5% per wild battle)",
+            "Starter dragons at their four locations (5% per wild battle)",
             "Exchange silver for gold (50:1)",
             "Skip the 12-hour arena wait · Recommended by the developer",
             "Full collection and resources (separate save copy)",
@@ -344,7 +363,11 @@ public class PreservationFrameworkTest {
         }
     }
     @Test public void apkPermissionsAndGameActivityStayPrivate() throws Exception {
-        String name=context.getPackageName();assertEquals("org.hunterislandpreservation.android",name);
+        String name=context.getPackageName();
+        assertEquals("org.hunterislandpreservation.android"+(BuildConfig.ISOLATED_TEST?".localtest":""),name);
+        assertEquals(BuildConfig.APPLICATION_ID,name);
+        String label=context.getApplicationInfo().loadLabel(context.getPackageManager()).toString();
+        assertEquals(BuildConfig.ISOLATED_TEST?"Hunter Island · Local test":"Hunter Island · touchHLE",label);
         assertEquals(0,context.getApplicationInfo().flags&ApplicationInfo.FLAG_ALLOW_BACKUP);
         assertFalse(context.getPackageManager().getActivityInfo(new ComponentName(context,MainActivity.class),0).exported);
         assertFalse(context.getPackageManager().getActivityInfo(new ComponentName(context,LicenseActivity.class),0).exported);

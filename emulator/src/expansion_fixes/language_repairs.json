@@ -1,0 +1,2179 @@
+{
+  "de": {
+    "source_sha256": "442c4ff9c7dcb7da5c91a0bc824997174c7c2d731df202910a354ff5697c044b",
+    "replace": {
+      "AddMonsterHelpFormatKey": "Erschafft 1 %@ mit %@ der HP seines Erschaffers.",
+      "AllDeadMessageKey": "Du kehrst in die zuletzt besuchte Stadt zurück. Dort sind deine Archedions wieder kampfbereit.",
+      "ArenaHighestLicenseChatKey": "Du hast bereits den höchsten Jägerrang.",
+      "ArenaNoLicenseChatKey": "Du hast noch keinen Jägerrang. Lege die Rangprüfung an einem Deucalion-Außenposten ab.",
+      "AssistantAweChat1Key": "&@$$Assistant$$&@Wow, hier sind ja jede Menge Leute. Pass auf, dass du dich nicht verirrst! Wir müssen den Deucalion-Außenposten finden.",
+      "BanditOasisIntroChat4Key": "&@Teresa&@Hol die Quelle für uns zurück! Nimm den westlichen Weg aus Darandal. Folge ihm nach Süden und halte dich dann östlich. Möge Deucalion mit dir sein!",
+      "BattleLostHint10MessageKey": "Verteidigung mindert physischen Schaden, Widerstand mindert magischen Schaden. Tippe im Kampf auf das i unter einer Fähigkeit, um ihre Angriffsart zu sehen.",
+      "BattleLostHint10TitleKey": "Physisch oder magisch?",
+      "BattleLostHint11MessageKey": "Je besser der Rang eines Archedions ist, desto höher ist seine Chance auf eine Bonusaktion. E ist der niedrigste Rang, S der höchste.",
+      "BattleLostHint11TitleKey": "Bonusaktionen",
+      "BattleLostHint12MessageKey": "Fähigkeiten wie Teamflamme werden stärker, wenn Verbündete dasselbe Element wie der Anwender haben.",
+      "BattleLostHint12TitleKey": "Gemeinsames Element",
+      "BattleLostHint13MessageKey": "Mit Feuerblase opfert sich der Anwender, um seine Verbündeten vor Feuerschaden zu schützen. Nach zwei Treffern endet der Schutz. Auch andere Elemente zählen mit.",
+      "BattleLostHint13TitleKey": "Schutz vor Feuer",
+      "BattleLostHint14MessageKey": "Wird ein Archedion mit Schockhaut besiegt, kann es Gegner betäuben. Prüfe die Chance und die betroffenen Ziele vor deinem Angriff.",
+      "BattleLostHint14TitleKey": "Schockhaut",
+      "BattleLostHint15MessageKey": "Eine Betäubung erhöht die Wartezeit in TU. Der Gegner kommt später zum Zug. Manche Gegner sind gegen bestimmte Betäubungen immun.",
+      "BattleLostHint15TitleKey": "Betäubung",
+      "BattleLostHint16MessageKey": "Manche Archedions vergiften, betäuben oder verletzen Gegner, wenn sie besiegt werden. Beende den Kampf mit dem letzten Treffer, um den Blutzoll zu vermeiden.",
+      "BattleLostHint16TitleKey": "Blutzoll",
+      "BattleLostHint1MessageKey": "Versuch es mit einer Nebenquest. Du erhältst sie am Deucalion-Außenposten.",
+      "BattleLostHint1TitleKey": "Bei der Hauptquest festgefahren?",
+      "BattleLostHint2MessageKey": "Mit einer besseren Okarina kannst du mehr Archedions mitnehmen. Vergleiche das Angebot der Geschäfte. Viele Okarinas kannst du mit Silber bezahlen.",
+      "BattleLostHint2TitleKey": "Mehr Archedions mitnehmen",
+      "BattleLostHint3MessageKey": "Fange unterwegs neue Archedions. So kannst du dein Team an die Gegner im nächsten Gebiet anpassen.",
+      "BattleLostHint3TitleKey": "Zu starke wilde Archedions?",
+      "BattleLostHint4MessageKey": "In der Stadt kannst du Archedions zwischen deinem Team und deiner Reserve austauschen.",
+      "BattleLostHint4TitleKey": "Team und Reserve",
+      "BattleLostHint5MessageKey": "Für viele Nebenquests bekommst du Silber oder Gold. Schau am Deucalion-Außenposten vorbei.",
+      "BattleLostHint5TitleKey": "Du brauchst Silber oder Gold?",
+      "BattleLostHint6MessageKey": "Tippe auf der Karte unten links auf die braune Schriftrolle. Dort findest du deine laufenden Quests.",
+      "BattleLostHint6TitleKey": "Was ist dein nächstes Ziel?",
+      "BattleLostHint7MessageKey": "Tippe auf der Karte unten links auf das Stadtsymbol, um sofort zur letzten besuchten Stadt zurückzukehren.",
+      "BattleLostHint7TitleKey": "Zurück zur Stadt",
+      "BattleLostHint8MessageKey": "Bestehe die Rangprüfung am Deucalion-Außenposten, um einen weiteren Platz in deinem Team freizuschalten.",
+      "BattleLostHint8TitleKey": "Ein weiterer Platz im Team",
+      "BattleLostHint9MessageKey": "Prüfe die Elemente des Gegners. Ändere die Reihenfolge deiner Archedions, damit du mit einem Vorteil in den Kampf startest.",
+      "BattleLostHint9TitleKey": "Ein Gegner macht dir zu schaffen?",
+      "BeforeKey": "Vorher",
+      "BestScoreDIBlueCompletionMessageKey": "Du hast %0.1f%% erreicht [Rang %d]",
+      "BestScoreDIBlueInfiniteDungeonMessageKey": "Neue tiefste Ebene %d [Rang %d]",
+      "BestScoreFormatKey": "Du hast Ebene %d erreicht [Rang %d]",
+      "BringElementToFrontFormatKey": "Holt Archedions dieses Elements nach vorn.",
+      "BuffDurationFormatKey": "Dauer: %d TU",
+      "BuffRelectedToAttackerKey": "Ändert die Werte des Angreifers:",
+      "CallMonsterFormatKey": "Fügt deinem Team ein %@ hinzu.",
+      "CapturePopupTitleKey": "Fangoptionen",
+      "Choose": "Wählen",
+      "ChooseMonsterToBringToMI": "Dieses Archedion übertragen",
+      "ClaimEventPrizeConnectFailQuestionMessageKey": "Die Belohnung konnte nicht abgeholt werden. Dafür ist eine Verbindung zum ursprünglichen Onlinedienst erforderlich. Erneut versuchen?",
+      "ClaimEventPrizeConnectFailQuestionTitleKey": "Verbindung fehlgeschlagen",
+      "ClaimEventPrizeConnectFailSecondQuestionMessageKey": "Keine Verbindung zum Onlinedienst. Prüfe deine Verbindung und tippe auf „Ja“, um es erneut zu versuchen.",
+      "ClaimEventPrizeConnectFailSecondQuestionTitleKey": "Verbindung fehlgeschlagen",
+      "CodeAlreadyCreatedMessageKey": "Du hast bereits einen Übertragungscode. Er befindet sich in der Zwischenablage.",
+      "CodeAlreadyCreatedTitleKey": "Übertragungscode bereits vorhanden",
+      "CodeAlreadyUsedMessageKey": "Dein bereits erstellter Code wurde eingelöst. Du kannst einen Übertragungscode nur einmal verwenden.",
+      "CodeAlreadyUsedTitleKey": "Code bereits verwendet",
+      "CodeCreatedMessageKey": "Der Übertragungscode wurde erstellt und in die Zwischenablage kopiert.",
+      "CodeCreatedTitleKey": "Code erstellt. Bewahre ihn sicher auf.",
+      "CodeErrorMessageKey": "Der Übertragungscode konnte nicht erstellt werden.",
+      "CodeErrorTitleKey": "Fehler beim Erstellen des Codes",
+      "ConfirmTurnSkipMessageKey": "Soll dieses Archedion seinen Zug überspringen?",
+      "ConfirmTurnSkipTitleKey": "Zug überspringen?",
+      "ConfuseEffectFormatKey": "Verwirrt das Ziel für %d TU. Es setzt gelegentlich aus.",
+      "ConnectionFailure": "Verbindung fehlgeschlagen",
+      "CreatingCodeMessageKey": "Übertragungscode wird erstellt …",
+      "CreatingCodeTitleKey": "Bitte warten",
+      "DescriptionDamageFormatKey": "Schaden: %@ (%@, %@)",
+      "DescriptionDamageOverTimeFormatKey": "Schaden über die gesamte Dauer: %@ (%@)",
+      "DescriptionHealingFormatKey": "Stellt %@ HP wieder her.",
+      "DeucalionIntroChat1Key": "&@Maria&@Willkommen am Deucalion-Außenposten von Agramis! Wie kann ich dir helfen?",
+      "DeucalionIntroChat3Key": "&@Maria&@Verstehe. Wir prüfen deine Fähigkeiten als Jäger in einem kurzen Test. Ich hole den Prüfer.",
+      "DeucalionTestEndChat1Key": "&@Maria&@Herzlichen Glückwunsch! Du bist jetzt ein anerkannter Jäger. Der Orden Deucalions steht hinter dir.",
+      "DragonIslandTournamentKey": "Kampfarena",
+      "DrainHealthFormatKey": "Stellt %d%% des verursachten Schadens als HP wieder her.",
+      "EsapidAwakenedChat9Key": "&@$$Assistant$$&@Verzagt nicht, Eure Hoheit! Vielleicht können wir Esapid noch aufhalten!",
+      "EvolvesAtFormatKey": "Entwickelt sich auf Stufe %d.",
+      "FeedToButtonKey": "Verfüttern",
+      "FeverSpinsNeededFormatKey": "Noch %d Drehungen bis zum Fieber!",
+      "FindBabeCompleteChat3Key": "&@Misha&@Ach, wer ist denn mein kleiner Schatz? Wer ist mein süßes kleines Archedion?",
+      "FinishTournamentKey": "Preis abholen",
+      "FirstBattleTutorialKey": "Wische, um anzugreifen",
+      "FirstCaptureTutorialKey": "Tippe auf die Archetafel",
+      "GessChat1Key": "&@Gess&@Darf ich offen sein? König Harold ist ein Idiot. Sein Sohn, Prinz Beo, ist ein netter Kerl. Hoffentlich löst er seinen Vater bald ab.",
+      "GuidoChat1Key": "&@Guido&@Ich brauche dringend Geld... Ihr Jäger habt es gut! Wenn ihr knapp bei Kasse seid, erledigt ihr einfach ein paar Aufträge für den Deucalion-Außenposten.",
+      "HasteBuffFormatKey": "Erhöht das Tempo um %d%%",
+      "HasteDebuffFormatKey": "Senkt das Tempo um %d%%.",
+      "HeroDisplay.LicenseChatKey": "Mit jedem neuen Jägerrang erhältst du einen weiteren Platz in deinem Team. Die Rangprüfung legst du am Deucalion-Außenposten ab.",
+      "HuntWolvesStartChat2Key": "&@$$Assistant$$&@Sieh mal, ein Lobo-Rudel! Das ist bestimmt das Rudel, das wir für den Außenposten jagen sollen!",
+      "HunterLodeDescriptionChat1Key": "&@Maria&@Diese Insignie merkt sich, welche Städte du besucht hast. Über die Portale kannst du zwischen ihnen hin- und herreisen.",
+      "KhaleaNiceChat1Key": "&@Khalea&@Glückwunsch! Das war ein beeindruckendes Finale. Du hast das Duell fair gewonnen und darfst jetzt am Mount Rakken nach einer Schuppe des Flame Tyrant suchen.",
+      "LossPrizeFormatKey": "Niederlage: %@",
+      "MagnifyIfAloneFormatKey": "%2.2f%%%@, wenn dieses Archedion allein kämpft.",
+      "MagnifyMyKillsFormatKey": "%2.2f%%%@ für jeden Gegner, den dieses Archedion im Kampf besiegt.",
+      "MagnifyPerEnemeyWithMyElementFormatKey": "%2.2f%% pro Gegner mit demselben Element.",
+      "MagnifyPerEnemyCasualtyFormatKey": "%2.2f%%%@ pro besiegtem Gegner im Kampf.",
+      "MagnifyPerEnemyReserveMonsterFormatKey": "%2.2f%% pro Archedion in der gegnerischen Aufstellung.",
+      "MagnifyPerFriendWithDifferentElementFormatKey": "%2.2f%% für jeden Verbündeten mit einem anderen Element.",
+      "MagnifyPerFriendWithMyElementFormatKey": "%2.2f%% für jeden Verbündeten mit demselben Element.",
+      "MagnifyPerFriendlyCasualtyFormatKey": "%2.2f%%%@ pro besiegtem Verbündeten im Kampf.",
+      "MagnifyPerFriendlyReserveMonsterFormatKey": "%2.2f%% pro Archedion in deiner Aufstellung.",
+      "MagnifyPerTUMultiplierFormatKey": "%2.2f%% pro TU bis zum nächsten Zug des Ziels.",
+      "MagnifyTeamMembersFormatKey": "%2.2f%%%@ pro Verbündetem in deiner Aufstellung.",
+      "MagnifyTimeInCombatFormatKey": "%2.2f%%%@ pro 100 TU im Kampf.",
+      "MigrationErrorMessageKey": "Bei der Übertragung ist ein unbekannter Fehler aufgetreten. Wende dich an den Support.",
+      "MigrationErrorTitleKey": "Unbekannter Fehler",
+      "MissingCattleStart1Chat2Key": "&@$$Assistant$$&@Hier sind ja jede Menge Goldlambs! Das muss die Herde des Schäfers sein, den wir am Deucalion-Außenposten getroffen haben. Verstecken wir uns und halten die Augen offen. Mit etwas Glück sehen wir den Übeltäter.",
+      "MonsterLevelUpNotificationTitleKey": "Levelaufstieg!",
+      "MoreGamesPopupTitleKey": "Weitere Spiele",
+      "NewLicenseMessageKey": "Du hast einen höheren Jägerrang erreicht.",
+      "NewLicenseTitleKey": "Neuer Jägerrang!",
+      "NoBattingOrderTitleKey": "Keine Verstärkung mehr",
+      "NoEventToRefreshMessageKey": "Versuche es später erneut. Die Anzeige lässt sich erst aktualisieren, wenn eine neue Mission verfügbar ist.",
+      "NoEventToRefreshTitleKey": "Keine neue Mission",
+      "NoQuestsMessageKey": "Du hast keine aktiven Quests. Für neue Aufträge besuche den Deucalion-Außenposten in einer Stadt. Du erkennst ihn am geflügelten Schwert.",
+      "NotEnoughMonstersToMigrateMessageKey": "Du hast zu wenige Archedions, die übertragen werden dürfen. In den Neuigkeiten erfährst du, welche Arten dafür infrage kommen.",
+      "NotEnoughMonstersToMigrateTitleKey": "Zu wenige Archedions für die Übertragung",
+      "NumberFreindlyTargetsFormatKey": "Wählbare Verbündete: bis zu %d.",
+      "OkButtonKey": "OK",
+      "ParalyzeEffectFormatKey": "Lähmt das Ziel für %d TU. Es kann nicht handeln.",
+      "QuestBanditOasisProgressKey": "Besiege die Banditen an der Quelle (%d/%d)",
+      "QuestCaptureTheKingProgressKey": "Verhafte König Harold (%d/%d)",
+      "QuestCaravanRaidTitleKey": "Überfall aus der Luft",
+      "QuestCollectionChallenge1ProgressKey": "Sammle %d Archedions (%d/%d)",
+      "QuestCommotionProgressKey": "Untersuche den Tumult (%d/%d)",
+      "QuestDefeatPiratesTitleKey": "Jäger ahoi!",
+      "QuestDefeatSamuraiProgressKey": "Besiege die Flamurai-Armee (%d/%d)",
+      "QuestDefendDockProgressKey": "Verteidige das Dock gegen die Piraten (%d/%d)",
+      "QuestDefendWallProgressKey": "Verteidige die Westmauer (%d/%d)",
+      "QuestFindHideOutProgressKey": "Finde das Räuberversteck (%d/%d)",
+      "QuestFindSanti2TitleKey": "Wanderer's Grove",
+      "QuestGhostStealProgressKey": "Besiege den Jäger mit den Spookys (%d/%d)",
+      "QuestGoDuelProgressKey": "Besiege den Jäger und beende den Streit (%d/%d)",
+      "QuestGoToCrescentProgressKey": "Reise nach Reijin Keep",
+      "QuestGoToKallakuTitleKey": "Die Prinzessin eskortieren",
+      "QuestGreedyHerderProgressKey": "Besiege den gierigen Hirten (%d/%d)",
+      "QuestHuntAntsProgressKey": "Räuchere das Firesoldier-Nest aus (%d/%d)",
+      "QuestHuntAntsTitleKey": "Angriff auf das Nest",
+      "QuestHuntArcaneDragonProgressKey": "Jage Arkwing (%d/%d)",
+      "QuestHuntArmorbirdsProgressKey": "Jage das Knighthawk-Paar (%d/%d)",
+      "QuestHuntDeerProgressKey": "Jage die Snowstag-Herde (%d/%d)",
+      "QuestHuntHolyDragonProgressKey": "Besiege Angelon (%d/%d)",
+      "QuestHuntMammutProgressKey": "Jage die Mammut-Herde (%d/%d)",
+      "QuestHuntSharksProgressKey": "Jage den Sabreshark-Schwarm (%d/%d)",
+      "QuestHuntSharksTitleKey": "Gefährliche Kiefer",
+      "QuestHuntWindbirdsTitleKey": "Geflügelter Jäger",
+      "QuestHuntWolvesProgressKey": "Jage das Lobo-Rudel (%d/%d)",
+      "QuestIcebearPackProgressKey": "Jage das Freezebear-Rudel (%d/%d)",
+      "QuestLizanCavernBanditsProgressKey": "Besiege die Banditen in der Lizan Cavern (%d/%d)",
+      "QuestLoyalistRemnantsProgressKey": "Besiege Harolds letzte Anhänger (%d/%d)",
+      "QuestMeetFrankProgressKey": "Triff Franz in Deucalis",
+      "QuestNobleDaughterProgressKey": "Finde Lucina (%d/%d)",
+      "QuestPoisoningLakeDanarProgressKey": "Finde die Ursache der Vergiftung (%d/%d)",
+      "QuestPyramidExcavationProgressKey": "Stoppe die illegalen Ausgrabungen in der Azid Ziggurat (%d/%d)",
+      "QuestRegisterAtAgramisOutpostProgressKey": "Besuche den Deucalion-Außenposten in Agramis",
+      "QuestSaffadelNobleProgressKey": "Trainiere den Sohn des Adligen (%d/%d)",
+      "QuestSeacowHunterProgressKey": "Stoppe den Moogong-Schmuggler (%d/%d)",
+      "QuestSearchForTheScaleProgressKey": "Finde die Schuppe des Flame Tyrant (%d/%d)",
+      "QuestShadowDragonProgressKey": "Jage Necrodrake (%d/%d)",
+      "QuestStopStampedeProgressKey": "Jage die Bosshorn-Herde (%d/%d)",
+      "QuestTestChubbyProgressKey": "Teste das Fusions-Archedion westlich von Yelan (%d/%d)",
+      "QuestTestWindWolfProgressKey": "Teste das Fusions-Archedion südöstlich von Darandal (%d/%d)",
+      "QuestTrainingForRevengeProgressKey": "Besiege den aggressiven Jäger (%d/%d)",
+      "QuestWeidmanLabProgressKey": "Finde Weidmans Labor (%d/%d)",
+      "QuestWoodThiefProgressKey": "Besiege den Holzdieb (%d/%d)",
+      "QuestWoodThiefTitleKey": "Der Holzdieb",
+      "QuestYoungHunterProgressKey": "Besiege den jungen Jäger (%d/%d)",
+      "RankOneIntroChat1Key": "&@Priesterin&@Bereit für die Prüfung zum ersten Jägerrang? Bei jeder Prüfung kämpfst du gegen ein Mitglied der Order. Keine Sorge, die erste Prüfung ist leicht. Du schaffst das!",
+      "RecklessAttackFormatKey": "Erleidet selbst %d%% des verursachten Schadens.",
+      "RegisteringChat1Key": "&@Casper&@Jetzt musst du dich nur noch als Jäger registrieren. Reise nach Norden bis nach Agramis und besuche den Deucalion-Außenposten. Dort hilft man dir bei der Anmeldung.",
+      "ReigChat2Key": "&@Reig&@Wir müssen am hiesigen Deucalion-Außenposten nach Jägern suchen, die uns diese Unruhestifter vom Hals schaffen.",
+      "RenderableAClawsAllNameKey": "Krallenhagel",
+      "RenderableAClawsNameKey": "Flinke Klaue",
+      "RenderableAcidstrikeNameKey": "Säurehieb",
+      "RenderableAirnullNameKey": "Luftschild",
+      "RenderableAlertNameKey": "Alarm",
+      "RenderableAllNoGuardNameKey": "Teamkraft",
+      "RenderableAllyBashNameKey": "Teamstoß",
+      "RenderableAllyClawNameKey": "Teamklaue",
+      "RenderableAllyCragNameKey": "Teamfels",
+      "RenderableAllyDarkNameKey": "Teamschatten",
+      "RenderableAllyFistAllNameKey": "Fausthagel",
+      "RenderableAllyFistNameKey": "Teamfaust",
+      "RenderableAllyFlameAllNameKey": "Flammenmeer",
+      "RenderableAllyFlameNameKey": "Teamflamme",
+      "RenderableAllyFloodNameKey": "Teamflut",
+      "RenderableAllyFrostAllNameKey": "Frostwelle",
+      "RenderableAllyFrostNameKey": "Teamfrost",
+      "RenderableAllyHolyNameKey": "Teamlicht",
+      "RenderableAllySlashNameKey": "Teamhieb",
+      "RenderableAllySparkNameKey": "Teamfunke",
+      "RenderableAllySpearNameKey": "Teamspeer",
+      "RenderableAllyStoneNameKey": "Teamstein",
+      "RenderableAllyWhipNameKey": "Teampeitsche",
+      "RenderableAllyWindAllNameKey": "Windfront",
+      "RenderableAllyWindNameKey": "Teamwind",
+      "RenderableAlphaRageNameKey": "Alphawut",
+      "RenderableAngelBaneNameKey": "Engelsbann",
+      "RenderableArcanePunchNameKey": "Sternfaust",
+      "RenderableAttackLastWillNameKey": "Letzte Wut",
+      "RenderableBPeckAllNameKey": "Schnabelhagel",
+      "RenderableBPeckDoubleNameKey": "Doppelstich",
+      "RenderableBSpikesNameKey": "Dornschuss",
+      "RenderableBTackleNameKey": "Kopfstoß",
+      "RenderableBThrustNameKey": "Spieß",
+      "RenderableBlackoutNameKey": "Verdunklung",
+      "RenderableBloodChaosNameKey": "Chaosmagie",
+      "RenderableBrashBeatAllNameKey": "Amoklauf",
+      "RenderableBrashBeatNameKey": "Risikoschlag",
+      "RenderableBrashFireNameKey": "Blutfeuer",
+      "RenderableBrillianceAllTeamsNameKey": "Lichtgewalt",
+      "RenderableCBiteDoubleNameKey": "Doppelbiss",
+      "RenderableCPunchNameKey": "Doppelstoß",
+      "RenderableCTackleAllNameKey": "Überrollen",
+      "RenderableCallShadowNameKey": "Schattenruf",
+      "RenderableChainBeakNameKey": "Schnabelkette",
+      "RenderableChainBladeNameKey": "Klingenkette",
+      "RenderableChainBurstNameKey": "Stoßkette",
+      "RenderableChainClawNameKey": "Klauenkette",
+      "RenderableChainFistNameKey": "Faustkette",
+      "RenderableChainHolyNameKey": "Lichtkette",
+      "RenderableChainPlantNameKey": "Rankenkette",
+      "RenderableChainSparkNameKey": "Funkenkette",
+      "RenderableCrashNameKey": "Aufprall",
+      "RenderableCrazyFistNameKey": "Rasende Faust",
+      "RenderableDDeathSlashAllNameKey": "Gemetzel",
+      "RenderableDSlashAllNameKey": "Klingentanz",
+      "RenderableDSlashDoubleNameKey": "Doppelklinge",
+      "RenderableDeathnullNameKey": "Dunkelschild",
+      "RenderableDeathvoidNameKey": "Dunkelblase",
+      "RenderableDetonateNameKey": "Sprengung",
+      "RenderableDoomAllNameKey": "Weltenende",
+      "RenderableDuskNameKey": "Dämmerung",
+      "RenderableEPunchAllNameKey": "Schmettern",
+      "RenderableEarthAllTeamsNameKey": "Erdgewalt",
+      "RenderableEarthThrustNameKey": "Erdspieß",
+      "RenderableElectrocuteNameKey": "Blitzschlag",
+      "RenderableEnemyAllyHolyNameKey": "Lichtduell",
+      "RenderableEnemyAllySpearNameKey": "Speerduell",
+      "RenderableFireAllTeamsNameKey": "Feuergewalt",
+      "RenderableFireSlashDoubleNameKey": "Feuerklingen",
+      "RenderableFirenullNameKey": "Feuerschild",
+      "RenderableFirestormNameKey": "Feuersturm",
+      "RenderableFistAllTeamsNameKey": "Urgewalt",
+      "RenderableForceGuardianNameKey": "Sündenbock",
+      "RenderableFuryFistsNameKey": "Wutfäuste",
+      "RenderableGaleNameKey": "Sturmböe",
+      "RenderableGlareNameKey": "Blendlicht",
+      "RenderableGloomNameKey": "Düsternis",
+      "RenderableHardenNameKey": "Härten",
+      "RenderableHexNameKey": "Verhexen",
+      "RenderableHoarfrostNameKey": "Raureif",
+      "RenderableHolynullNameKey": "Lichtschild",
+      "RenderableHolyvoidNameKey": "Lichtblase",
+      "RenderableHydrocrashNameKey": "Wassersturz",
+      "RenderableIceBurstNameKey": "Eissplitter",
+      "RenderableKnockbackAllNameKey": "Verbannung",
+      "RenderableKnockbackNameKey": "Rückstoß",
+      "RenderableLastStandNameKey": "Letzte Kraft",
+      "RenderableLastWillNameKey": "Letzter Wille",
+      "RenderableLifeFlipNameKey": "Teamumkehr",
+      "RenderableLifeFlipSingleNameKey": "HP-Umkehr",
+      "RenderableLooseTurnKey": "Zug aussetzen",
+      "RenderableMetalSlashAllNameKey": "Stahlklinge",
+      "RenderableMetalSlashNameKey": "Stahlhieb",
+      "RenderableMetallizeNameKey": "Metallisieren",
+      "RenderableMultiFangNameKey": "Xenobiss",
+      "RenderableMultiFlameNameKey": "Xenoflamme",
+      "RenderableMultiSlashNameKey": "Xenohieb",
+      "RenderableMultiThrustNameKey": "Xenostoß",
+      "RenderableMultiWaterNameKey": "Xenowelle",
+      "RenderableMysticBaneNameKey": "Mystikerbann",
+      "RenderableNightfallNameKey": "Nachteinbruch",
+      "RenderableNoGuardNameKey": "Krafttausch",
+      "RenderableNoResistAllNameKey": "Teammagie",
+      "RenderableNoResistNameKey": "Magietausch",
+      "RenderableNoidBaneNameKey": "Menschenbann",
+      "RenderableOfferingNameKey": "Opfergabe",
+      "RenderableOffspringNameKey": "Nachwuchs",
+      "RenderableOtherBaneNameKey": "Sonderjagd",
+      "RenderableParalyzeNameKey": "Betäubung",
+      "RenderablePoisonBiteNameKey": "Giftbiss",
+      "RenderablePoisonRamNameKey": "Giftstoß",
+      "RenderableRageModeNameKey": "Kraftgabe",
+      "RenderableReincarnateNameKey": "Wiedergeburt",
+      "RenderableRockSlamNameKey": "Felsschlag",
+      "RenderableRuinstrikeNameKey": "Trümmerhieb",
+      "RenderableSendbackNameKey": "Zurücksenden",
+      "RenderableShockwaveNameKey": "Schockwelle",
+      "RenderableSlowChainBurstNameKey": "Fesselschlag",
+      "RenderableSlowChainIceNameKey": "Eisfessel",
+      "RenderableSlowCrashNameKey": "Bremsstoß",
+      "RenderableSlowFrostNameKey": "Eiseskälte",
+      "RenderableSoulEaterNameKey": "Seelenfresser",
+      "RenderableSparkNameKey": "Funke",
+      "RenderableSparkThrowNameKey": "Schockwurf",
+      "RenderableSparkcrashNameKey": "Funkenstoß",
+      "RenderableSparkpeckNameKey": "Blitzschnabel",
+      "RenderableStarcrashNameKey": "Sternsturz",
+      "RenderableStarfallNameKey": "Sternenfall",
+      "RenderableStunGiftNameKey": "Schockgabe",
+      "RenderableStunPunchAllNameKey": "Schockfaust",
+      "RenderableStunShockerNameKey": "Schockjäger",
+      "RenderableStunSkinNameKey": "Schockhaut",
+      "RenderableSurvivorNameKey": "Durchhalten",
+      "RenderableTailwindNameKey": "Rückenwind",
+      "RenderableThornsNameKey": "Vergeltung",
+      "RenderableThroAllNameKey": "Katapult",
+      "RenderableThunderclapNameKey": "Donnerknall",
+      "RenderableTimestrikeNameKey": "Zeitschlag",
+      "RenderableTwinBlastNameKey": "Doppelsalve",
+      "RenderableUltimateStrikeNameKey": "Endschlag",
+      "RenderableVolatileNameKey": "Instabil",
+      "RenderableVortexNameKey": "Wirbel",
+      "RenderableWaneallNameKey": "Ermattung",
+      "RenderableWanebreakNameKey": "Doppeldruck",
+      "RenderableWanestrikeNameKey": "Zermürben",
+      "RenderableWeakenshotNameKey": "Schwächen",
+      "RenderableWhirlpoolNameKey": "Strudel",
+      "RenderableWhirlwindNameKey": "Wirbelwind",
+      "RenderableWingscorchNameKey": "Flügelbrand",
+      "RevengeStunFormatKey": "Verzögert den nächsten Zug des Ziels um %d TU.",
+      "RevengeTypeFormatKey": "Blutzoll betrifft %@ [%d%% Chance]. Endet der Kampf mit diesem Treffer, bleibt der Effekt aus.",
+      "SacrificeFormatKey": "Opfert das letzte Archedion in deiner Aufstellung, das nicht aktiv kämpft. Pro Stufe des Opfers steigt die Wirkung um %0.1f%%.",
+      "SaveGameProblemMessageKey": "Dieser Spielstand lässt sich nicht laden (%@). Behalte die Datei und prüfe vor Änderungen deine Sicherungen.",
+      "SaveGameProblemTitleKey": "Fehler beim Laden",
+      "SaveRollbackFailMessageKey": "Das Spiel konnte auch keinen früheren Speicherpunkt laden. Behalte die vorhandenen Dateien und prüfe die Sicherungen im Launcher.",
+      "SaveRollbackFailTitleKey": "Wiederherstellung fehlgeschlagen",
+      "SelfOnlyAbilityKey": "Diese Fähigkeit wirkt nur auf den Anwender.",
+      "ShowGemChat5Key": "&@Amil&@Übrigens möchte ein Mann namens Franz mit euch sprechen. Er wartet am hiesigen Deucalion-Außenposten auf euch. Nochmals vielen Dank für alles, was ihr für uns getan habt.",
+      "SleepEffectFormatKey": "Schläfert das Ziel für %d TU ein. Schaden weckt es auf.",
+      "SlowEffectFormatKey": "Senkt das Tempo des Ziels auf %d%% des Normalwerts.",
+      "SpendSilverAbilityFormatKey": "Kostet %d Silber und erhöht den Schaden um %d%%.",
+      "StatAirBoostDescriptionKey": "Positive Werte erhöhen die Kampfwerte von Luft-Archedions. Negative Werte bleiben ohne Wirkung.",
+      "StatArcaneBoostDescriptionKey": "Positive Werte erhöhen die Kampfwerte von elementlosen Archedions. Negative Werte bleiben ohne Wirkung.",
+      "StatBuffFormatKey": "%@ steigt um %d.",
+      "StatDeathBoostDescriptionKey": "Positive Werte erhöhen die Kampfwerte von Schatten-Archedions. Negative Werte bleiben ohne Wirkung.",
+      "StatDeathBoostInfoTitleKey": "Schatten-Booster",
+      "StatDebuffFormatKey": "%@ sinkt um %d.",
+      "StatEarthBoostDescriptionKey": "Positive Werte erhöhen die Kampfwerte von Erd-Archedions. Negative Werte bleiben ohne Wirkung.",
+      "StatFireBoostDescriptionKey": "Positive Werte erhöhen die Kampfwerte von Feuer-Archedions. Negative Werte bleiben ohne Wirkung.",
+      "StatFireBoostInfoMessageKey": "Positive Werte erhöhen die Kampfwerte von Feuer-Archedions. Negative Werte bleiben ohne Wirkung.",
+      "StatLifeBoostDescriptionKey": "Positive Werte erhöhen die Kampfwerte von Heilig-Archedions. Negative Werte bleiben ohne Wirkung.",
+      "StatMaxHPInfoMessageKey": "HP sind die Trefferpunkte eines Archedions. Fallen sie auf null, ist es besiegt.",
+      "StatMaxMonstersInfoMessageKey": "Der Bonus gibt an, wie viele zusätzliche Archedions du mitnehmen kannst.",
+      "StatMaxMonstersInfoTitleKey": "Größere Truppe",
+      "StatShiftBuffFormatKey": "Fügt den Wert für %@ dem Wert für %@ hinzu.",
+      "StatSpeedInfoMessageKey": "Je höher das Tempo, desto wahrscheinlicher ist der erste Zug.",
+      "StatWaterBoostDescriptionKey": "Positive Werte erhöhen die Kampfwerte von Wasser-Archedions. Negative Werte bleiben ohne Wirkung.",
+      "StunEffectFormatKey": "Verzögert den nächsten Zug des Ziels um %d TU.",
+      "StunReflectFormatKey": "Bei einem Treffer verzögert sich der nächste Zug des Angreifers um %d TU.",
+      "SummaryQuestBanditOasisDescriptionChatKey": "Verlasse Darandal nach Westen und folge dem Weg nach Süden. Biege nach Osten ab und besiege die Banditen an der Quelle.",
+      "SummaryQuestCaptureKhaleaDescriptionChatKey": "Suche Khalea und die übrigen Nazrut in der Sarkor Cave südlich von Nazandal und nimm sie fest.",
+      "SummaryQuestCaptureTheKingDescriptionChatKey": "Betritt das Schloss in Heorot und verhafte König Harold.",
+      "SummaryQuestCommotionDescriptionChatKey": "Untersuche die Unruhen in den Flüchtlingslagern der Teradin bei Earun.",
+      "SummaryQuestConvinceFrostSerpentDescriptionChatKey": "Reise zum Yelan Temple weit westlich von Kallaku und suche Esapid in den Höhlen darunter.",
+      "SummaryQuestDeepForestDescriptionChatKey": "Durchquere den Terad Forest bis zum Camp Ergan. Es liegt östlich von Camp Theign.",
+      "SummaryQuestDefendDockDescriptionChatKey": "Verteidige das Dock am River Varda nordöstlich von Maldan gegen die Piraten.",
+      "SummaryQuestDefendLarkelDescriptionChatKey": "Vertreibe die Piraten von der kleinen Halbinsel südwestlich von Camp Larkel.",
+      "SummaryQuestDefendWallDescriptionChatKey": "Verteidige die Westmauer von Eldgard.",
+      "SummaryQuestDeliverEnvelopeDescriptionChatKey": "Reise nach Windon nordöstlich von Agramis. Übergib den Umschlag dem dortigen Kommandeur.",
+      "SummaryQuestFindDeucalionDescriptionChatKey": "Betritt den Tower of Deucalion westlich von Deucalis und suche Deucalion in den Kammern darunter.",
+      "SummaryQuestFindSanti2DescriptionChatKey": "Finde Santi in Wanderer's Grove nördlich von Camp Ergan.",
+      "SummaryQuestFindSantiDescriptionChatKey": "Suche Orzas Enkelin Santi im Camp Theign weit östlich von Earun.",
+      "SummaryQuestGhostStealDescriptionChatKey": "Besiege den Jäger, der auf dem Weg zwischen Windon und Eldgard Spookys einsetzt.",
+      "SummaryQuestGoToAurandalDescriptionChatKey": "Folge dem Riat Pass westlich von Azandal und gehe nach Norden bis nach Aurandal.",
+      "SummaryQuestGoToCrescentDescriptionChatKey": "Reise mit dem Portal nach Reijin Keep auf dem Reijin Crescent.",
+      "SummaryQuestGoToHeigaDescriptionChatKey": "Überquere die Falain-Brücke nördlich von Darandal, um Heiga zu erreichen. Darandal liegt weit östlich von Aurandal.",
+      "SummaryQuestGoToKallakuDescriptionChatKey": "Begleite Prinzessin Hyren zum Königspalast in Kallaku. Die Hauptstadt von Heiga liegt weit westlich von Sholai.",
+      "SummaryQuestGoToPrioryDescriptionChatKey": "Reise nach Deucalis westlich von Reijin Keep. Hilf Franz, in den Tower of Deucalion zu gelangen.",
+      "SummaryQuestGoToTakranDescriptionChatKey": "Durchquere die Tunnel hinter der nördlichen Tür von Vasek, um nach Takran zu gelangen.",
+      "SummaryQuestHuntAntsDescriptionChatKey": "Räuchere das Firesoldier-Nest im Terad Forest nördlich von Camp Larkel aus.",
+      "SummaryQuestHuntArcaneDragonDescriptionChatKey": "Jage Arkwing im Gebirge nordwestlich von Eldgard.",
+      "SummaryQuestHuntArmorbirdsDescriptionChatKey": "Jage das Knighthawk-Paar im Gebirge nordöstlich von Geat.",
+      "SummaryQuestHuntDeerDescriptionChatKey": "Jage die Snowstag-Herde südöstlich von Sholai.",
+      "SummaryQuestHuntEarthDragonDescriptionChatKey": "Jage Gaiawyrm bei der Brücke westlich von Arborun.",
+      "SummaryQuestHuntMammutDescriptionChatKey": "Jage die Mammut-Herde südwestlich von Kallaku.",
+      "SummaryQuestHuntSharksDescriptionChatKey": "Jage den Sabreshark-Schwarm am Ostufer des Lake Danar südöstlich von Finam.",
+      "SummaryQuestHuntWolvesDescriptionChatKey": "Jage das Lobo-Rudel auf dem Weg von Geat nach Finam.",
+      "SummaryQuestIcebearPackDescriptionChatKey": "Jage das Freezebear-Rudel, das die Bewohner von Sholai bedroht. Es haust in einer Höhle nahe der Stadt.",
+      "SummaryQuestLizanCavernBanditsDescriptionChatKey": "Spüre die Banditen in der Lizan Cavern südwestlich von Kallaku auf und besiege sie.",
+      "SummaryQuestLoyalistRemnantsDescriptionChatKey": "Besiege die verbliebenen Anhänger von König Harold südwestlich von Heorot.",
+      "SummaryQuestMeatThiefDescriptionChatKey": "Schnapp dir den Dieb, der auf dem Basar von Finam Fleisch stiehlt.",
+      "SummaryQuestMeetFrankDescriptionChatKey": "Reise nach Deucalis, um mit Franz zu sprechen.",
+      "SummaryQuestRegisterAtAgramisOutpostDescriptionChatKey": "Reise nach Norden bis nach Agramis und melde dich dort beim Deucalion-Außenposten.",
+      "SummaryQuestReportToEarunDescriptionChatKey": "Reise nach Earun südlich von Heorot und suche dort nach Spuren von Weidman.",
+      "SummaryQuestSaffadelNobleDescriptionChatKey": "Trainiere den Sohn eines Adligen mitten im kleineren Gebirge südlich von Heorot.",
+      "SummaryQuestSaveArborusDescriptionChatKey": "Gehe zu Wanderer's Grove nördlich von Camp Ergan. Finde Arborus und befreie ihn von Weidmans Einfluss.",
+      "SummaryQuestSaveBeoDescriptionChatKey": "Betritt die königlichen Verliese in Heorot, um Beo zu finden und zu retten.",
+      "SummaryQuestSeacowHunterDescriptionChatKey": "Stoppe den Jäger, der an der Küste nördlich von Camp Theign zu viele Moogongs fängt.",
+      "SummaryQuestSearchForTheScaleDescriptionChatKey": "Reise zum Mount Rakken nordöstlich von Aurandal und suche den roten Edelstein, der als Schuppe des Flame Tyrant bekannt ist.",
+      "SummaryQuestShadowDragonDescriptionChatKey": "Jage Necrodrake im Gebirge weit südlich von Takran.",
+      "SummaryQuestStopDrillDescriptionChatKey": "Finde und stoppe Weidmans riesige Bohrmaschine in den Tunneln hinter Takran.",
+      "SummaryQuestStopStampedeDescriptionChatKey": "Jage die Bosshorn-Herde im Grasland nördlich von Eldgard.",
+      "SummaryQuestStrikeHeorotDescriptionChatKey": "Reise nach Heorot südlich von Finam und unterstütze Beos Rebellion.",
+      "SummaryQuestTestChubbyDescriptionChatKey": "Triff Charles auf dem Hügel westlich von Yelan, um das neue Fusions-Archedion zu testen.",
+      "SummaryQuestTestWindWolfDescriptionChatKey": "Triff Stephen südöstlich von Darandal, um das Fusions-Archedion zu testen.",
+      "SummaryQuestTrainingForRevengeDescriptionChatKey": "Besiege den Jäger, der westlich von Sholai andere Jäger angreift.",
+      "SummaryQuestWeidmanLabDescriptionChatKey": "Finde Weidmans altes Labor in den Tunneln hinter der südöstlichen Tür von Vasek.",
+      "SummaryQuestWoodThiefDescriptionChatKey": "Finde und besiege den Holzdieb bei der Brücke östlich von Earun.",
+      "SummaryQuestYoungHunterDescriptionChatKey": "Besiege den jungen Jäger, der in der Ebene nordöstlich von Maldan trainiert.",
+      "TauntDescriptionKey": "Provoziert Gegner, damit sie dieses Ziel häufiger angreifen.",
+      "TestWindWolfIntroChat1Key": "&@Stephen&@Hallo, Jäger! Ich bin der Fusionsmeister in diesem Labor und könnte deine Hilfe gebrauchen.",
+      "TournamentIntroChat2Key": "&@Announcer&@Hiermit eröffne ich das Rakken-Turnier!",
+      "TournamentTimeTitleKey": "Kampfarena",
+      "TournamentTutorialChat1Key": "&@$$Assistant$$&@Das ist die Kampfarena! Nach einem Sieg wird der nächste Kampf in zwölf Stunden freigeschaltet. Gewinne alle Runden einer Klasse, um aufzusteigen.",
+      "TournamentTutorialMessageKey": "Gewinne alle Runden einer Klasse, um den Preis zu erhalten. In Klasse C und S gewinnst du ein Archedion, in den übrigen Klassen Gold.",
+      "UncapturableKey": "Nicht\nfangbar",
+      "WinPrizeFormatKey": "Sieg: %@",
+      "WinStreakPrizeFormatKey": "%d Siege in Folge: %@",
+      "WinUniquePrizeFormatKey": "Sieg gegen einen neuen Spieler: %@",
+      "WonMonsterNoSellMessageKey": "%@ verfüttern, um das Level eines anderen Archedions zu erhöhen?"
+    },
+    "add": {
+      "FirstSpiritsChat1Key": "&@$$Assistant$$&@Mit diesen besonderen Archetafeln kannst du die Ältesten beschwören. Das sind mächtige, uralte Archedions.",
+      "FirstSpiritsChat2Key": "&@$$Assistant$$&@Kehre in eine Stadt zurück, bevor du denselben Ältesten erneut beschwörst. Je öfter du ihn rufst, desto stärker wird er."
+    },
+    "fragments": {
+      "BearTrioIntroChat1Key": [
+        "Cavern of Howling",
+        "Cave of Howling"
+      ],
+      "HaltExcavationsIntroChat2Key": [
+        "Cavern of Howling",
+        "Cave of Howling"
+      ],
+      "HaltExcavationsIntroChat4Key": [
+        "Cavern of Howling",
+        "Cave of Howling"
+      ],
+      "HuntArcaneDragonIntroChat1Key": [
+        "Elementlessdragon",
+        "Arkwing"
+      ],
+      "HuntArcaneDragonStartChat1Key": [
+        "Elementlessdragon",
+        "Arkwing"
+      ],
+      "HunterLodeDescriptionChat2Key": [
+        "&@Priestess&@",
+        "&@Maria&@"
+      ],
+      "JerithChat1Key": [
+        "Cavern of Howling",
+        "Cave of Howling"
+      ],
+      "KardishChat2Key": [
+        "Cavern of Howling",
+        "Cave of Howling"
+      ],
+      "RegisterAtAgramisOutpostCompleteChat1Key": [
+        "&@Priestess&@",
+        "&@Maria&@"
+      ],
+      "SummaryQuestBearTrioDescriptionChatKey": [
+        "Cavern of Howling",
+        "Cave of Howling"
+      ],
+      "SummaryQuestHaltExcavationsDescriptionChatKey": [
+        "Cavern of Howling",
+        "Cave of Howling"
+      ]
+    },
+    "words": {},
+    "speakers": {
+      "Captain Earlhart": "Kapitän Earlhart",
+      "Captain Joran": "Kapitän Joran",
+      "Chief Garjes": "Anführer Garjes",
+      "Deucalion Guard": "Ordenswache",
+      "Deucalion Priest": "Ordenspriester",
+      "Emperor Sharad": "Kaiser Sharad",
+      "Girl": "Mädchen",
+      "Heigan Guard": "Wache in Heigan",
+      "King Harold": "König Harold",
+      "Nazrut Guard": "Wache in Nazrut",
+      "Priest": "Priester",
+      "Priestess": "Priesterin",
+      "Pyran Worker": "Bergarbeiter",
+      "Royal Escort": "Königsgarde",
+      "Soldier": "Soldat",
+      "Strange Man": "Fremder"
+    },
+    "expansion_only": {
+      "StatAirBoostDescriptionKey": "Positive Werte erhöhen die Kampfwerte von Luft-Archedions. Negative Werte senken sie.",
+      "StatArcaneBoostDescriptionKey": "Positive Werte erhöhen die Kampfwerte von elementlosen Archedions. Negative Werte senken sie.",
+      "StatDeathBoostDescriptionKey": "Positive Werte erhöhen die Kampfwerte von Schatten-Archedions. Negative Werte senken sie.",
+      "StatEarthBoostDescriptionKey": "Positive Werte erhöhen die Kampfwerte von Erd-Archedions. Negative Werte senken sie.",
+      "StatFireBoostDescriptionKey": "Positive Werte erhöhen die Kampfwerte von Feuer-Archedions. Negative Werte senken sie.",
+      "StatFireBoostInfoMessageKey": "Positive Werte erhöhen die Kampfwerte von Feuer-Archedions. Negative Werte senken sie.",
+      "StatLifeBoostDescriptionKey": "Positive Werte erhöhen die Kampfwerte von Heilig-Archedions. Negative Werte senken sie.",
+      "StatWaterBoostDescriptionKey": "Positive Werte erhöhen die Kampfwerte von Wasser-Archedions. Negative Werte senken sie."
+    }
+  },
+  "en": {
+    "source_sha256": "676a4b5dec21899a0128b0016448bf0e21a603825d66fb350f4330405d7529f5",
+    "replace": {
+      "AddMonsterHelpFormatKey": "Creates 1 %@ with %@ of its creator's HP.",
+      "BanditOasisIntroChat4Key": "&@Teresa&@Please take back the well for the sake of our town. Leave Darandal by the west road. Follow it south, then head east. May Deucalion protect you!",
+      "BattleLostHint10MessageKey": "Defense reduces physical damage and Resist reduces magical damage. Tap the i beneath a skill to see its attack type.",
+      "BattleLostHint10TitleKey": "Physical or magical?",
+      "BattleLostHint11MessageKey": "Higher grades give Arkadions a better chance of getting a bonus action. Grades range from E, the lowest, to S, the highest.",
+      "BattleLostHint11TitleKey": "Bonus actions",
+      "BattleLostHint12MessageKey": "Skills such as Ally Flame grow stronger when allies share the user's element.",
+      "BattleLostHint12TitleKey": "Matching elements",
+      "BattleLostHint13MessageKey": "With Firevoid, the user sacrifices itself to block Fire damage for its allies. The barrier expires after two hits, even if they use another element.",
+      "BattleLostHint13TitleKey": "Protection from fire",
+      "BattleLostHint14MessageKey": "When an Arkadion with Stun Skin falls, it may stun its enemies. Check the targets and activation chance before you attack.",
+      "BattleLostHint15MessageKey": "Stun increases the enemy's waiting time in TU, delaying its next turn. Some enemies resist certain types of stun.",
+      "BattleLostHint15TitleKey": "Stun",
+      "BattleLostHint16MessageKey": "Some Arkadions poison, stun or damage their enemies when defeated. Revenge does not trigger if the finishing blow ends the battle.",
+      "BattleLostHint16TitleKey": "Revenge",
+      "BattleLostHint1MessageKey": "Try a side quest first. Visit a Deucalion Outpost to pick one up.",
+      "BattleLostHint1TitleKey": "Stuck on a story quest?",
+      "BattleLostHint2MessageKey": "A better ocarina lets you take more Arkadions out of town. Compare the selection in different shops. Many ocarinas cost silver.",
+      "BattleLostHint2TitleKey": "Take more Arkadions with you",
+      "BattleLostHint3MessageKey": "Catch new Arkadions along the way to adapt your team to the next area.",
+      "BattleLostHint3TitleKey": "Wild Arkadions too strong?",
+      "BattleLostHint4MessageKey": "In town, you can swap Arkadions between your line-up and your bench.",
+      "BattleLostHint4TitleKey": "Line-up and bench",
+      "BattleLostHint5MessageKey": "Many side quests reward you with gold or silver. Visit a Deucalion Outpost for a new quest.",
+      "BattleLostHint5TitleKey": "Need gold or silver?",
+      "BattleLostHint6MessageKey": "On the map, tap the brown scroll in the lower left to see your active quests.",
+      "BattleLostHint6TitleKey": "What's next?",
+      "BattleLostHint7MessageKey": "On the map, tap the town icon in the lower left to return to the last town you visited.",
+      "BattleLostHint7TitleKey": "Return to town",
+      "BattleLostHint8MessageKey": "Pass a Hunter Rank test at a Deucalion Outpost to earn another spot in your line-up.",
+      "BattleLostHint8TitleKey": "Another spot in your line-up",
+      "BattleLostHint9MessageKey": "Check the enemy's elements. Change the order of your Arkadions to start the battle with an advantage.",
+      "BattleLostHint9TitleKey": "Trouble with an enemy?",
+      "BuffDurationFormatKey": "Duration: %d TU",
+      "CodeAlreadyCreatedMessageKey": "You already have a transfer code. It has been copied to your clipboard.",
+      "DescriptionDamageFormatKey": "Damage: %@ (%@, %@)",
+      "DescriptionDamageOverTimeFormatKey": "Total damage over time: %@ (%@)",
+      "DescriptionHealingFormatKey": "Restores %@ HP",
+      "FirstCaptureTutorialKey": "Tap to capture",
+      "MagnifyPerEnemyWithDifferentElementFormatKey": "%2.2f%% per enemy whose element differs from this Arkadion's.",
+      "MagnifyPerFriendWithDifferentElementFormatKey": "%2.2f%% per ally whose element differs from this Arkadion's.",
+      "MagnifyTimeInCombatFormatKey": "%2.2f%%%@ per 100 TU in battle",
+      "QuestPyramidExcavationProgressKey": "Stop illegal excavation in the Azid Ziggurat (%d/%d)",
+      "QuestStopStampedeProgressKey": "Hunt the Bosshorn herd (%d/%d)",
+      "RenderableParalyzeNameKey": "Paralyze",
+      "RevengeTypeFormatKey": "Death revenge affects %@ [%d%% chance]. Does not activate if the final blow ends the battle.",
+      "SaveGameProblemMessageKey": "The game could not load this save (%@). Keep the file and check your backups before making changes.",
+      "SaveGameProblemTitleKey": "Save problem",
+      "SaveRollbackFailMessageKey": "The game could not restore this save from an earlier checkpoint. Keep the existing files and check your launcher backups.",
+      "SaveRollbackFailTitleKey": "Recovery failed",
+      "StatAirBoostDescriptionKey": "Positive values raise the combat stats of Air Arkadions. Negative values have no effect.",
+      "StatArcaneBoostDescriptionKey": "Positive values raise the combat stats of Elementless Arkadions. Negative values have no effect.",
+      "StatDeathBoostDescriptionKey": "Positive values raise the combat stats of Shadow Arkadions. Negative values have no effect.",
+      "StatEarthBoostDescriptionKey": "Positive values raise the combat stats of Earth Arkadions. Negative values have no effect.",
+      "StatFireBoostDescriptionKey": "Positive values raise the combat stats of Fire Arkadions. Negative values have no effect.",
+      "StatFireBoostInfoMessageKey": "Positive values raise the combat stats of Fire Arkadions. Negative values have no effect.",
+      "StatLifeBoostDescriptionKey": "Positive values raise the combat stats of Holy Arkadions. Negative values have no effect.",
+      "StatWaterBoostDescriptionKey": "Positive values raise the combat stats of Water Arkadions. Negative values have no effect.",
+      "SummaryQuestBanditOasisDescriptionChatKey": "Take the west road out of Darandal. Follow it south, then turn east and defeat the bandits at the well.",
+      "SummaryQuestStopStampedeDescriptionChatKey": "Hunt the herd of Bosshorns in the grasslands north of Eldgard.",
+      "TournamentTutorialChat1Key": "&@$$Assistant$$&@This is the Battle Arena! After a win, the next battle opens in 12 hours. Complete every round in a class to move up.",
+      "TournamentTutorialMessageKey": "Win every round in a class to collect its prize. Classes C and S award an Arkadion. The other classes award gold."
+    },
+    "add": {
+      "FirstSpiritsChat1Key": "&@$$Assistant$$&@These special Ark Stones let you summon the First Ones, powerful ancient Arkadions.",
+      "FirstSpiritsChat2Key": "&@$$Assistant$$&@Visit a town before summoning the same First One again. The more often you summon it, the stronger it gets."
+    },
+    "fragments": {
+      "QuestShadowDragonProgressKey": [
+        "Noxwing",
+        "Necrodrake"
+      ],
+      "QuestTeradinThievesProgressKey": [
+        "theives",
+        "thieves"
+      ],
+      "SummaryQuestCommotionDescriptionChatKey": [
+        "occuring",
+        "occurring"
+      ],
+      "SummaryQuestPyramidExcavationDescriptionChatKey": [
+        "inidivdual",
+        "individual"
+      ],
+      "SummaryQuestShadowDragonDescriptionChatKey": [
+        "Noxwing",
+        "Necrodrake"
+      ],
+      "SummaryQuestTestWindWolfDescriptionChatKey": [
+        "Drandal",
+        "Darandal"
+      ],
+      "WindTooStrongChat1Key": [
+        "Eldguard",
+        "Eldgard"
+      ],
+      "WitoldChat1Key": [
+        "Argamis",
+        "Agramis"
+      ]
+    },
+    "words": {},
+    "expansion_only": {
+      "StatAirBoostDescriptionKey": "Positive values raise the combat stats of Air Arkadions. Negative values lower them.",
+      "StatArcaneBoostDescriptionKey": "Positive values raise the combat stats of Elementless Arkadions. Negative values lower them.",
+      "StatDeathBoostDescriptionKey": "Positive values raise the combat stats of Shadow Arkadions. Negative values lower them.",
+      "StatEarthBoostDescriptionKey": "Positive values raise the combat stats of Earth Arkadions. Negative values lower them.",
+      "StatFireBoostDescriptionKey": "Positive values raise the combat stats of Fire Arkadions. Negative values lower them.",
+      "StatFireBoostInfoMessageKey": "Positive values raise the combat stats of Fire Arkadions. Negative values lower them.",
+      "StatLifeBoostDescriptionKey": "Positive values raise the combat stats of Holy Arkadions. Negative values lower them.",
+      "StatWaterBoostDescriptionKey": "Positive values raise the combat stats of Water Arkadions. Negative values lower them."
+    }
+  },
+  "es": {
+    "source_sha256": "101beb75d9ee5d5551d2cf017fcdcf107a7cada6fc9cac49c5a2f80449398ff5",
+    "replace": {
+      "AddMonsterFormatKey": "¡Se ha creado un %@!",
+      "AddMonsterHelpFormatKey": "Crea 1 %@ con el %@ de los HP de su creador.",
+      "AllTournamentsDoneMessageKey": "¡Has superado todas las clases de la arena! ¡Nadie puede hacerte frente!",
+      "ArenaNoLicenseChatKey": "Aún no tienes rango de cazador. Supera la prueba en un puesto de Deucalión para conseguirlo.",
+      "AssistantAweChat1Key": "&@$$Assistant$$&@¡Cuánta gente! Ten cuidado de no perderte. Recuerda que tenemos que encontrar el puesto de Deucalión.",
+      "BanditOasisIntroChat4Key": "&@Teresa&@¡Recupera el pozo por el bien de la ciudad! Sal de Darandal por el oeste. Sigue el camino hacia el sur y luego gira al este. ¡Que Deucalión te proteja!",
+      "BattleLostHint10MessageKey": "La defensa reduce el daño físico y la resistencia reduce el daño mágico. Toca la i que hay debajo de cada habilidad para ver el tipo de ataque.",
+      "BattleLostHint10TitleKey": "¿Ataque físico o mágico?",
+      "BattleLostHint11MessageKey": "Cuanto mayor sea el rango de un Arkadion, más probable será que consiga una acción extra. E es el rango más bajo y S el más alto.",
+      "BattleLostHint11TitleKey": "Acciones extra",
+      "BattleLostHint12MessageKey": "Habilidades como Fuego aliado ganan potencia cuando los aliados comparten el elemento de quien las usa.",
+      "BattleLostHint12TitleKey": "Un mismo elemento",
+      "BattleLostHint13MessageKey": "Con Fuegovoid, el usuario se sacrifica para proteger a sus aliados del daño de Fuego. La barrera desaparece tras dos golpes, sin importar su elemento.",
+      "BattleLostHint13TitleKey": "Protección contra el fuego",
+      "BattleLostHint14MessageKey": "Al caer, un Arkadion con la habilidad Aturdir puede aturdir a sus enemigos. Antes de atacar, comprueba los objetivos y la probabilidad de activación.",
+      "BattleLostHint14TitleKey": "Aturdir",
+      "BattleLostHint15MessageKey": "Aturdir aumenta la espera en TU y retrasa el turno del enemigo. Algunos rivales son inmunes a ciertos efectos de aturdimiento.",
+      "BattleLostHint15TitleKey": "Aturdimiento",
+      "BattleLostHint16MessageKey": "Al caer, algunos Arkadions pueden envenenar, aturdir o herir a sus enemigos. Si el golpe pone fin al combate, la venganza no se activa.",
+      "BattleLostHint16TitleKey": "Venganza",
+      "BattleLostHint1MessageKey": "Prueba una misión secundaria. Puedes conseguirla en un puesto de Deucalión.",
+      "BattleLostHint1TitleKey": "¿Te has atascado en la historia?",
+      "BattleLostHint2MessageKey": "Una ocarina mejor te permite llevar más Arkadions. Compara los modelos de cada tienda. Puedes comprar muchos de ellos con plata.",
+      "BattleLostHint2TitleKey": "Lleva más Arkadions",
+      "BattleLostHint3MessageKey": "Captura nuevos Arkadions durante el viaje para adaptar tu equipo a los enemigos de la siguiente zona.",
+      "BattleLostHint3TitleKey": "¿Rivales salvajes demasiado fuertes?",
+      "BattleLostHint4MessageKey": "En la ciudad puedes intercambiar Arkadions entre tu equipo y la reserva.",
+      "BattleLostHint4TitleKey": "Equipo y reserva",
+      "BattleLostHint5MessageKey": "Muchas misiones secundarias dan monedas de oro o plata. Pide una misión en un puesto de Deucalión.",
+      "BattleLostHint5TitleKey": "¿Necesitas oro o plata?",
+      "BattleLostHint6MessageKey": "En el mapa, toca el pergamino marrón de la esquina inferior izquierda para ver tus misiones en curso.",
+      "BattleLostHint6TitleKey": "¿Cuál es tu objetivo?",
+      "BattleLostHint7MessageKey": "En el mapa, toca el icono de ciudad de la esquina inferior izquierda para volver a la última ciudad que visitaste.",
+      "BattleLostHint7TitleKey": "Regresa a la ciudad",
+      "BattleLostHint8MessageKey": "Supera la prueba de rango en un puesto de Deucalión para conseguir otra plaza en tu equipo.",
+      "BattleLostHint8TitleKey": "Un puesto más en el equipo",
+      "BattleLostHint9MessageKey": "Fíjate en los elementos de tus enemigos y cambia el orden de tus Arkadions para empezar el combate con ventaja.",
+      "BattleLostHint9TitleKey": "¿Un enemigo difícil?",
+      "BestScoreDIBlueCompletion_hiMessageKey": "Tu progreso es del %0.1f%% [%@]",
+      "BringElementToFrontFormatKey": "Coloca a los Arkadions de este elemento al frente de la formación.",
+      "BuffDurationFormatKey": "Duración: %d TU",
+      "CaptureFormatKey": "Probabilidad: %d%%",
+      "CapturePopupTitleKey": "Opciones de captura",
+      "Choose": "Elegir",
+      "Claim Code": "Canjear código",
+      "ClaimEventPrizeConnectFailQuestionMessageKey": "No se pudo recoger el premio. Se necesita conexión al servicio en línea original. ¿Quieres volver a intentarlo?",
+      "ClaimEventPrizeConnectFailQuestionTitleKey": "Error de conexión",
+      "ClaimEventPrizeConnectFailSecondQuestionMessageKey": "No hay conexión al servicio en línea. Comprueba tu conexión y pulsa «Sí» para volver a intentarlo.",
+      "ClaimEventPrizeConnectFailSecondQuestionTitleKey": "Error de conexión",
+      "CodeAlreadyCreatedMessageKey": "Ya tienes un código de transferencia. Está en el portapapeles.",
+      "CodeAlreadyCreatedTitleKey": "Ya existe un código de transferencia",
+      "CodeAlreadyUsedMessageKey": "El código de transferencia ya se ha utilizado. Cada código solo puede usarse una vez.",
+      "CodeAlreadyUsedTitleKey": "Código ya utilizado",
+      "CodeCreatedMessageKey": "El código de transferencia se ha creado y copiado al portapapeles.",
+      "CodeCreatedTitleKey": "Código creado. Guárdalo en un lugar seguro.",
+      "CodeErrorMessageKey": "No se pudo crear el código de transferencia.",
+      "CodeErrorTitleKey": "Error al crear el código",
+      "ConfuseEffectFormatKey": "Confunde al objetivo durante %d TU. A veces no podrá actuar.",
+      "ConnectionFailure": "Error de conexión",
+      "ContinueTournamentKey": "¡Siguiente combate!",
+      "CreatingCodeMessageKey": "Creando el código de transferencia…",
+      "CreatingCodeTitleKey": "Espera un momento",
+      "DefendWallCompleteChat1Key": "&@$$Assistant$$&@¡Has perdido, Saffadel! ¡Lárgate!",
+      "DeleteRewardMessageKey": "Si borras esta recompensa, no podrás recuperarla. ¿Seguro que quieres borrarla?",
+      "DescriptionDamageFormatKey": "Daño: %@ (%@, %@)",
+      "DescriptionDamageOverTimeFormatKey": "Daño durante todo el efecto: %@ (%@)",
+      "DescriptionHealingFormatKey": "Recupera %@ HP.",
+      "DeucalionIntroChat1Key": "&@Maria&@Te doy la bienvenida al puesto de Deucalión en Agramis. ¿En qué puedo ayudarte?",
+      "DragonIslandTournamentKey": "Arena de combate",
+      "DrainHealthFormatKey": "Recupera como HP el %d%% del daño infligido.",
+      "EvolvedProgressFormatKey": "Evolución: %d%%",
+      "EvolvesAtFormatKey": "Evoluciona al nivel %d.",
+      "FinishTournamentKey": "Recoger premio",
+      "FinishedQuestKey": "Recoger recompensa",
+      "FirstBattleTutorialKey": "Desliza el dedo para atacar",
+      "FirstCaptureTutorialKey": "Toca la carta para capturar",
+      "GoldIAPFormatKey": "%d monedas de oro %@",
+      "GuidoChat1Key": "&@Guido&@Me hace falta dinero... ¡Qué suerte tenéis los cazadores! Si os falta dinero, solo tenéis que completar algunas misiones del puesto de Deucalión.",
+      "HasteDebuffFormatKey": "Reduce la velocidad un %d%%.",
+      "HeroDisplay.LicenseChatKey": "Al subir de rango de cazador en un puesto de Deucalión, consigues otra plaza en tu equipo.",
+      "HuntWolvesStartChat2Key": "&@$$Assistant$$&@¡Una manada de Lobos! ¡Debe de ser la que nos pidieron que cazáramos en el puesto de Deucalión!",
+      "HunterLodeDescriptionChat1Key": "&@Maria&@Esta insignia registra las ciudades que visitas. Podrás viajar entre ellas a través de los portales.",
+      "MagicalDamageKey": "Mágico",
+      "MagnifyIfAloneFormatKey": "%2.2f%%%@ si lucha solo.",
+      "MagnifyMyKillsFormatKey": "%2.2f%%%@ por cada enemigo que este Arkadion derrote en combate.",
+      "MagnifyPerEnemeyWithMyElementFormatKey": "%2.2f%% por cada enemigo del mismo elemento.",
+      "MagnifyPerEnemyReserveMonsterFormatKey": "%2.2f%% por cada Arkadion en la formación enemiga.",
+      "MagnifyPerEnemyWithDifferentElementFormatKey": "%2.2f%% por cada enemigo de un elemento distinto.",
+      "MagnifyPerFriendWithDifferentElementFormatKey": "%2.2f%% por cada aliado de un elemento distinto.",
+      "MagnifyPerFriendWithMyElementFormatKey": "%2.2f%% por cada aliado del mismo elemento.",
+      "MagnifyPerFriendlyCasualtyFormatKey": "%2.2f%%%@ por cada aliado derrotado en combate.",
+      "MagnifyPerFriendlyReserveMonsterFormatKey": "%2.2f%% por cada Arkadion en tu formación.",
+      "MagnifyPerTUMultiplierFormatKey": "%2.2f%% por cada TU hasta el próximo turno del objetivo.",
+      "MagnifyTeamMembersFormatKey": "%2.2f%%%@ por cada aliado en tu formación.",
+      "MagnifyTimeInCombatFormatKey": "%2.2f%%%@ por cada 100 TU en combate.",
+      "MigrationErrorMessageKey": "Se ha producido un error desconocido durante la transferencia. Ponte en contacto con el servicio de asistencia.",
+      "MigrationErrorTitleKey": "Error desconocido",
+      "MissingCattleStart1Chat2Key": "&@$$Assistant$$&@¡Cuántos Goldlambs! Debe de ser el rebaño del pastor que conocimos en el puesto de Deucalión. Vamos a escondernos y observar. Con suerte, descubriremos al culpable.",
+      "MonsterCatNameCollection": "Recompensa de colección",
+      "MonsterCombinedFormatKey": "Has creado un %@.",
+      "MoreGamesPopupTitleKey": "Más juegos",
+      "NoEventToRefreshMessageKey": "Vuelve a intentarlo más tarde. Solo se puede actualizar la lista cuando haya una misión nueva.",
+      "NoEventToRefreshTitleKey": "No hay misiones nuevas",
+      "NoMonstersToBringToFrontTitleKey": "Sin Arkadions",
+      "NoQuestsMessageKey": "No tienes misiones activas. Para aceptar una, busca el puesto de Deucalión en una ciudad. Lo reconocerás por la espada alada.",
+      "NoRewardsMessageKey": "No tienes recompensas pendientes.",
+      "NoRewardsTitleKey": "Sin recompensas",
+      "NotEnoughMonstersToMigrateMessageKey": "No tienes suficientes monstruos aptos para la transferencia. Consulta las noticias para saber cuáles se pueden transferir.",
+      "NotEnoughMonstersToMigrateTitleKey": "No hay suficientes monstruos para la transferencia",
+      "NumberEnemyTargetsFormatKey": "Se pueden elegir hasta %d enemigos.",
+      "NumberFreindlyTargetsFormatKey": "Se pueden elegir hasta %d aliados.",
+      "ParalyzeEffectFormatKey": "Paraliza al objetivo durante %d TU. No podrá actuar.",
+      "PreventPercentFormatKey": "Evita el %d por ciento del daño.",
+      "QuestBanditOasisProgressKey": "Derrota a los bandidos del pozo (%d/%d)",
+      "QuestCollectionChallenge3ProgressKey": "Captura %d %@ (%d/%d)",
+      "QuestDefendDockProgressKey": "Defiende el muelle de los piratas (%d/%d)",
+      "QuestPyramidExcavationProgressKey": "Detén la excavación ilegal en Azid Ziggurat (%d/%d)",
+      "QuestPyramidExcavationTitleKey": "Leyendas enterradas",
+      "QuestRegisterAtAgramisOutpostProgressKey": "Visita el puesto de Deucalión en Agramis",
+      "QuestRegisterAtAgramisOutpostTitleKey": "Registro de cazador",
+      "QuestStopStampedeProgressKey": "Caza la manada de Bosshorn (%d/%d)",
+      "RecklessAttackFormatKey": "Recibe un daño equivalente al %d%% del daño infligido.",
+      "Redeem": "Verificar mi código",
+      "RegisterAtAgramisOutpostCompleteChat1Key": "&@Maria&@Aquí tienes tu insignia de cazador.",
+      "RegisteringChat1Key": "&@Casper&@Ya solo te falta registrarte como cazador. Ve hacia el norte hasta Agramis y visita el puesto de Deucalión. Allí te ayudarán a registrarte.",
+      "ReigChat2Key": "&@Reig&@Ahora dependemos del puesto de Deucalión para encontrar cazadores que nos ayuden con estos problemas.",
+      "RenderableAllNoGuardNameKey": "Furia grupal",
+      "RenderableAllyBashNameKey": "Golpe aliado",
+      "RenderableAllyClawNameKey": "Garra aliada",
+      "RenderableAllyCragNameKey": "Roca aliada",
+      "RenderableAllyDarkNameKey": "Sombra aliada",
+      "RenderableAllyFistAllNameKey": "Puños unidos",
+      "RenderableAllyFistNameKey": "Puño aliado",
+      "RenderableAllyFlameAllNameKey": "Mar de fuego",
+      "RenderableAllyFlameNameKey": "Fuego aliado",
+      "RenderableAllyFloodNameKey": "Ola aliada",
+      "RenderableAllyFrostAllNameKey": "Ola de frío",
+      "RenderableAllyFrostNameKey": "Frío aliado",
+      "RenderableAllyHolyNameKey": "Luz aliada",
+      "RenderableAllySlashNameKey": "Tajo aliado",
+      "RenderableAllySparkNameKey": "Rayo aliado",
+      "RenderableAllySpearNameKey": "Lanza aliada",
+      "RenderableAllyStoneNameKey": "Piedra aliada",
+      "RenderableAllyWhipNameKey": "Látigo aliado",
+      "RenderableAllyWindAllNameKey": "Vendaval",
+      "RenderableAllyWindNameKey": "Aire aliado",
+      "RenderableCallShadowNameKey": "Invoca sombra",
+      "RenderableChainClawNameKey": "Garra en serie",
+      "RenderableChainDarkNameKey": "Oscuración",
+      "RenderableChainFireNameKey": "Fuego en serie",
+      "RenderableChainFistNameKey": "Puño en serie",
+      "RenderableDDeathSlashAllNameKey": "Matanza",
+      "RenderableEnemyAllyHolyNameKey": "Duelo de luz",
+      "RenderableEnemyAllySpearNameKey": "Lanza rival",
+      "RenderableIceBurstNameKey": "Crioráfaga",
+      "RenderableInsectocideNameKey": "Insecticida",
+      "RenderableKnockbackNameKey": "Empujón",
+      "RenderableLastStandNameKey": "Último golpe",
+      "RenderableLastWillNameKey": "Testamento",
+      "RenderableLifeFlipNameKey": "Inversión",
+      "RenderableLifeFlipSingleNameKey": "Invertir HP",
+      "RenderableNoGuardNameKey": "Furia",
+      "RenderableNoResistAllNameKey": "Magia grupal",
+      "RenderableNoResistNameKey": "Poder mágico",
+      "RenderableOtherBaneNameKey": "Caza especial",
+      "RenderableParalyzeNameKey": "Paralizar",
+      "RenderableRageModeNameKey": "Regala furia",
+      "RenderableScrambleNameKey": "Confusión",
+      "RenderableSlowChainBurstNameKey": "Combo lento",
+      "RenderableSlowChainIceNameKey": "Hielo lento",
+      "RenderableSlowFrostNameKey": "Frío glacial",
+      "RenderableSparkThrowNameKey": "Tiro eléctrico",
+      "RenderableStunGiftNameKey": "Don aturdidor",
+      "RenderableStunPunchAllNameKey": "Puño eléctrico",
+      "RenderableTachyonNameKey": "Taquión",
+      "RenderableThroAllNameKey": "Catapulta",
+      "RevengeTypeFormatKey": "Venganza sobre %@ [%d%% de probabilidad]. No se activa si el golpe pone fin al combate.",
+      "RewardAlreadyGivenKey": "Ya has recogido esta recompensa.",
+      "RewardAlreadyInBlackMarketKey": "Tu recompensa te espera en la sección de recompensas del bazar.",
+      "RewardInBlackMarketKey": "Tienes una recompensa. Puedes recogerla en la sección de recompensas del bazar.",
+      "RewardsKey": "Recompensas",
+      "SacrificeFormatKey": "Sacrifica al último Arkadion de tu formación que no esté en combate. La eficacia aumenta un %0.1f%% por cada nivel del Arkadion sacrificado.",
+      "SaveGameProblemMessageKey": "No se pudo cargar la partida (%@). Conserva el archivo y revisa las copias de seguridad antes de hacer cambios.",
+      "SaveGameProblemTitleKey": "Error al cargar",
+      "SaveRollbackFailMessageKey": "No se pudo recuperar la partida desde un punto anterior. Conserva los archivos y revisa las copias de seguridad del lanzador.",
+      "SaveRollbackFailTitleKey": "Error de recuperación",
+      "ShowGemChat5Key": "&@Amil&@Por cierto, un hombre llamado Franz quiere hablar con vosotros. Os espera en el puesto de Deucalión. Gracias de nuevo por todo lo que habéis hecho por nosotros.",
+      "SleepEffectFormatKey": "Duerme al objetivo durante %d TU. Se despierta si recibe daño.",
+      "SlowEffectFormatKey": "Reduce la velocidad del objetivo al %d%% de la normal.",
+      "SpendSilverAbilityFormatKey": "Gasta %d de plata para aumentar el daño un %d%%.",
+      "SpinFedMessageFormatKey": "Tu Arkadion se ha alimentado de %@ para subir de nivel.",
+      "SpinFinishedMessageFormatKey": "¡%@ se ha añadido a tu colección!",
+      "StatAirBoostDescriptionKey": "Los valores positivos mejoran las estadísticas de los Arkadions de Aire. Los negativos no tienen efecto.",
+      "StatArcaneBoostDescriptionKey": "Los valores positivos mejoran las estadísticas de los Arkadions sin elemento. Los negativos no tienen efecto.",
+      "StatAttackInfoMessageKey": "El ataque aumenta el daño de los ataques físicos.",
+      "StatAttackInfoTitleKey": "Ataque",
+      "StatDeathBoostDescriptionKey": "Los valores positivos mejoran las estadísticas de los Arkadions de Sombra. Los negativos no tienen efecto.",
+      "StatDeathBoostInfoTitleKey": "Aumento de Sombra",
+      "StatDefenseInfoMessageKey": "La defensa reduce el daño físico recibido.",
+      "StatEarthBoostDescriptionKey": "Los valores positivos mejoran las estadísticas de los Arkadions de Tierra. Los negativos no tienen efecto.",
+      "StatFireBoostDescriptionKey": "Los valores positivos mejoran las estadísticas de los Arkadions de Fuego. Los negativos no tienen efecto.",
+      "StatFireBoostInfoMessageKey": "Los valores positivos mejoran las estadísticas de los Arkadions de Fuego. Los negativos no tienen efecto.",
+      "StatLifeBoostDescriptionKey": "Los valores positivos mejoran las estadísticas de los Arkadions de Luz. Los negativos no tienen efecto.",
+      "StatMagicInfoMessageKey": "La magia aumenta el daño de los ataques mágicos.",
+      "StatMagicInfoTitleKey": "Magia",
+      "StatMaxHPInfoMessageKey": "Los HP son los puntos de vida de un Arkadion. Si llegan a cero, queda derrotado.",
+      "StatMaxMonstersInfoMessageKey": "Esta bonificación indica cuántos Arkadions más puedes llevar.",
+      "StatResistInfoMessageKey": "La resistencia reduce el daño mágico recibido.",
+      "StatShiftBuffFormatKey": "Suma el valor de %@ al de %@.",
+      "StatSpeedInfoMessageKey": "Cuanto mayor sea la velocidad, más probable será que el Arkadion actúe primero.",
+      "StatWaterBoostDescriptionKey": "Los valores positivos mejoran las estadísticas de los Arkadions de Agua. Los negativos no tienen efecto.",
+      "StunReflectFormatKey": "Al recibir un golpe, retrasa el turno del atacante en %d TU.",
+      "SummaryQuestBanditOasisDescriptionChatKey": "Sal de Darandal por el oeste, sigue el camino hacia el sur y luego gira al este. Derrota a los bandidos que ocupan el pozo.",
+      "SummaryQuestConvinceFrostSerpentDescriptionChatKey": "Ve a Yelan Temple, muy al oeste de Kallaku, y busca a Esapid en las cuevas bajo el templo.",
+      "SummaryQuestDeepForestDescriptionChatKey": "Atraviesa el bosque de Terad hasta el campamento Ergan, al este del campamento Theign.",
+      "SummaryQuestDefendDockDescriptionChatKey": "Defiende de los piratas el muelle del río Varda, al noreste de Maldan.",
+      "SummaryQuestDeliverEnvelopeDescriptionChatKey": "Ve a Windon, al noreste de Agramis, y entrega el sobre al comandante militar.",
+      "SummaryQuestGoToHeigaDescriptionChatKey": "Cruza el puente Falain, al norte de Darandal, para llegar al reino de Heiga. Darandal está muy al este de Aurandal.",
+      "SummaryQuestRegisterAtAgramisOutpostDescriptionChatKey": "Ve hacia el norte hasta Agramis y regístrate en el puesto de Deucalión.",
+      "SummaryQuestStopStampedeDescriptionChatKey": "Caza la manada de Bosshorn en las praderas al norte de Eldgard.",
+      "TournamentFinishedPlotKey": "¡Felicidades! Has derrotado a todos tus rivales en la arena. ¡El gran premio es tuyo!",
+      "TournamentIntroChat2Key": "&@Announcer&@¡Declaro inaugurado el Torneo de Rakken!",
+      "TournamentTimeTitleKey": "Arena de combate",
+      "TournamentTutorialChat1Key": "&@$$Assistant$$&@¡Esta es la Arena de Batalla! Tras ganar, el siguiente combate se abre en doce horas. Completa todas las rondas de una clase para ascender.",
+      "TournamentTutorialMessageKey": "Gana todas las rondas de una clase para recibir su premio. En las clases C y S ganas un Arkadion. En las demás ganas oro.",
+      "UncapturableKey": "No se puede\ncapturar",
+      "UnclaimedRewardsTitleKey": "¡Has recibido recompensas!",
+      "UridIntroChat9Key": "&@Urid&@Si ganas el torneo, podrás entrar en el monte Rakken. También te daremos una recompensa. ¿Aceptas nuestra oferta?",
+      "WinPrizeTitleFormatKey": "¡Has ganado un %@!",
+      "WinUniquePrizeFormatKey": "Victoria contra un nuevo jugador: %@",
+      "WonMonsterNoSellMessageKey": "¿Quieres usar a %@ como alimento para subir de nivel a otro Arkadion?",
+      "YesCurrencyFormatKey": "Sí (%d %@)",
+      "YesGoldFormatKey": "Sí (%d %@)"
+    },
+    "add": {
+      "EnemyLineupTitleKey": "Formación rival",
+      "HasteBuffFormatKey": "Aumenta la velocidad un %d%%",
+      "StatBuffFormatKey": "Aumenta %@ en %d",
+      "StatDebuffFormatKey": "Reduce %@ en %d",
+      "FirstSpiritsChat1Key": "&@$$Assistant$$&@Con estas piedras especiales puedes invocar a los Primeros, unos Arkadions antiguos y poderosos.",
+      "FirstSpiritsChat2Key": "&@$$Assistant$$&@Vuelve a una ciudad antes de invocar de nuevo al mismo Primero. Cuantas más veces lo invoques, más fuerte se hará."
+    },
+    "fragments": {
+      "ArborusWeidmanChat5Key": [
+        "&@Arborus…TU…TU",
+        "&@Arborus&@…TÚ…TÚ"
+      ],
+      "DeucalionIntroChat3Key": [
+        "&@Priestess&@",
+        "&@Maria&@"
+      ],
+      "DeucalionTestEndChat1Key": [
+        "&@Priestess&@",
+        "&@Maria&@"
+      ],
+      "HuntArcaneDragonIntroChat1Key": [
+        "Elementlessdragon",
+        "Arkwing"
+      ],
+      "HuntArcaneDragonStartChat1Key": [
+        "Elementlessdragon",
+        "Arkwing"
+      ],
+      "HunterLodeDescriptionChat2Key": [
+        "&@Priestess&@",
+        "&@Maria&@"
+      ],
+      "LombardIntroChat4Key": [
+        "noroeste",
+        "noreste"
+      ],
+      "QuestHuntArcaneDragonProgressKey": [
+        "Elementlessdragon",
+        "Arkwing"
+      ],
+      "QuestShadowDragonProgressKey": [
+        "Shadowdragon",
+        "Necrodrake"
+      ],
+      "SiriusIntroChat1Key": [
+        "de la legión 87",
+        "de la 7.ª legión"
+      ],
+      "SummaryQuestHuntArcaneDragonDescriptionChatKey": [
+        "Elementlessdragon",
+        "Arkwing"
+      ],
+      "SummaryQuestShadowDragonDescriptionChatKey": [
+        "Shadowdragon",
+        "Necrodrake"
+      ],
+      "SummaryQuestTestWindWolfDescriptionChatKey": [
+        "Drandal",
+        "Darandal"
+      ],
+      "WindTooStrongChat1Key": [
+        "Eldguard",
+        "Eldgard"
+      ],
+      "WitoldChat1Key": [
+        "Argamis",
+        "Agramis"
+      ]
+    },
+    "words": {
+      "AcceptRoomChoiceMessageFormatKey": {
+        "øAceptas": "¿Aceptas"
+      },
+      "AcceptRoomChoiceTitleKey": {
+        "øAceptas": "¿Aceptas"
+      },
+      "AcceptedInviteButAlreadyHadMatchMessageKey": {
+        "fallÛ": "falló",
+        "est·s": "estás"
+      },
+      "AfterGameChat1Key": {
+        "øCÛmo": "¿Cómo",
+        "ahÌ": "ahí"
+      },
+      "AfterGameChat2Key": {
+        "øquÈ": "¿qué",
+        "mÌ": "mí"
+      },
+      "AfterGameChat3Key": {
+        "est·": "está"
+      },
+      "AfterGameChat4Key": {
+        "dar·": "dará",
+        "Adem·s": "Además",
+        "habr·": "habrá",
+        "lÌnea": "línea"
+      },
+      "AngelicTypeName": {
+        "AngÈlico": "Angélico"
+      },
+      "AquaticTypeName": {
+        "Acu·tico": "Acuático"
+      },
+      "BatTypeName": {
+        "MurciÈlago": "Murciélago"
+      },
+      "BlacklistFailFormatKey": {
+        "est·": "está"
+      },
+      "BoarStarterMessageKey": {
+        "øQuieres": "¿Quieres"
+      },
+      "BuySilverMessageKey": {
+        "øTe": "¿Te",
+        "gustarÌa": "gustaría"
+      },
+      "CatStarterMessageKey": {
+        "øQuieres": "¿Quieres"
+      },
+      "ChallengeEventDescriptionKey": {
+        "MisiÛn": "Misión",
+        "LÌnea": "Línea"
+      },
+      "ChallengeEventKey": {
+        "MisiÛn": "Misión"
+      },
+      "CollectionChallenge1ChatKey": {
+        "deberÌamos": "deberíamos",
+        "InvestigaciÛn": "Investigación"
+      },
+      "DIBlueFirstOne1_hiTitleKey": {
+        "°Descubierto": "¡Descubierto"
+      },
+      "DIBlueFirstOne2_hiTitleKey": {
+        "°Descubierto": "¡Descubierto"
+      },
+      "DIBlueFirstOne4_hiTitleKey": {
+        "°Descubierto": "¡Descubierto"
+      },
+      "DIBlueFirstOne5_hiTitleKey": {
+        "°Descubierto": "¡Descubierto"
+      },
+      "DIBlueFirstOne6_hiTitleKey": {
+        "°Descubierto": "¡Descubierto"
+      },
+      "DIBlueFirstOne7_hiTitleKey": {
+        "°Descubierto": "¡Descubierto"
+      },
+      "DIBlueMonsterLevel30_hiTitleKey": {
+        "°Descubierto": "¡Descubierto"
+      },
+      "DIBlueMonsterLevel60_hiTitleKey": {
+        "°Descubierto": "¡Descubierto"
+      },
+      "DIBlueMonsterLevel90_hiTitleKey": {
+        "°Descubierto": "¡Descubierto"
+      },
+      "DIBlueWonBattle_hiTitleKey": {
+        "°Descubierto": "¡Descubierto"
+      },
+      "DinoStarterMessageKey": {
+        "øQuieres": "¿Quieres"
+      },
+      "DragonTypeName": {
+        "DragÛn": "Dragón"
+      },
+      "DropQuestKey": {
+        "MisiÛn": "Misión"
+      },
+      "EggLongDescriptionKey": {
+        "nacer·": "nacerá"
+      },
+      "EventsNodeTitleKey": {
+        "MisiÛn": "Misión",
+        "LÌnea": "Línea"
+      },
+      "FirstShopChat1Key": {
+        "TambiÈn": "También",
+        "artÌculos": "artículos",
+        "est·n": "están"
+      },
+      "GetEventEggKey": {
+        "MisiÛn": "Misión"
+      },
+      "GorrilaStarterMessageKey": {
+        "øQuieres": "¿Quieres"
+      },
+      "IncorrectNumberOfVsMonstersMessageKey": {
+        "lÌnea": "línea"
+      },
+      "InfiniteDungeon1Key": {
+        "ahÌ": "ahí",
+        "est·s": "estás",
+        "SabÌa": "Sabía",
+        "podÌa": "podía",
+        "·rea": "área",
+        "c·mara": "cámara"
+      },
+      "InfiniteDungeon2Key": {
+        "exploraciÛn": "exploración",
+        "sÛlo": "sólo",
+        "m˙sica": "música",
+        "m·s": "más"
+      },
+      "InfiniteDungeon3Key": {
+        "m·s": "más",
+        "QuiÈn": "Quién",
+        "n˙mero": "número"
+      },
+      "InfiniteDungeon4Key": {
+        "exploraciÛn": "exploración",
+        "°Buena": "¡Buena"
+      },
+      "LevelUpChallenge1ChatKey": {
+        "øPor": "¿Por",
+        "quÈ": "qué"
+      },
+      "LevelUpChallenge2ChatKey": {
+        "deberÌamos": "deberíamos"
+      },
+      "LoadingWorldKey": {
+        "CreaciÛn": "Creación"
+      },
+      "LossPrizeFormatKey": {
+        "PÈrdida": "Pérdida"
+      },
+      "LossesKey": {
+        "PÈrdidas": "Pérdidas"
+      },
+      "MainMenuKey": {
+        "Men˙": "Menú"
+      },
+      "MonsterTierUpLongDescriptionKey": {
+        "artÌculo": "artículo"
+      },
+      "MustBeConnectedMessageKey": {
+        "lÌnea": "línea",
+        "configuraciÛn": "configuración"
+      },
+      "MustBeConnectedTitleKey": {
+        "lÌnea": "línea"
+      },
+      "NestBattleStartChat1Key": {
+        "°Cuidado": "¡Cuidado"
+      },
+      "NextWaypointKey": {
+        "PrÛximo": "Próximo"
+      },
+      "NoBlackMarketMessageKey": {
+        "todavÌa": "todavía",
+        "est·": "está"
+      },
+      "NoBlackMarketTitleKey": {
+        "AquÌ": "Aquí"
+      },
+      "NoEventRightNowMessageKey": {
+        "lÌnea": "línea"
+      },
+      "NoEventRightNowTitleKey": {
+        "MisiÛn": "Misión"
+      },
+      "NoEvolveChainTapOutsidePediaMessageKey": {
+        "funciÛn": "función",
+        "est·": "está",
+        "formaciÛn": "formación"
+      },
+      "NoEvolveChainTapOutsidePediaTitleKey": {
+        "SÛlo": "Sólo"
+      },
+      "NoTicketsToClaimMessageKey": {
+        "intÈntalo": "inténtalo",
+        "m·s": "más"
+      },
+      "NotLoggedInToGamecenterTitleKey": {
+        "ConexiÛn": "Conexión"
+      },
+      "OnlineManagementTutorialChat1Key": {
+        "AquÌ": "Aquí",
+        "lÌnea": "línea",
+        "SÛlo": "Sólo",
+        "aÒadir": "añadir",
+        "eligir": "elegir"
+      },
+      "OnlineMissionDungeon": {
+        "MisiÛn": "Misión"
+      },
+      "OnlineTitleKey": {
+        "LÌnea": "Línea"
+      },
+      "OnlyEquipInTownMessageKey": {
+        "sÛlo": "sólo"
+      },
+      "PartySizeBonusChat1Key": {
+        "m˙sica": "música"
+      },
+      "PhantomTypeName": {
+        "MÌstico": "Místico"
+      },
+      "PickGemTitleKey": {
+        "øEquipar": "¿Equipar"
+      },
+      "RenderableAttackStoneOcarinaNameKey": {
+        "SeÒa": "Seña"
+      },
+      "RenderableBlackStoneOcarinaWaterNameKey": {
+        "FrÌo": "Frío"
+      },
+      "RenderableBrownClayOcarinaEarthNameKey": {
+        "MontaÒa": "Montaña"
+      },
+      "RenderableEventEggNameKey": {
+        "MisiÛn": "Misión",
+        "Com˙n": "Común"
+      },
+      "RenderableEventMinorEggNameKey": {
+        "MisiÛn": "Misión"
+      },
+      "RenderableHalfCrystalOcarinaFireNameKey": {
+        "BendiciÛn": "Bendición"
+      },
+      "RenderableHalfCrystalOcarinaHolyNameKey": {
+        "BendiciÛn": "Bendición"
+      },
+      "RenderableHalfCrystalOcarinaWaterNameKey": {
+        "BendiciÛn": "Bendición"
+      },
+      "RenderableLuxuryOcarinaAirNameKey": {
+        "CorazÛn": "Corazón"
+      },
+      "RenderableLuxuryOcarinaEarthNameKey": {
+        "CorazÛn": "Corazón"
+      },
+      "RenderableLuxuryOcarinaFireNameKey": {
+        "CorazÛn": "Corazón"
+      },
+      "RenderableLuxuryOcarinaWaterNameKey": {
+        "CorazÛn": "Corazón"
+      },
+      "RetreatToBackKey": {
+        "RetÌrar": "Retirar"
+      },
+      "SecretDungeon2Key": {
+        "Cu·nto": "Cuánto",
+        "øQuÈ": "¿Qué"
+      },
+      "SecretDungeon3Key": {
+        "DeucaliÛn": "Deucalión",
+        "aquÌ": "aquí"
+      },
+      "SecretDungeon4Key": {
+        "expediciÛn": "expedición",
+        "m·s": "más",
+        "DeucaliÛn": "Deucalión"
+      },
+      "SecretDungeon5Key": {
+        "m·s": "más",
+        "c·mara": "cámara",
+        "est·n": "están"
+      },
+      "SecretDungeon6Key": {
+        "˙nico": "único",
+        "øQuÈ": "¿Qué",
+        "ahÌ": "ahí",
+        "sÈ": "sé"
+      },
+      "SecretDungeon7Key": {
+        "m·s": "más",
+        "DeucaliÛn": "Deucalión"
+      },
+      "TotemsCategoryEmptyMessageKey": {
+        "categorÌa": "categoría",
+        "est·": "está",
+        "vacÌa": "vacía"
+      },
+      "TotemsCategoryEmptyTitleKey": {
+        "VacÌo": "Vacío"
+      },
+      "VsDescriptionKey": {
+        "LÌnea": "Línea"
+      },
+      "VsDisabledMessageKey": {
+        "est·": "está"
+      },
+      "WhatDoYouSayKey": {
+        "øQuÈ": "¿Qué"
+      },
+      "over-100x59TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-102x26TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-103x129TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-104x77TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-106x46TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-121x120TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-123x110TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-126x98TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-128x79TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-16x47TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-25x20TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-26x111TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-28x94TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-35x47TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-39x83TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-42x14TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-42x47TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-59x17TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-59x91TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-64x66TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-66x95TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-71x109TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-76x74TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-77x58TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-87x100TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-89x112TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-92x43TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-92x90TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      },
+      "over-99x110TownCategoryKey": {
+        "MercancÌa": "Mercancía"
+      }
+    },
+    "speakers": {
+      "Captain Earlhart": "Capitán Earlhart",
+      "Captain Joran": "Capitán Joran",
+      "Chief Garjes": "Jefe Garjes",
+      "Deucalion Guard": "Guardia de la Orden",
+      "Deucalion Priest": "Sacerdote",
+      "Emperor Sharad": "Emperador Sharad",
+      "Girl": "Niña",
+      "Heigan Guard": "Guardia de Heigan",
+      "King Harold": "Rey Harold",
+      "Nazrut Guard": "Guardia de Nazrut",
+      "Priest": "Sacerdote",
+      "Priestess": "Sacerdotisa",
+      "Pyran Worker": "Minero de Pyran",
+      "Royal Escort": "Escolta real",
+      "Soldier": "Soldado",
+      "Strange Man": "Desconocido"
+    },
+    "expansion_only": {
+      "StatAirBoostDescriptionKey": "Los valores positivos mejoran las estadísticas de los Arkadions de Aire y los negativos las reducen.",
+      "StatArcaneBoostDescriptionKey": "Los valores positivos mejoran las estadísticas de los Arkadions sin elemento y los negativos las reducen.",
+      "StatDeathBoostDescriptionKey": "Los valores positivos mejoran las estadísticas de los Arkadions de Sombra y los negativos las reducen.",
+      "StatEarthBoostDescriptionKey": "Los valores positivos mejoran las estadísticas de los Arkadions de Tierra y los negativos las reducen.",
+      "StatFireBoostDescriptionKey": "Los valores positivos mejoran las estadísticas de los Arkadions de Fuego y los negativos las reducen.",
+      "StatFireBoostInfoMessageKey": "Los valores positivos mejoran las estadísticas de los Arkadions de Fuego y los negativos las reducen.",
+      "StatLifeBoostDescriptionKey": "Los valores positivos mejoran las estadísticas de los Arkadions de Luz y los negativos las reducen.",
+      "StatWaterBoostDescriptionKey": "Los valores positivos mejoran las estadísticas de los Arkadions de Agua y los negativos las reducen."
+    }
+  },
+  "fr": {
+    "source_sha256": "787d4eea7d69d70ebdabf8d03fe771a1f7dc0c9486238e9c374217112a56b86d",
+    "replace": {
+      "AbilityActivationLengthFormatKey": "Unités de temps (TU) : %d",
+      "AddMonsterHelpFormatKey": "Crée 1 %@ avec des PV équivalant à %@ de ceux de son créateur.",
+      "AllDeadMessageKey": "Vous retournez à la dernière ville visitée. Vos Archadiens seront alors prêts à reprendre le combat.",
+      "AllDeadTitleKey": "Défaite",
+      "ArenaNoLicenseChatKey": "Vous n'avez pas encore de rang de chasseur. Passez l'épreuve dans un avant-poste de Deucalion.",
+      "BanditOasisIntroChat4Key": "&@Teresa&@Pour le bien de la ville, reprenez le puits ! Sortez de Darandal par l’ouest. Suivez la route vers le sud, puis tournez à l’est. Que Deucalion vous garde !",
+      "BattleLostHint10MessageKey": "La défense réduit les dégâts physiques, la résistance réduit les dégâts magiques. Touchez le i sous une compétence pour voir le type d'attaque.",
+      "BattleLostHint10TitleKey": "Attaque physique ou magique ?",
+      "BattleLostHint11MessageKey": "Plus le rang d'un Archadien est élevé, plus il a de chances d'obtenir une action bonus. Le rang le plus bas est E, le plus haut est S.",
+      "BattleLostHint11TitleKey": "Actions bonus",
+      "BattleLostHint12MessageKey": "Les compétences comme Chargefeu gagnent en puissance quand des alliés partagent l'élément du lanceur.",
+      "BattleLostHint12TitleKey": "Un élément commun",
+      "BattleLostHint13MessageKey": "Avec Absorb'feu, le lanceur se sacrifie pour protéger ses alliés des dégâts de feu. La barrière disparaît après deux coups, quel que soit leur élément.",
+      "BattleLostHint13TitleKey": "Protection contre le feu",
+      "BattleLostHint14MessageKey": "Un Archadien vaincu qui possède la compétence Paralysant peut étourdir ses adversaires. Vérifiez les cibles et les chances de déclenchement avant d'attaquer.",
+      "BattleLostHint14TitleKey": "Paralysant",
+      "BattleLostHint15MessageKey": "L'étourdissement augmente le temps d'attente en TU et retarde le prochain tour de la cible. Certains ennemis y résistent.",
+      "BattleLostHint15TitleKey": "Étourdissement",
+      "BattleLostHint16MessageKey": "En tombant, certains Archadiens peuvent empoisonner, étourdir ou blesser leurs adversaires. Si le coup termine le combat, la vengeance ne se déclenche pas.",
+      "BattleLostHint16TitleKey": "Vengeance",
+      "BattleLostHint1MessageKey": "Essayez une quête secondaire. Rendez-vous à un avant-poste de Deucalion pour en obtenir une.",
+      "BattleLostHint1TitleKey": "Une quête principale vous bloque ?",
+      "BattleLostHint2MessageKey": "Un meilleur ocarina permet d'emmener plus d'Archadiens. Comparez les modèles proposés par les boutiques. Beaucoup se paient en pièces d'argent.",
+      "BattleLostHint2TitleKey": "Emmener plus d'Archadiens",
+      "BattleLostHint3MessageKey": "Capturez de nouveaux Archadiens en chemin pour adapter votre équipe aux ennemis de la prochaine région.",
+      "BattleLostHint3TitleKey": "Des Archadiens sauvages trop forts ?",
+      "BattleLostHint4MessageKey": "En ville, vous pouvez échanger des Archadiens entre votre équipe et votre réserve.",
+      "BattleLostHint4TitleKey": "Équipe et réserve",
+      "BattleLostHint5MessageKey": "De nombreuses quêtes secondaires rapportent des pièces d'or ou d'argent. Demandez une quête à un avant-poste de Deucalion.",
+      "BattleLostHint5TitleKey": "Besoin d'or ou d'argent ?",
+      "BattleLostHint6MessageKey": "Sur la carte, touchez le parchemin brun en bas à gauche pour consulter vos quêtes en cours.",
+      "BattleLostHint6TitleKey": "Quel est votre objectif ?",
+      "BattleLostHint7MessageKey": "Sur la carte, touchez l'icône de ville en bas à gauche pour retourner à la dernière ville visitée.",
+      "BattleLostHint7TitleKey": "Retour en ville",
+      "BattleLostHint8MessageKey": "Réussissez l'épreuve de rang à un avant-poste de Deucalion pour gagner une place dans votre équipe.",
+      "BattleLostHint8TitleKey": "Une place de plus",
+      "BattleLostHint9MessageKey": "Vérifiez les éléments de vos ennemis. Modifiez l'ordre de vos Archadiens pour commencer le combat avec un avantage.",
+      "BattleLostHint9TitleKey": "Un ennemi difficile ?",
+      "BringElementToFrontFormatKey": "Place les Archadiens de cet élément en tête de votre formation.",
+      "BuffDurationFormatKey": "Durée : %d TU",
+      "CapturePopupTitleKey": "Options de capture",
+      "Choose": "Choisir",
+      "ClaimEventPrizeConnectFailQuestionMessageKey": "Impossible de récupérer la récompense. Une connexion au service en ligne d’origine est nécessaire. Réessayer ?",
+      "ClaimEventPrizeConnectFailQuestionTitleKey": "Échec de la connexion",
+      "ClaimEventPrizeConnectFailSecondQuestionMessageKey": "Vous ne semblez pas connecté au service en ligne. Vérifiez votre connexion et touchez « Oui » pour réessayer.",
+      "ClaimEventPrizeConnectFailSecondQuestionTitleKey": "Échec de la connexion",
+      "CodeAlreadyCreatedMessageKey": "Votre code de transfert existe déjà. Il se trouve dans le presse-papiers.",
+      "CodeAlreadyCreatedTitleKey": "Code de transfert déjà créé",
+      "CodeAlreadyUsedMessageKey": "Votre code de transfert a déjà servi. Chaque code ne peut être utilisé qu’une seule fois.",
+      "CodeAlreadyUsedTitleKey": "Code déjà utilisé",
+      "CodeCreatedMessageKey": "Votre code de transfert a été créé et copié dans le presse-papiers.",
+      "CodeCreatedTitleKey": "Code créé. Conservez-le en lieu sûr.",
+      "CodeErrorMessageKey": "Impossible de créer le code de transfert.",
+      "CodeErrorTitleKey": "Erreur de création du code",
+      "ConnectionFailure": "Échec de la connexion",
+      "CreatingCodeMessageKey": "Création du code de transfert…",
+      "CreatingCodeTitleKey": "Veuillez patienter",
+      "DarandalPiratesIntroChat1Key": "&@Mardu&@Chasseur, des navires pirates approchent de la côte au nord-est ! Aidez-nous à les repousser !",
+      "DefendDockIntroChat1Key": "&@Willard&@Nous avons besoin de votre aide, chasseur ! Nous nous occupons du port sur la Varda, au nord-est de la ville.",
+      "DeliverEnvelopeIntroChat1Key": "&@Lombard&@Une unité devrait être stationnée à Windon. Remettez l’enveloppe à son commandant. Vous rejoindrez ensuite cette unité. Dépêchez-vous, soldat !",
+      "DescriptionDamageFormatKey": "Dégâts : %@ (%@, %@)",
+      "DescriptionDamageOverTimeFormatKey": "Dégâts sur toute la durée : %@ (%@)",
+      "DescriptionHealingFormatKey": "Restaure %@ PV.",
+      "DeucalionIntroChat1Key": "&@Maria&@Bienvenue à l'avant-poste de Deucalion d'Agramis. Comment puis-je vous aider ?",
+      "DragonIslandTournamentKey": "Arène de combat",
+      "FeedToButtonKey": "Donner à",
+      "FirstBattleTutorialKey": "Faites glisser votre doigt pour attaquer",
+      "FirstCaptureTutorialKey": "Touchez la carte pour capturer",
+      "GoldIAPFormatKey": "%d pièces d’or %@",
+      "HeroDisplay.LicenseChatKey": "Vous gagnez une place dans votre équipe chaque fois que vous passez au rang de chasseur supérieur à un avant-poste de Deucalion.",
+      "HuntArcaneDragonIntroChat1Key": "&@Adria&@Nous avons un problème. Un Arkwing a fait son nid dans les montagnes au nord-ouest d’Eldgard.",
+      "HuntWolvesStartChat2Key": "&@$$Assistant$$&@Là ! C'est sûrement la meute de Lobos que l'avant-poste nous a demandé de chasser !",
+      "HunterLodeDescriptionChat1Key": "&@Maria&@Cet insigne enregistre les villes que vous visitez. Leurs portails vous permettent de voyager de l'une à l'autre.",
+      "KeshiChat1Key": "&@Keshi&@Si tu vas à Ryudou Cave, à l’ouest d’ici, évite de croiser un Skullrex. Ces bêtes sont féroces !",
+      "License.CharScreenLastLicenseChatKey": "Vous êtes Grand Maître, le plus haut rang des chasseurs. Vous avez passé toutes les épreuves.",
+      "License.CharScreenNextLicenseReadyChatKey": "Vous êtes prêt à passer l’épreuve du rang suivant !",
+      "MagicalDamageKey": "Magique",
+      "MagnifyMyKillsFormatKey": "%2.2f%%%@ par ennemi vaincu par cet Archadien en combat.",
+      "MagnifyTeamMembersFormatKey": "%2.2f%%%@ par allié dans votre formation.",
+      "MagnifyTimeInCombatFormatKey": "%2.2f%%%@ par tranche de 100 TU en combat.",
+      "MatchJoinFailMessageKey": "Impossible de trouver un adversaire.",
+      "MatchJoinFailTitleKey": "Échec de la recherche",
+      "MigrationErrorMessageKey": "Une erreur inconnue est survenue pendant le transfert. Contactez l’assistance.",
+      "MigrationErrorTitleKey": "Erreur inconnue",
+      "MoreGamesPopupTitleKey": "Autres jeux",
+      "NoEventToRefreshMessageKey": "Réessayez plus tard. La liste ne peut être actualisée que lorsqu’une nouvelle mission est disponible.",
+      "NoEventToRefreshTitleKey": "Aucune nouvelle mission",
+      "NoQuestsMessageKey": "Vous n'avez aucune quête en cours. En ville, cherchez l'épée ailée de l'avant-poste de Deucalion pour obtenir de nouvelles quêtes.",
+      "NobleDaughterIntroChat4Key": "&@Vassin&@Écoute-moi bien, jeune chasseur. Ma fille Lucina s’est perdue dans les bois à l’est d’ici. Va la sauver !",
+      "NotEnoughMonstersToMigrateMessageKey": "Vous n’avez pas assez de monstres pouvant être transférés. Consultez les actualités pour savoir lesquels sont admissibles.",
+      "NotEnoughMonstersToMigrateTitleKey": "Pas assez de monstres à transférer",
+      "ParalyzeEffectFormatKey": "Paralyse la cible pendant %d TU. Elle ne peut plus agir.",
+      "QuestBanditOasisProgressKey": "Battez les bandits qui occupent le puits (%d/%d)",
+      "QuestHuntWolvesProgressKey": "Chassez la meute de Lobos (%d/%d)",
+      "QuestRegisterAtAgramisOutpostProgressKey": "Visitez l'avant-poste de Deucalion à Agramis",
+      "QuestStopStampedeProgressKey": "Chassez le troupeau de Bosshorns (%d/%d)",
+      "RecklessAttackFormatKey": "Subit en retour %d%% des dégâts infligés.",
+      "RegisteringChat1Key": "&@Casper&@Il ne te reste plus qu'à t'inscrire comme chasseur. Va vers le nord jusqu'à Agramis. À l'avant-poste de Deucalion, on t'aidera à t'inscrire.",
+      "RenderableAClawsAllNameKey": "Griffes vives",
+      "RenderableAirnullNameKey": "Mur de vent",
+      "RenderableAlertNameKey": "Alerte",
+      "RenderableAllNoGuardNameKey": "Furie commune",
+      "RenderableAllyHolyNameKey": "Charge sacrée",
+      "RenderableAngelBaneNameKey": "Fléau céleste",
+      "RenderableAttackLastWillNameKey": "Fureur ultime",
+      "RenderableBPeckAllNameKey": "Bec en rafale",
+      "RenderableBlackoutNameKey": "Éclipse noire",
+      "RenderableBloodChaosNameKey": "Magie du chaos",
+      "RenderableBrashBeatAllNameKey": "Ravage",
+      "RenderableBrashBeatNameKey": "Coup risqué",
+      "RenderableBrashFireNameKey": "Feu de sang",
+      "RenderableBrillianceAllNameKey": "Illumination",
+      "RenderableCallShadowNameKey": "Appel obscur",
+      "RenderableChainBladeNameKey": "Chaîne d'acier",
+      "RenderableChainHolyNameKey": "Chaîne sacrée",
+      "RenderableChainPlantNameKey": "Chaîne verte",
+      "RenderableCrashNameKey": "Impact",
+      "RenderableDeathnullNameKey": "Mur d'ombre",
+      "RenderableDoomAllNameKey": "Apocalypse",
+      "RenderableEPunchAllNameKey": "Grand chelem",
+      "RenderableEPunchNameKey": "Coup bas",
+      "RenderableFirenullNameKey": "Mur de feu",
+      "RenderableGlareNameKey": "Éclat",
+      "RenderableHexNameKey": "Maléfice",
+      "RenderableHolynullNameKey": "Mur de lumière",
+      "RenderableHolyvoidNameKey": "Bulle sacrée",
+      "RenderableInsectocideNameKey": "Insecticide",
+      "RenderableKnockbackAllNameKey": "Bannissement",
+      "RenderableLastStandAllNameKey": "Duel final",
+      "RenderableLifeFlipSingleNameKey": "Inversion PV",
+      "RenderableMetalSlashAllNameKey": "Lame de fer",
+      "RenderableMysticBaneNameKey": "Fléau mystique",
+      "RenderableNoGuardNameKey": "Furie",
+      "RenderableNoResistAllNameKey": "Magie unie",
+      "RenderableNoResistNameKey": "Essor magique",
+      "RenderableNoidBaneNameKey": "Fléau humain",
+      "RenderableOffspringNameKey": "Progéniture",
+      "RenderableOtherBaneNameKey": "Chasse rare",
+      "RenderableParalyzeNameKey": "Paralysie",
+      "RenderablePoisonBiteNameKey": "Croc venimeux",
+      "RenderablePoisonEatNameKey": "Gobe-venin",
+      "RenderableRageModeNameKey": "Don de furie",
+      "RenderableSiestaNameKey": "Sieste",
+      "RenderableSlowChainBurstNameKey": "Combo lente",
+      "RenderableSlowChainIceNameKey": "Chaîne de gel",
+      "RenderableSlowFrostNameKey": "Gel mordant",
+      "RenderableSparkNameKey": "Éclair vif",
+      "RenderableSparkThrowNameKey": "Orbe de choc",
+      "RenderableStunGiftNameKey": "Don de choc",
+      "RenderableStunPunchAllNameKey": "Poing de choc",
+      "RenderableThroAllNameKey": "Catapulte",
+      "RenderableTimeBombNameKey": "Bombe minutée",
+      "RenderableWaneallNameKey": "Affaiblir",
+      "RenderableWardNameKey": "Protection",
+      "RenderableWeakenshotNameKey": "Tir de sape",
+      "RevengeStunFormatKey": "Retarde le prochain tour de la cible de %d TU.",
+      "RevengeTypeFormatKey": "Revanche sur %@ [%d%% de chances]. Aucun effet si le coup met fin au combat.",
+      "SakirChat1Key": "&@Sakir&@Soyez prudents, voyageurs. Avec la pénurie d'eau potable dans le Nord, les pillards en quête d'eau s'en prennent aux voyageurs qui traversent Riat Pass.",
+      "SaveGameProblemMessageKey": "Impossible de charger cette partie (%@). Conservez le fichier et vérifiez vos sauvegardes avant toute modification.",
+      "SaveGameProblemTitleKey": "Échec du chargement",
+      "SaveRollbackFailMessageKey": "Le jeu n’a pas pu restaurer un point de sauvegarde antérieur. Conservez les fichiers et vérifiez les sauvegardes du lanceur.",
+      "SaveRollbackFailTitleKey": "Échec de la restauration",
+      "StatAirBoostDescriptionKey": "Les valeurs positives améliorent les caractéristiques des Archadiens d’Air. Les valeurs négatives sont sans effet.",
+      "StatArcaneBoostDescriptionKey": "Les valeurs positives améliorent les caractéristiques des Archadiens sans élément. Les valeurs négatives sont sans effet.",
+      "StatArcaneBoostInfoTitleKey": "Boost sans élément",
+      "StatAttackInfoMessageKey": "L'attaque augmente les dégâts des attaques physiques.",
+      "StatAttackInfoTitleKey": "Attaque",
+      "StatDeathBoostDescriptionKey": "Les valeurs positives améliorent les caractéristiques des Archadiens d’Ombre. Les valeurs négatives sont sans effet.",
+      "StatDeathBoostInfoTitleKey": "Boost Ombre",
+      "StatDefenseInfoMessageKey": "La défense réduit les dégâts physiques subis.",
+      "StatEarthBoostDescriptionKey": "Les valeurs positives améliorent les caractéristiques des Archadiens de Terre. Les valeurs négatives sont sans effet.",
+      "StatFireBoostDescriptionKey": "Les valeurs positives améliorent les caractéristiques des Archadiens de Feu. Les valeurs négatives sont sans effet.",
+      "StatFireBoostInfoMessageKey": "Les valeurs positives améliorent les caractéristiques des Archadiens de Feu. Les valeurs négatives sont sans effet.",
+      "StatLifeBoostDescriptionKey": "Les valeurs positives améliorent les caractéristiques des Archadiens sacrés. Les valeurs négatives sont sans effet.",
+      "StatMagicInfoMessageKey": "La magie augmente les dégâts des attaques magiques.",
+      "StatMaxHPInfoMessageKey": "Les PV sont les points de vie d'un Archadien. S'ils tombent à zéro, il est vaincu.",
+      "StatMaxMonstersInfoMessageKey": "Ce bonus indique combien d'Archadiens supplémentaires vous pouvez emmener.",
+      "StatResistInfoMessageKey": "La résistance réduit les dégâts magiques subis.",
+      "StatSpeedInfoMessageKey": "Plus la vitesse est élevée, plus l'Archadien a de chances de jouer en premier.",
+      "StatWaterBoostDescriptionKey": "Les valeurs positives améliorent les caractéristiques des Archadiens d’Eau. Les valeurs négatives sont sans effet.",
+      "StopSawsIntroChat3Key": "&@Reidia&@Des bûcherons continuent à utiliser ces scies au nord-ouest de Camp Ergan. Nous aimerions les arrêter nous-mêmes, mais ils ont engagé un puissant chasseur pour les protéger.",
+      "StunEffectFormatKey": "Retarde le prochain tour de la cible de %d TU.",
+      "StunReflectFormatKey": "À chaque coup reçu, retarde le prochain tour de l'attaquant de %d TU.",
+      "SummaryQuestBanditOasisDescriptionChatKey": "Sortez de Darandal par l’ouest. Suivez la route vers le sud, puis tournez à l’est et battez les bandits qui occupent le puits.",
+      "SummaryQuestConvinceFrostSerpentDescriptionChatKey": "Rendez-vous à Yelan Temple, loin à l’ouest de Kallaku, et cherchez Esapid dans les grottes sous le temple.",
+      "SummaryQuestDefendDockDescriptionChatKey": "Défendez le port sur la Varda, au nord-est de Maldan, contre les pirates.",
+      "SummaryQuestGoToHeigaDescriptionChatKey": "Traversez le pont Falain au nord de Darandal pour atteindre le royaume de Heiga. Darandal se trouve loin à l’est d’Aurandal.",
+      "SummaryQuestHuntWolvesDescriptionChatKey": "Chassez la meute de Lobos sur la route entre Geat et Finam.",
+      "SummaryQuestRegisterAtAgramisOutpostDescriptionChatKey": "Allez vers le nord jusqu'à Agramis et inscrivez-vous à l'avant-poste de Deucalion.",
+      "SummaryQuestStopStampedeDescriptionChatKey": "Chassez le troupeau de Bosshorns dans les plaines au nord d’Eldgard.",
+      "TournamentTimeMessageFormatKey": "Le prochain combat dans l’arène sera disponible dans %@.",
+      "TournamentTimeTitleKey": "Arène de combat",
+      "TournamentTutorialChat1Key": "&@$$Assistant$$&@C’est l’arène de combat ! Après une victoire, le prochain combat s’ouvre au bout de douze heures. Remporte toutes les manches pour passer à la classe suivante.",
+      "TournamentTutorialMessageKey": "Remporte toutes les manches d’une classe pour gagner son prix. Tu recevras un Archadien en classe C ou S et de l’or dans les autres classes.",
+      "UncapturableKey": "Capture\nimpossible",
+      "WestCoastBanditsIntroChat1Key": "&@Karen&@Des bandits bloquent le chemin de la côte au nord-ouest de Windon et s’en prennent aux pêcheurs qui font le trajet."
+    },
+    "add": {
+      "QuestGreedyHerderTitleKey": "Le berger cupide",
+      "SummaryQuestGoToCrescentDescriptionChatKey": "Utilisez un portail pour rejoindre le château de Reijin sur le croissant de Reijin.",
+      "YesCurrencyFormatKey": "Oui (%d %@)",
+      "FirstSpiritsChat1Key": "&@$$Assistant$$&@Ces pierres spéciales permettent d’invoquer les Premiers nés, d’anciens Archadiens très puissants.",
+      "FirstSpiritsChat2Key": "&@$$Assistant$$&@Retourne en ville avant d’invoquer de nouveau le même Premier né. Plus tu l’invoques, plus il devient fort."
+    },
+    "fragments": {
+      "DeucalionIntroChat3Key": [
+        "&@Priestess&@",
+        "&@Maria&@"
+      ],
+      "DeucalionTestEndChat1Key": [
+        "&@Priestess&@",
+        "&@Maria&@"
+      ],
+      "HuntArcaneDragonStartChat1Key": [
+        "Elementlessdragon",
+        "Arkwing"
+      ],
+      "HunterLodeDescriptionChat2Key": [
+        "&@Priestess&@",
+        "&@Maria&@"
+      ],
+      "QuestHuntArcaneDragonProgressKey": [
+        "Elementlessdragon",
+        "Arkwing"
+      ],
+      "QuestShadowDragonProgressKey": [
+        "Shadowdragon",
+        "Necrodrake"
+      ],
+      "RegisterAtAgramisOutpostCompleteChat1Key": [
+        "&@Priestess&@",
+        "&@Maria&@"
+      ],
+      "SiriusIntroChat1Key": [
+        "de la 87ème Légion",
+        "de la 7e légion"
+      ],
+      "SummaryQuestHuntArcaneDragonDescriptionChatKey": [
+        "Elementlessdragon",
+        "Arkwing"
+      ],
+      "SummaryQuestShadowDragonDescriptionChatKey": [
+        "Shadowdragon",
+        "Necrodrake"
+      ],
+      "WindTooStrongChat1Key": [
+        "Eldguard",
+        "Eldgard"
+      ],
+      "WitoldChat1Key": [
+        "Argamis",
+        "Agramis"
+      ]
+    },
+    "words": {},
+    "speakers": {
+      "Captain Earlhart": "Capitaine Earlhart",
+      "Captain Joran": "Capitaine Joran",
+      "Chief Garjes": "Chef Garjes",
+      "Deucalion Guard": "Garde de l'Ordre",
+      "Deucalion Priest": "Prêtre de l'Ordre",
+      "Emperor Sharad": "Empereur Sharad",
+      "Girl": "Fillette",
+      "Heigan Guard": "Garde de Heigan",
+      "King Harold": "Roi Harold",
+      "Nazrut Guard": "Garde de Nazrut",
+      "Priest": "Prêtre",
+      "Priestess": "Prêtresse",
+      "Pyran Worker": "Mineur de Pyran",
+      "Royal Escort": "Garde royale",
+      "Soldier": "Soldat",
+      "Strange Man": "Inconnu"
+    },
+    "expansion_only": {
+      "StatAirBoostDescriptionKey": "Les valeurs positives améliorent les caractéristiques des Archadiens d’Air. Les valeurs négatives les réduisent.",
+      "StatArcaneBoostDescriptionKey": "Les valeurs positives améliorent les caractéristiques des Archadiens sans élément. Les valeurs négatives les réduisent.",
+      "StatDeathBoostDescriptionKey": "Les valeurs positives améliorent les caractéristiques des Archadiens d’Ombre. Les valeurs négatives les réduisent.",
+      "StatEarthBoostDescriptionKey": "Les valeurs positives améliorent les caractéristiques des Archadiens de Terre. Les valeurs négatives les réduisent.",
+      "StatFireBoostDescriptionKey": "Les valeurs positives améliorent les caractéristiques des Archadiens de Feu. Les valeurs négatives les réduisent.",
+      "StatFireBoostInfoMessageKey": "Les valeurs positives améliorent les caractéristiques des Archadiens de Feu. Les valeurs négatives les réduisent.",
+      "StatLifeBoostDescriptionKey": "Les valeurs positives améliorent les caractéristiques des Archadiens sacrés. Les valeurs négatives les réduisent.",
+      "StatWaterBoostDescriptionKey": "Les valeurs positives améliorent les caractéristiques des Archadiens d’Eau. Les valeurs négatives les réduisent."
+    }
+  },
+  "it": {
+    "source_sha256": "5487a0d27ea948df46c97da33bdf0a9e36c612d8cf8a9f2ba4feeaa7639d019c",
+    "replace": {
+      "ArenaHighestLicenseChatKey": "Hai già raggiunto il grado più alto da cacciatore.",
+      "ArenaLostChatKey": "Non hai superato la prova di grado. Andrà meglio la prossima volta!",
+      "ArenaNoLicenseChatKey": "Non hai ancora un grado da cacciatore. Supera la prova in un avamposto di Deucalion per ottenerlo.",
+      "BanditOasisIntroChat4Key": "&@Teresa&@Per il bene della città, riprendete il controllo del pozzo! Uscite da Darandal a ovest, seguite la strada verso sud e poi girate a est. Che Deucalion vi protegga!",
+      "BattleLostHint10MessageKey": "La difesa riduce i danni fisici, la resistenza quelli magici. Tocca la i sotto un'abilità per vedere il tipo di attacco.",
+      "BattleLostHint10TitleKey": "Attacco fisico o magico?",
+      "BattleLostHint11MessageKey": "Più alto è il grado di un Arkadion, più è probabile che ottenga un'azione bonus. E è il grado più basso, S il più alto.",
+      "BattleLostHint11TitleKey": "Azioni bonus",
+      "BattleLostHint12MessageKey": "Abilità come Fuoco comune diventano più potenti se gli alleati hanno lo stesso elemento di chi le usa.",
+      "BattleLostHint12TitleKey": "Elemento in comune",
+      "BattleLostHint13MessageKey": "Con Nullafuoco, chi usa l'abilità si sacrifica per proteggere gli alleati dai danni da fuoco. La barriera svanisce dopo due colpi di qualsiasi elemento.",
+      "BattleLostHint13TitleKey": "Protezione dal fuoco",
+      "BattleLostHint14MessageKey": "Quando cade, un Arkadion con Pelle shock può stordire i nemici. Prima di attaccare, controlla i bersagli e la probabilità di attivazione.",
+      "BattleLostHint14TitleKey": "Pelle shock",
+      "BattleLostHint15MessageKey": "Lo stordimento aumenta l'attesa in TU e ritarda il turno del nemico. Alcuni nemici sono immuni a certi tipi di stordimento.",
+      "BattleLostHint15TitleKey": "Stordimento",
+      "BattleLostHint16MessageKey": "Quando cadono, alcuni Arkadion possono avvelenare, stordire o ferire i nemici. Se il colpo conclude la battaglia, la vendetta non si attiva.",
+      "BattleLostHint16TitleKey": "Vendetta",
+      "BattleLostHint1MessageKey": "Prova una missione secondaria. Puoi ottenerla in un avamposto di Deucalion.",
+      "BattleLostHint1TitleKey": "La storia non procede?",
+      "BattleLostHint2MessageKey": "Con un'ocarina migliore puoi portare con te più Arkadion. Confronta gli strumenti dei vari negozi. Molti si possono comprare con l'argento.",
+      "BattleLostHint2TitleKey": "Porta con te più Arkadion",
+      "BattleLostHint3MessageKey": "Cattura nuovi Arkadion durante il viaggio per adattare la squadra ai nemici della prossima zona.",
+      "BattleLostHint4MessageKey": "In città puoi scambiare gli Arkadion della squadra con quelli in riserva.",
+      "BattleLostHint4TitleKey": "Squadra e riserva",
+      "BattleLostHint5MessageKey": "Molte missioni secondarie offrono oro o argento come ricompensa. Chiedi una missione in un avamposto di Deucalion.",
+      "BattleLostHint5TitleKey": "Ti serve oro o argento?",
+      "BattleLostHint6MessageKey": "Sulla mappa, tocca la pergamena marrone in basso a sinistra per vedere le missioni in corso.",
+      "BattleLostHint6TitleKey": "Qual è il tuo obiettivo?",
+      "BattleLostHint7MessageKey": "Sulla mappa, tocca l'icona della città in basso a sinistra per tornare all'ultima città visitata.",
+      "BattleLostHint7TitleKey": "Ritorno in città",
+      "BattleLostHint8MessageKey": "Supera la prova di grado in un avamposto di Deucalion per ottenere un posto in più nella squadra.",
+      "BattleLostHint8TitleKey": "Un posto in più",
+      "BattleLostHint9MessageKey": "Controlla gli elementi dei nemici e cambia l'ordine degli Arkadion per iniziare la battaglia in vantaggio.",
+      "BattleLostHint9TitleKey": "Un avversario difficile?",
+      "BuffDurationFormatKey": "Durata: %d TU",
+      "Choose": "Scegli",
+      "ClaimEventPrizeConnectFailQuestionMessageKey": "Impossibile ritirare il premio. Devi connetterti al servizio online originale. Vuoi riprovare?",
+      "ClaimEventPrizeConnectFailQuestionTitleKey": "Connessione non riuscita",
+      "ClaimEventPrizeConnectFailSecondQuestionMessageKey": "Non sei connesso al servizio online. Controlla la connessione e tocca «Sì» per riprovare.",
+      "ClaimEventPrizeConnectFailSecondQuestionTitleKey": "Connessione non riuscita",
+      "CodeAlreadyCreatedMessageKey": "Hai già un codice di trasferimento. È negli appunti.",
+      "CodeAlreadyCreatedTitleKey": "Codice di trasferimento già esistente",
+      "CodeAlreadyUsedMessageKey": "Il codice di trasferimento è già stato utilizzato. Ogni codice può essere usato una sola volta.",
+      "CodeAlreadyUsedTitleKey": "Codice già utilizzato",
+      "CodeCreatedMessageKey": "Il codice di trasferimento è stato creato e copiato negli appunti.",
+      "CodeCreatedTitleKey": "Codice creato. Conservalo in un luogo sicuro.",
+      "CodeErrorMessageKey": "Impossibile creare il codice di trasferimento.",
+      "CodeErrorTitleKey": "Errore nella creazione del codice",
+      "ConfirmTurnSkipTitleKey": "Passare il turno?",
+      "ConfuseEffectFormatKey": "Confonde il bersaglio per %d TU. A volte non potrà agire.",
+      "ConnectionFailure": "Connessione non riuscita",
+      "CreatingCodeMessageKey": "Creazione del codice di trasferimento…",
+      "CreatingCodeTitleKey": "Attendi",
+      "DescriptionDamageFormatKey": "Danni: %@ (%@, %@)",
+      "DescriptionDamageOverTimeFormatKey": "Danni per tutta la durata: %@ (%@)",
+      "DescriptionHealingFormatKey": "Ripristina %@ PV.",
+      "DragonIslandTournamentKey": "Arena di combattimento",
+      "ElementDeathHelpTitleKey": "Ombra",
+      "FirstBattleTutorialKey": "Scorri con il dito per attaccare",
+      "GoldIAPFormatKey": "%d monete d’oro %@",
+      "HeroDisplay.LicenseChatKey": "Ogni volta che sali di grado come cacciatore in un avamposto di Deucalion, guadagni un posto in squadra.",
+      "HuntArcaneDragonIntroChat1Key": "&@Adria&@Abbiamo un problema. Un Arkwing ha fatto il nido sulle montagne a nord-ovest di Eldgard.",
+      "HuntWolvesStartChat2Key": "&@$$Assistant$$&@Un branco di Lobo! Deve essere quello che ci hanno chiesto di cacciare all'avamposto!",
+      "HunterLodeDescriptionChat1Key": "&@Maria&@Questo distintivo registra le città che visiti. Usa i portali per spostarti da una città all'altra.",
+      "License.CharScreenLastLicenseChatKey": "Sei un Gran Maestro, il grado più alto da cacciatore. Hai superato tutte le prove!",
+      "License.CharScreenNextLicenseReadyChatKey": "Sei pronto per il grado successivo da cacciatore!",
+      "MagnifyMyKillsFormatKey": "%2.2f%%%@ per ogni nemico sconfitto da questo Arkadion in battaglia.",
+      "MagnifyTimeInCombatFormatKey": "%2.2f%%%@ ogni 100 TU in battaglia.",
+      "MigrationErrorMessageKey": "Si è verificato un errore sconosciuto durante il trasferimento. Contatta l’assistenza.",
+      "MigrationErrorTitleKey": "Errore sconosciuto",
+      "MoreGamesPopupTitleKey": "Altri giochi",
+      "NewLicenseMessageKey": "Hai raggiunto un nuovo grado da cacciatore.",
+      "NewLicenseTitleKey": "Nuovo grado da cacciatore!",
+      "NoEventToRefreshMessageKey": "Riprova più tardi. L’elenco si aggiorna solo quando è disponibile una nuova missione.",
+      "NoEventToRefreshTitleKey": "Nessuna nuova missione",
+      "NoQuestsMessageKey": "Non hai missioni in corso. Per accettarne una, visita l'avamposto di Deucalion in città. Lo riconosci dalla spada alata.",
+      "NotEnoughMonstersToMigrateMessageKey": "Non hai abbastanza mostri idonei al trasferimento. Consulta le notizie per sapere quali mostri puoi trasferire.",
+      "NotEnoughMonstersToMigrateTitleKey": "Mostri insufficienti per il trasferimento",
+      "NumberEnemyTargetsFormatKey": "Bersagli selezionabili: fino a %d nemici.",
+      "NumberFreindlyTargetsFormatKey": "Bersagli selezionabili: fino a %d alleati.",
+      "ParalyzeEffectFormatKey": "Paralizza il bersaglio per %d TU e gli impedisce di agire.",
+      "QuestBanditOasisProgressKey": "Sconfiggi i banditi al pozzo (%d/%d)",
+      "QuestPyramidExcavationProgressKey": "Ferma gli scavi illegali nella Azid Ziggurat (%d/%d)",
+      "QuestRegisterAtAgramisOutpostProgressKey": "Visita l'avamposto di Deucalion ad Agramis",
+      "QuestRegisterAtAgramisOutpostTitleKey": "Registrazione da cacciatore",
+      "QuestStopStampedeProgressKey": "Caccia il branco di Bosshorn (%d/%d)",
+      "RankOneCompleteChat2Key": "&@Sacerdotessa&@Per salire ancora di grado, dovrai completare altre missioni dell'Ordine. Speriamo di lavorare presto di nuovo insieme!",
+      "RankOneIntroChat1Key": "&@Sacerdotessa&@Sei pronto per la prova da cacciatore a una stella? In ogni prova affronti un membro dell'Ordine. Tranquillo, la prima non è troppo difficile. Ce la farai!",
+      "RegisterAtAgramisOutpostCompleteChat1Key": "&@Maria&@Ecco il tuo distintivo da cacciatore.",
+      "RegisteringChat1Key": "&@Casper&@Ora devi registrarti come cacciatore. Vai verso nord fino ad Agramis. All'avamposto di Deucalion ti aiuteranno a registrarti.",
+      "RenderableAirnullNameKey": "Scudo d'aria",
+      "RenderableAlertNameKey": "Allarme",
+      "RenderableAllNoGuardNameKey": "Furia corale",
+      "RenderableAllyBashNameKey": "Urto unito",
+      "RenderableAllyClawNameKey": "Artigli uniti",
+      "RenderableAllyCragNameKey": "Rupi unite",
+      "RenderableAllyDarkNameKey": "Ombre unite",
+      "RenderableAllyFistAllNameKey": "Pugni in coro",
+      "RenderableAllyFistNameKey": "Pugno unito",
+      "RenderableAllyFlameAllNameKey": "Fiamme unite",
+      "RenderableAllyFlameNameKey": "Fuoco comune",
+      "RenderableAllyFloodNameKey": "Onde unite",
+      "RenderableAllyFrostAllNameKey": "Gelo corale",
+      "RenderableAllyFrostNameKey": "Gelo comune",
+      "RenderableAllyHolyNameKey": "Luce comune",
+      "RenderableAllySlashNameKey": "Taglio unito",
+      "RenderableAllySparkNameKey": "Scossa unita",
+      "RenderableAllySpearNameKey": "Lance unite",
+      "RenderableAllyStoneNameKey": "Sassi uniti",
+      "RenderableAllyWhipNameKey": "Frusta unita",
+      "RenderableAllyWindAllNameKey": "Vento corale",
+      "RenderableAllyWindNameKey": "Vento comune",
+      "RenderableBeastBaneNameKey": "Cacciabelve",
+      "RenderableChainBeakNameKey": "Combo becco",
+      "RenderableChainBladeNameKey": "Combo lama",
+      "RenderableChainBurstNameKey": "Combo urto",
+      "RenderableChainClawNameKey": "Combo unghia",
+      "RenderableChainDarkNameKey": "Combo ombra",
+      "RenderableChainFangNameKey": "Combo zanna",
+      "RenderableChainFireNameKey": "Combo fuoco",
+      "RenderableChainFistNameKey": "Combo pugno",
+      "RenderableChainHolyNameKey": "Combo luce",
+      "RenderableChainIceNameKey": "Combo gelo",
+      "RenderableChainPlantNameKey": "Combo foglia",
+      "RenderableChainRockNameKey": "Combo roccia",
+      "RenderableChainSparkNameKey": "Combo lampo",
+      "RenderableDeathnullNameKey": "Scudo d'ombra",
+      "RenderableEnemyAllyHolyNameKey": "Luce rivale",
+      "RenderableEnemyAllySpearNameKey": "Lancia rivale",
+      "RenderableEnlightenNameKey": "Potenzia",
+      "RenderableFirenullNameKey": "Scudo di fuoco",
+      "RenderableFishbaneNameKey": "Cacciapesci",
+      "RenderableHardenNameKey": "Indurimento",
+      "RenderableHolynullNameKey": "Scudo di luce",
+      "RenderableIceBurstNameKey": "Schegge",
+      "RenderableLastWillNameKey": "Testamento",
+      "RenderableLeafBurstNameKey": "Foglie",
+      "RenderableLifeFlipNameKey": "Inversione",
+      "RenderableLifeFlipSingleNameKey": "Inverti PV",
+      "RenderableNoGuardNameKey": "Ira",
+      "RenderableNoResistAllNameKey": "Magia corale",
+      "RenderableNoResistNameKey": "Potere magico",
+      "RenderableOffspringNameKey": "Prole",
+      "RenderableOtherBaneNameKey": "Caccia rara",
+      "RenderableParalyzeNameKey": "Paralizza",
+      "RenderableRadianceNameKey": "Radiosità",
+      "RenderableRageModeNameKey": "Dono d'ira",
+      "RenderableSlowChainBurstNameKey": "Combo lenta",
+      "RenderableSlowChainIceNameKey": "Catena gelida",
+      "RenderableSlowFrostNameKey": "Brina lenta",
+      "RenderableSparkThrowNameKey": "Sfera shock",
+      "RenderableStunGiftNameKey": "Dono shock",
+      "RenderableStunPunchAllNameKey": "Pugno shock",
+      "RenderableStunSkinNameKey": "Pelle shock",
+      "RenderableThroAllNameKey": "Catapulta",
+      "RevengeStunFormatKey": "Ritarda il prossimo turno del bersaglio di %d TU.",
+      "RevengeTypeFormatKey": "Vendetta su %@ [%d%% di probabilità]. Non si attiva se il colpo termina la battaglia.",
+      "SaveGameProblemMessageKey": "Impossibile caricare il salvataggio (%@). Conserva il file e controlla i backup prima di apportare modifiche.",
+      "SaveGameProblemTitleKey": "Errore di caricamento",
+      "SaveRollbackFailMessageKey": "Non è stato possibile recuperare un salvataggio precedente. Conserva i file e controlla i backup del programma di avvio.",
+      "SaveRollbackFailTitleKey": "Ripristino non riuscito",
+      "SleepEffectFormatKey": "Addormenta il bersaglio per %d TU. Se subisce danni, si sveglia.",
+      "SlowEffectFormatKey": "Riduce la velocità del bersaglio al %d%% del normale.",
+      "StatAirBoostDescriptionKey": "I valori positivi aumentano le statistiche degli Arkadion di Aria. Quelli negativi non hanno effetto.",
+      "StatArcaneBoostDescriptionKey": "I valori positivi aumentano le statistiche degli Arkadion neutri. Quelli negativi non hanno effetto.",
+      "StatAttackInfoMessageKey": "L'attacco aumenta i danni degli attacchi fisici.",
+      "StatBuffFormatKey": "Aumenta %@ di %d.",
+      "StatDeathBoostDescriptionKey": "I valori positivi aumentano le statistiche degli Arkadion di Ombra. Quelli negativi non hanno effetto.",
+      "StatDeathBoostInfoTitleKey": "Effetto sull’Ombra",
+      "StatDebuffFormatKey": "Riduce %@ di %d.",
+      "StatDefenseInfoMessageKey": "La difesa riduce i danni fisici subiti.",
+      "StatEarthBoostDescriptionKey": "I valori positivi aumentano le statistiche degli Arkadion di Terra. Quelli negativi non hanno effetto.",
+      "StatFireBoostDescriptionKey": "I valori positivi aumentano le statistiche degli Arkadion di Fuoco. Quelli negativi non hanno effetto.",
+      "StatFireBoostInfoMessageKey": "I valori positivi aumentano le statistiche degli Arkadion di Fuoco. Quelli negativi non hanno effetto.",
+      "StatLifeBoostDescriptionKey": "I valori positivi aumentano le statistiche degli Arkadion sacri. Quelli negativi non hanno effetto.",
+      "StatMagicInfoMessageKey": "La magia aumenta i danni degli attacchi magici.",
+      "StatMaxHPInfoMessageKey": "I PV sono i punti vita di un Arkadion. Quando scendono a zero, è sconfitto.",
+      "StatMaxMonstersInfoMessageKey": "Questo bonus indica quanti Arkadion in più puoi portare con te.",
+      "StatMaxMonstersInfoTitleKey": "Formazione più grande",
+      "StatResistInfoMessageKey": "La resistenza riduce i danni magici subiti.",
+      "StatShiftBuffFormatKey": "Aggiunge il valore di %@ a quello di %@.",
+      "StatSpeedInfoMessageKey": "Più alta è la velocità, più è probabile che l'Arkadion agisca per primo.",
+      "StatWaterBoostDescriptionKey": "I valori positivi aumentano le statistiche degli Arkadion di Acqua. Quelli negativi non hanno effetto.",
+      "StunEffectFormatKey": "Ritarda il prossimo turno del bersaglio di %d TU.",
+      "StunReflectFormatKey": "Quando subisce un colpo, ritarda il turno di chi attacca di %d TU.",
+      "SummaryQuestBanditOasisDescriptionChatKey": "Esci da Darandal a ovest, segui la strada verso sud, poi svolta a est e sconfiggi i banditi che occupano il pozzo.",
+      "SummaryQuestConvinceFrostSerpentDescriptionChatKey": "Raggiungi il Tempio Yelan, molto a ovest di Kallaku, e cerca Esapid nelle grotte sottostanti.",
+      "SummaryQuestDeepForestDescriptionChatKey": "Attraversa la Foresta Terad e raggiungi Campo Ergan, a est di Campo Theign.",
+      "SummaryQuestHuntWolvesDescriptionChatKey": "Caccia il branco di Lobo sulla strada fra Geat e Finam.",
+      "SummaryQuestRegisterAtAgramisOutpostDescriptionChatKey": "Vai verso nord fino ad Agramis e registrati all'avamposto di Deucalion.",
+      "SummaryQuestStopStampedeDescriptionChatKey": "Caccia il branco di Bosshorn nelle praterie a nord di Eldgard.",
+      "TournamentTimeTitleKey": "Arena di combattimento",
+      "TournamentTutorialChat1Key": "&@$$Assistant$$&@Questa è l’arena! Dopo una vittoria, il prossimo scontro si sblocca dopo dodici ore. Vinci tutti i turni della classe per avanzare.",
+      "TournamentTutorialMessageKey": "Vinci tutti gli scontri di una classe per ottenere il premio. Nelle classi C e S ricevi un Arkadion, nelle altre ricevi oro.",
+      "UncapturableKey": "Cattura\nimpossibile"
+    },
+    "add": {
+      "QuestGreedyHerderTitleKey": "Il mandriano avido",
+      "FirstSpiritsChat1Key": "&@$$Assistant$$&@Con queste pietre speciali puoi evocare i Primari, potenti Arkadion dell’antichità.",
+      "FirstSpiritsChat2Key": "&@$$Assistant$$&@Torna in città prima di evocare di nuovo lo stesso Primario. Più lo evochi, più diventa forte."
+    },
+    "fragments": {
+      "AmjadChat1Key": [
+        "sud-est",
+        "sud-ovest"
+      ],
+      "BanditCampIntroChat1Key": [
+        "Elgard",
+        "Eldgard"
+      ],
+      "BanditCampIntroChat3Key": [
+        "Elgard",
+        "Eldgard"
+      ],
+      "DeucalionIntroChat1Key": [
+        "&@Sacerdotessa&@",
+        "&@Maria&@"
+      ],
+      "DeucalionIntroChat3Key": [
+        "&@Sacerdotessa&@",
+        "&@Maria&@"
+      ],
+      "DeucalionTestEndChat1Key": [
+        "&@Sacerdotessa&@",
+        "&@Maria&@"
+      ],
+      "FarhanChat1Key": [
+        "sud-est",
+        "sud-ovest"
+      ],
+      "GhostStealIntroChat2Key": [
+        "Elgard",
+        "Eldgard"
+      ],
+      "HuntArcaneDragonStartChat1Key": [
+        "Elementlessdragon",
+        "Arkwing"
+      ],
+      "HunterLodeDescriptionChat2Key": [
+        "&@Sacerdotessa&@",
+        "&@Maria&@"
+      ],
+      "PedroChat2Key": [
+        "Elgard",
+        "Eldgard"
+      ],
+      "QuestHuntArcaneDragonProgressKey": [
+        "Elementlessdragon",
+        "Arkwing"
+      ],
+      "QuestShadowDragonProgressKey": [
+        "Shadowdragon",
+        "Necrodrake"
+      ],
+      "SamuraiDuelsIntroChat1Key": [
+        "Elgard",
+        "Eldgard"
+      ],
+      "SiriusIntroChat1Key": [
+        "dell'87° Legione",
+        "della 7ª Legione"
+      ],
+      "SiriusToEldgardChat2Key": [
+        "Elgard",
+        "Eldgard"
+      ],
+      "StopStampedeIntroChat3Key": [
+        "Elgard",
+        "Eldgard"
+      ],
+      "SummaryQuestHuntArcaneDragonDescriptionChatKey": [
+        "Elementlessdragon",
+        "Arkwing"
+      ],
+      "SummaryQuestShadowDragonDescriptionChatKey": [
+        "Shadowdragon",
+        "Necrodrake"
+      ],
+      "SummaryQuestTestWindWolfDescriptionChatKey": [
+        "Drandal",
+        "Darandal"
+      ],
+      "WindTooStrongChat1Key": [
+        "Eldguard",
+        "Eldgard"
+      ],
+      "WitoldChat1Key": [
+        "Argamis",
+        "Agramis"
+      ]
+    },
+    "words": {},
+    "speakers": {
+      "Captain Earlhart": "Capitano Earlhart",
+      "Captain Joran": "Capitano Joran",
+      "Chief Garjes": "Capo Garjes",
+      "Girl": "Bambina",
+      "Royal Escort": "Scorta reale"
+    },
+    "expansion_only": {
+      "StatAirBoostDescriptionKey": "I valori positivi aumentano le statistiche degli Arkadion di Aria. Quelli negativi le riducono.",
+      "StatArcaneBoostDescriptionKey": "I valori positivi aumentano le statistiche degli Arkadion neutri. Quelli negativi le riducono.",
+      "StatDeathBoostDescriptionKey": "I valori positivi aumentano le statistiche degli Arkadion di Ombra. Quelli negativi le riducono.",
+      "StatEarthBoostDescriptionKey": "I valori positivi aumentano le statistiche degli Arkadion di Terra. Quelli negativi le riducono.",
+      "StatFireBoostDescriptionKey": "I valori positivi aumentano le statistiche degli Arkadion di Fuoco. Quelli negativi le riducono.",
+      "StatFireBoostInfoMessageKey": "I valori positivi aumentano le statistiche degli Arkadion di Fuoco. Quelli negativi le riducono.",
+      "StatLifeBoostDescriptionKey": "I valori positivi aumentano le statistiche degli Arkadion sacri. Quelli negativi le riducono.",
+      "StatWaterBoostDescriptionKey": "I valori positivi aumentano le statistiche degli Arkadion di Acqua. Quelli negativi le riducono."
+    }
+  },
+  "ja": {
+    "source_sha256": "cd7ac99c794964c2c7a42d6f79af58f0a1a30b155daa1989bc5a20ccfa565678",
+    "replace": {
+      "AchievementUnlockedKey": "実績を解除しました",
+      "AlertTitleKey": "ご注意",
+      "AnalyzeMessageKey": "今戦っている敵のアルカディオンをタップすると、ステータスを確認できます。あとから戦闘に加わる敵は分析の対象外です。敵に控えがいるときは、点滅する残数をタップすると控えのメンバーが表示されます。",
+      "AnalyzeNotReadyMessageKey": "敵のスタメンを分析できるアルカディオンもいます。分析に成功すると、この数字が点滅します。タップして敵のスタメンを確認しましょう。",
+      "AnalyzeNotReadyTitleKey": "分析",
+      "AnalyzePerformedKey": "分析に成功しました！",
+      "AnalyzeTitleKey": "分析",
+      "BanditOasisIntroChat4Key": "&@テレサ&@この町のために、山賊から井戸を取り戻してください！ダランダルを西に出て、道なりに南へ進み、東に曲がってください。デウカリオン様のご加護がありますように！",
+      "BattleLostHint12MessageKey": "「リンクバーン」などのスキルは、使用者と同じ属性の仲間がいると威力が上がります。",
+      "BattleLostHint13MessageKey": "「バーンゼロ」は使用者が戦闘不能になる代わりに、味方への火属性ダメージを防ぎます。属性を問わず、攻撃を2回受けると効果が切れます。",
+      "BattleLostHint14MessageKey": "スタンスキンを持つアルカディオンが倒れると、敵をスタンさせることがあります。発動率や対象はアルカディオンによって異なります。",
+      "BattleLostHint16MessageKey": "倒されたときに毒やスタン、ダメージで反撃するアルカディオンもいます。その一撃でバトルが終了すれば、リベンジ効果は発動しません。",
+      "BeforeKey": "変更前",
+      "ChangesAppliedAtTownMessageKey": "変更は次に町に入ったときに反映されます。",
+      "Claim Code": "コードを使う",
+      "CombatOnlyAbilityMessageKey": "このアビリティは戦闘中にしか使えません。",
+      "CombatOnlyAbilityTitleKey": "戦闘用アビリティ",
+      "ConnectionFailure": "通信エラー",
+      "ExtraDescriptionAnalyze": "右上の敵スタメンボタンが使えるようになります。タップすると次に出てくる敵を確認できます。敵のステータスも確認できます。",
+      "FloorNotClearMessageKey": "この階の敵をすべて倒すまで先には進めません。",
+      "FloorNotClearTitleKey": "まだ先には進めません",
+      "GameTipKey": "ヒント",
+      "ItemsInfoMessageKey": "戦闘中、アルカディオンはアイテムを使えます。",
+      "LevelToLowToEvolveMessageKey": "進化にはレベルが足りません。進化ボタンの金色の数字が必要なレベルです。",
+      "LevelToLowToEvolveTitleKey": "レベル不足",
+      "Make Code": "コードを作成",
+      "MonsterCannotEvolveMessageKey": "このアルカディオンは進化しません。",
+      "MonsterCannotEvolveTitleKey": "進化できません",
+      "NewItemsKey": "獲得品",
+      "NoCreatureSelectedForSoulStoneTitleKey": "どのアルカディオンに使いますか？",
+      "NoStatChangeForEquipKey": "変化なし",
+      "PartyFullTitleKey": "スタメンがいっぱい",
+      "QuestAnotherIntruderProgressKey": "侵入者を見つけて捕らえる (%d/%d)",
+      "QuestBanditCampProgressKey": "エルドガルドへの道で盗賊を倒す (%d/%d)",
+      "QuestBanditOasisProgressKey": "井戸を占拠している山賊を倒す (%d/%d)",
+      "QuestBearTrioProgressKey": "アオクマを3体討伐する (%d/%d)",
+      "QuestCaptureAWildArkadionProgressKey": "捕獲数：%d/%d",
+      "QuestCaptureKhaleaProgressKey": "カレアを見つけて捕らえる (%d/%d)",
+      "QuestCaptureTheKingProgressKey": "ハロルド王を捕らえる (%d/%d)",
+      "QuestCaptureVartenProgressKey": "ヴァルテンを見つけて捕らえる (%d/%d)",
+      "QuestCaravanRaidProgressKey": "飛行アルカディオンを使うハンターを倒す (%d/%d)",
+      "QuestChaseAwayPiratesProgressKey": "海賊を追い払う (%d/%d)",
+      "QuestCommotionProgressKey": "騒動の原因を調べる (%d/%d)",
+      "QuestConvinceFrostSerpentProgressKey": "エサピッドを探す (%d/%d)",
+      "QuestDarandalPiratesProgressKey": "ダランダルに迫る海賊を追い払う (%d/%d)",
+      "QuestDeepForestProgressKey": "キャンプ・エルガンへ向かう",
+      "QuestDefeatBeoProgressKey": "ベオとの再戦に勝つ (%d/%d)",
+      "QuestDefeatBullsProgressKey": "凶暴なボスホーンを討伐する (%d/%d)",
+      "QuestDefeatDahagProgressKey": "ダハーグを倒す (%d/%d)",
+      "QuestDefeatPiratesProgressKey": "ウィンドン付近の海賊を追い払う (%d/%d)",
+      "QuestDefeatRaidersProgressKey": "山賊を倒す (%d/%d)",
+      "QuestDefeatSamuraiProgressKey": "サムライソードの群れを討伐する (%d/%d)",
+      "QuestDefeatSuitorProgressKey": "貴族の求婚者を倒す (%d/%d)",
+      "QuestDefeatTiamatProgressKey": "ティアマトを倒す (%d/%d)",
+      "QuestDefendDockProgressKey": "海賊から桟橋を守る (%d/%d)",
+      "QuestDefendLarkelProgressKey": "ラルケルに迫る海賊を追い払う (%d/%d)",
+      "QuestDefendWallProgressKey": "要塞の西壁を守る (%d/%d)",
+      "QuestDeliverEnvelopeProgressKey": "ウィンドンの隊長に手紙を届ける",
+      "QuestDeliverPaymentProgressKey": "ナザンダルの酒場に代金を届ける (%d/%d)",
+      "QuestDestroyBridgeProgressKey": "橋の爆破を阻止する (%d/%d)",
+      "QuestEarunRaidersProgressKey": "エアルンへの道で盗賊を倒す (%d/%d)",
+      "QuestEscapedCriminalProgressKey": "ベルスを倒す (%d/%d)",
+      "QuestEscapedFusionArkadionProgressKey": "脱走した融合アルカディオンを探す (%d/%d)",
+      "QuestFinalShowdownProgressKey": "バテクに迫る海賊を追い払う (%d/%d)",
+      "QuestFindBabeProgressKey": "迷子のペットを探す (%d/%d)",
+      "QuestFindDeucalionProgressKey": "デウカリオンを探す (%d/%d)",
+      "QuestFindHideOutProgressKey": "盗賊の隠れ家を見つける (%d/%d)",
+      "QuestFindSanti2ProgressKey": "迷いの樹海でサンティを探す (%d/%d)",
+      "QuestFindSantiProgressKey": "キャンプ・ゼインでサンティを探す",
+      "QuestGhostStealProgressKey": "スプーキーを使うハンターを倒す (%d/%d)",
+      "QuestGoDuelProgressKey": "決闘で相手のハンターを倒す (%d/%d)",
+      "QuestGoToAurandalProgressKey": "アウランダルへ向かう",
+      "QuestGoToAzandalProgressKey": "アザンダルへ向かう",
+      "QuestGoToCrescentProgressKey": "レイジンの砦へ向かう",
+      "QuestGoToHaisunaDesertProgressKey": "ハイスナ砂漠へ向かう",
+      "QuestGoToHeigaProgressKey": "北へ進み、ヘイガ皇国へ向かう",
+      "QuestGoToKallakuProgressKey": "姫をカラクまで護送する",
+      "QuestGoToPrioryProgressKey": "デウカリスでフランツと合流する",
+      "QuestGoToTakranProgressKey": "タクランへ向かう",
+      "QuestGrayrockBanditsProgressKey": "グレイロック洞窟で盗賊を倒す (%d/%d)",
+      "QuestGreedyHerderProgressKey": "欲張りな牛飼いを倒す (%d/%d)",
+      "QuestGreenPathBanditsProgressKey": "緑の道で盗賊を倒す (%d/%d)",
+      "QuestGreenPathProgressKey": "緑の道を通ってネイジム荒野へ向かう",
+      "QuestHaltExcavationsProgressKey": "発掘作業を阻止する (%d/%d)",
+      "QuestHanClanSponsorProgressKey": "ハン家の館を訪ねる (%d/%d)",
+      "QuestHostileHunterProgressKey": "敵対するハンターを倒す (%d/%d)",
+      "QuestHuntAntsProgressKey": "レッドソルジャーの巣を駆除する (%d/%d)",
+      "QuestHuntArcaneDragonProgressKey": "ゼロドラゴンを討伐する (%d/%d)",
+      "QuestHuntArmorbirdsProgressKey": "ナイトホークを2体討伐する (%d/%d)",
+      "QuestHuntDeerProgressKey": "フユノオウの群れを狩る (%d/%d)",
+      "QuestHuntEarthDragonProgressKey": "ガイアドラゴンを討伐する (%d/%d)",
+      "QuestHuntFireDragonProgressKey": "レイジドラゴンを討伐する (%d/%d)",
+      "QuestHuntGrassSquirrelsProgressKey": "市場を荒らす犯人を突き止める (%d/%d)",
+      "QuestHuntHolyDragonProgressKey": "セインティスを倒す (%d/%d)",
+      "QuestHuntLamasProgressKey": "アルバーンの群れを追い散らす (%d/%d)",
+      "QuestHuntMammutProgressKey": "マンモロードの大群を討伐する (%d/%d)",
+      "QuestHuntMosasurProgressKey": "シーキングを討伐する (%d/%d)",
+      "QuestHuntPowerfulDragon1ProgressKey": "ストームドラゴンを討伐する (%d/%d)",
+      "QuestHuntPowerfulDragon2ProgressKey": "マグマドラゴンを討伐する (%d/%d)",
+      "QuestHuntPowerfulDragon3ProgressKey": "オメガドラゴンを討伐する (%d/%d)",
+      "QuestHuntSeadragonProgressKey": "正体不明のアルカディオンを討伐する (%d/%d)",
+      "QuestHuntSharksProgressKey": "ギャングシャークの群れを討伐する (%d/%d)",
+      "QuestHuntWaterdragonProgressKey": "ハイドロドラゴンを討伐する (%d/%d)",
+      "QuestHuntWindbirdsProgressKey": "ウィンホークを討伐する (%d/%d)",
+      "QuestHuntWinddragonProgressKey": "エアロドラゴンを討伐する (%d/%d)",
+      "QuestHuntWolvesProgressKey": "コヨドッグの群れを討伐する (%d/%d)",
+      "QuestIcebearPackProgressKey": "グンジョウグマの群れを討伐する (%d/%d)",
+      "QuestKallakuBanditProgressKey": "カラクへの道で盗賊を倒す (%d/%d)",
+      "QuestKaradCaveBanditsProgressKey": "カラドの洞窟で盗賊を倒す (%d/%d)",
+      "QuestLizanCavernBanditsProgressKey": "リザム空洞で盗賊を倒す (%d/%d)",
+      "QuestLookForCluesProgressKey": "禁じられた技術について調べる (%d/%d)",
+      "QuestLoyalistRemnantsProgressKey": "ハロルド王派の残党を倒す (%d/%d)",
+      "QuestMaldanBanditsProgressKey": "マルダンへの道で盗賊を倒す (%d/%d)",
+      "QuestMeatThiefProgressKey": "肉を盗む犯人を捕まえる (%d/%d)",
+      "QuestMeetFrankProgressKey": "デウカリスでフランツに会う",
+      "QuestMessageToFinamProgressKey": "フィナムへ向かう",
+      "QuestMissingCattleProgressKey": "まきばアルカディオンの失踪を調べる (%d/%d)",
+      "QuestMountainRaidersProgressKey": "山に潜む盗賊を倒す (%d/%d)",
+      "QuestNobleDaughterAgainProgressKey": "ルシナとの再戦に勝つ (%d/%d)",
+      "QuestNobleDaughterProgressKey": "迷子になった貴族の娘を探す (%d/%d)",
+      "QuestNobleDaughterSuitorProgressKey": "ルシナの婿候補を倒す (%d/%d)",
+      "QuestNotoriousCriminalProgressKey": "ゴウレンを見つけて倒す (%d/%d)",
+      "QuestOrlenBanditsProgressKey": "オルレンへの道で盗賊を倒す (%d/%d)",
+      "QuestPoisoningLakeDanarProgressKey": "湖を汚染する毒の源を調べる (%d/%d)",
+      "QuestPrisonerInPitProgressKey": "脱獄犯を見つけて倒す (%d/%d)",
+      "QuestPyramidExcavationProgressKey": "アジッド遺跡の違法な発掘を阻止する (%d/%d)",
+      "QuestPyramidHideoutProgressKey": "アジッド遺跡で盗賊を倒す (%d/%d)",
+      "QuestRegisterAtAgramisOutpostProgressKey": "アグラミスのデウカリオン協会支部を訪ねる",
+      "QuestReinforcementToEldgardProgressKey": "エルドガルド要塞へ向かう",
+      "QuestReportToEarunProgressKey": "エアルンへ向かう",
+      "QuestRescueHunterProgressKey": "リュウドウの洞窟でエイデンを救う (%d/%d)",
+      "QuestResearchMechDinoProgressKey": "アジッド遺跡で謎のアルカディオンを討伐する (%d/%d)",
+      "QuestRestForFinalProgressKey": "決勝戦に備えて宿で休む (%d/%d)",
+      "QuestRowdyClientProgressKey": "酒場で暴れる客を倒す (%d/%d)",
+      "QuestSaffadelNobleProgressKey": "貴族の息子を鍛える (%d/%d)",
+      "QuestSamuraiDuelsProgressKey": "エルドガルド北西のハンターを倒す (%d/%d)",
+      "QuestSaveArborusProgressKey": "アルボロスを救う (%d/%d)",
+      "QuestSaveBeoProgressKey": "ベオを救出する (%d/%d)",
+      "QuestScanCaveProgressKey": "洞窟の中を調べる (%d/%d)",
+      "QuestSeacowHunterProgressKey": "ギュウゴンを乱獲するハンターを止める (%d/%d)",
+      "QuestSearchForTheScaleProgressKey": "「暴君のうろこ」を探す (%d/%d)",
+      "QuestShadowDragonProgressKey": "デッドホーンを討伐する (%d/%d)",
+      "QuestStopDrillProgressKey": "ドリルを止める (%d/%d)",
+      "QuestStopExcavatorsProgressKey": "いにしえの洞窟で発掘を阻止する (%d/%d)",
+      "QuestStopSawsProgressKey": "木こりに雇われたハンターを倒す (%d/%d)",
+      "QuestStopSmugglersProgressKey": "機械ノコギリの密輸を阻止する (%d/%d)",
+      "QuestStopStampedeProgressKey": "ボスホーンの群れを追い散らす (%d/%d)",
+      "QuestStrangeArkadionProgressKey": "ミイラウォリアーの出所を調べる (%d/%d)",
+      "QuestStrikeHeorotProgressKey": "ヘオロットへ向かう",
+      "QuestTalkToBeoProgressKey": "ベオに話しかける (%d/%d)",
+      "QuestTeradinThievesProgressKey": "テラディン人のスリ集団を止める (%d/%d)",
+      "QuestTestChubbyProgressKey": "イェランで融合アルカディオンを試す (%d/%d)",
+      "QuestTestWindWolfProgressKey": "ダランダル南東で融合アルカディオンを試す (%d/%d)",
+      "QuestTradeRouteProgressKey": "ハンダルへの道で盗賊を倒す (%d/%d)",
+      "QuestTrainingForRevengeProgressKey": "他のハンターを襲う相手を倒す (%d/%d)",
+      "QuestVisitCampErganProgressKey": "キャンプ・エルガンに伝言を届ける",
+      "QuestVisitLassandalProgressKey": "ラサンダルに手紙を届ける",
+      "QuestWeidmanLabProgressKey": "ウェイドマンの研究所を探す (%d/%d)",
+      "QuestWestCoastBanditsProgressKey": "盗賊を倒す (%d/%d)",
+      "QuestWinFinalRoundProgressKey": "決勝戦に勝つ (%d/%d)",
+      "QuestWinFirstRoundProgressKey": "1回戦に勝つ (%d/%d)",
+      "QuestWinSecondRoundProgressKey": "2回戦に勝つ (%d/%d)",
+      "QuestWoodThiefProgressKey": "木材泥棒を見つけて倒す (%d/%d)",
+      "QuestYoungHunterProgressKey": "若いハンターを倒す (%d/%d)",
+      "Redeem": "コードを確認",
+      "RenderableAllyCragNameKey": "リンクロック",
+      "RenderableDuskNameKey": "ダスク",
+      "Renderableover-59x91NameKey": "エルドガルド",
+      "RevengeTypeFormatKey": "%@へのリベンジ効果［発動率%d%%］。この一撃でバトルが終了した場合は発動しません。",
+      "SaveGameProblemMessageKey": "セーブデータを読み込めませんでした（%@）。ファイルを削除せず、変更する前にバックアップを確認してください。",
+      "SaveGameProblemTitleKey": "読み込みエラー",
+      "SaveRollbackFailMessageKey": "以前のセーブデータからも復元できませんでした。ファイルを削除せず、ランチャーのバックアップを確認してください。",
+      "SaveRollbackFailTitleKey": "復元できませんでした",
+      "StatAirBoostDescriptionKey": "正の値なら風属性のアルカディオンの能力が上がります。負の値は効果がありません。",
+      "StatArcaneBoostDescriptionKey": "正の値なら無属性のアルカディオンの能力が上がります。負の値は効果がありません。",
+      "StatChangesKey": "ステータスの変化",
+      "StatDeathBoostDescriptionKey": "正の値なら闇属性のアルカディオンの能力が上がります。負の値は効果がありません。",
+      "StatDeathBoostInfoTitleKey": "闇属性強化",
+      "StatEarthBoostDescriptionKey": "正の値なら地属性のアルカディオンの能力が上がります。負の値は効果がありません。",
+      "StatFireBoostDescriptionKey": "正の値なら火属性のアルカディオンの能力が上がります。負の値は効果がありません。",
+      "StatFireBoostInfoMessageKey": "正の値なら火属性のアルカディオンの能力が上がります。負の値は効果がありません。",
+      "StatLifeBoostDescriptionKey": "正の値なら光属性のアルカディオンの能力が上がります。負の値は効果がありません。",
+      "StatSpeedInfoMessageKey": "すばやさが高いほど、バトルで先に行動できる確率が上がります。",
+      "StatWaterBoostDescriptionKey": "正の値なら水属性のアルカディオンの能力が上がります。負の値は効果がありません。",
+      "SummaryQuestBanditOasisDescriptionChatKey": "ダランダルを西に出て、道なりに南へ進み、東に曲がってください。井戸を占拠している山賊を倒しましょう。",
+      "SummaryQuestSearchForTheScaleDescriptionChatKey": "アウランダルの北東にあるラッケン山へ行き、「暴君のうろこ」と呼ばれる大きな赤い宝石を手に入れてください。",
+      "SummaryQuestStopStampedeDescriptionChatKey": "エルドガルドの北の草原でボスホーンの群れを追い散らしてください。",
+      "TotemsCategoryEmptyMessageKey": "このカテゴリーにはまだ何もありません。",
+      "TotemsCategoryEmptyTitleKey": "該当なし",
+      "TournamentTutorialChat1Key": "&@$$Assistant$$&@ここはバトルアリーナだよ！勝利から12時間たつと次のバトルに挑戦できる。すべてのラウンドに勝つと上のクラスに進めるよ。",
+      "TournamentTutorialMessageKey": "各クラスで全勝すると賞品を獲得できます。CクラスとSクラスの賞品はアルカディオン、その他のクラスの賞品はゴールドです。",
+      "TurnScrollTitleKey": "行動順",
+      "UncapturableKey": "捕獲不可",
+      "WonMonsterNoSellMessageKey": "%@をエサにして、ほかのアルカディオンのレベルを上げますか？"
+    },
+    "add": {
+      "Fireant01": "レッドアント",
+      "RenderableSacrificeNameKey": "血の魔術",
+      "Securityrobot01": "デウカドロン",
+      "FirstSpiritsChat1Key": "&@$$Assistant$$&@この特別な石を使うと、古代の強力なアルカディオン「ブリンガー」を召喚できるよ。",
+      "FirstSpiritsChat2Key": "&@$$Assistant$$&@同じブリンガーをもう一度召喚するには、町に戻る必要があるよ。召喚するほど強くなるんだ。"
+    },
+    "fragments": {
+      "SummaryQuestShadowDragonDescriptionChatKey": [
+        "ダークドラゴン",
+        "デッドホーン"
+      ]
+    },
+    "words": {},
+    "expansion_only": {
+      "StatAirBoostDescriptionKey": "正の値なら風属性のアルカディオンの能力が上がり、負の値なら下がります。",
+      "StatArcaneBoostDescriptionKey": "正の値なら無属性のアルカディオンの能力が上がり、負の値なら下がります。",
+      "StatDeathBoostDescriptionKey": "正の値なら闇属性のアルカディオンの能力が上がり、負の値なら下がります。",
+      "StatEarthBoostDescriptionKey": "正の値なら地属性のアルカディオンの能力が上がり、負の値なら下がります。",
+      "StatFireBoostDescriptionKey": "正の値なら火属性のアルカディオンの能力が上がり、負の値なら下がります。",
+      "StatFireBoostInfoMessageKey": "正の値なら火属性のアルカディオンの能力が上がり、負の値なら下がります。",
+      "StatLifeBoostDescriptionKey": "正の値なら光属性のアルカディオンの能力が上がり、負の値なら下がります。",
+      "StatWaterBoostDescriptionKey": "正の値なら水属性のアルカディオンの能力が上がり、負の値なら下がります。"
+    }
+  }
+}

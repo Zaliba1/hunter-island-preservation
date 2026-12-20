@@ -46,9 +46,7 @@ final class GameStore {
             }
             IpaInspector.Info info=IpaInspector.inspect(temp);
             File dest=new File(games,info.sha256+".ipa");
-            if(dest.exists()) {
-                if(!IpaInspector.digest(dest).equals(info.sha256))throw new IOException("The existing IPA copy is damaged");
-            } else Files.move(temp.toPath(),dest.toPath(),StandardCopyOption.ATOMIC_MOVE);
+            installVerified(temp.toPath(),dest.toPath(),info.sha256);
             JSONObject data=new JSONObject();data.put("bundle",IpaInspector.BUNDLE);data.put("version",info.version);
             data.put("minimum_ios",info.minimumIOS);data.put("sha256",info.sha256);
             File staging=new File(settings.getParentFile(),"import-"+UUID.randomUUID()+".partial");
@@ -59,6 +57,18 @@ final class GameStore {
             return info;
         } finally {temp.delete();}
     }
+    static void installVerified(Path incoming,Path dest,String expected)throws Exception {
+        if(Files.exists(dest,LinkOption.NOFOLLOW_LINKS)){
+            if(!Files.isRegularFile(dest,LinkOption.NOFOLLOW_LINKS))throw new IOException("Invalid game file");
+            String before=IpaInspector.digest(dest.toFile());
+            if(before.equals(expected))return;
+            Path backup=dest.resolveSibling(dest.getFileName()+"."+UUID.randomUUID()+".damaged");
+            Files.copy(dest,backup);
+            if(!before.equals(IpaInspector.digest(backup.toFile())))throw new IOException("Could not preserve the damaged copy");
+        }
+        // The current copy remains in place until the atomic rename succeeds.
+        Files.move(incoming,dest,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+    }
     File game() throws Exception {
         return exclusive(this::verifiedGame);
     }
@@ -66,6 +76,10 @@ final class GameStore {
         if(MainActivity.gameThreadRunning())throw new IOException("Close the game first.");
         new SaveStore(context).recoverLocked();
         ModOptions.requireTestingSeed(context);
+        return checkedCopy();
+    }
+    // Called with the import lock already held. No campaign or collection side effects.
+    File checkedCopy() throws Exception {
         String sha=settings().optString("sha256");
         if(!sha.matches("[0-9a-f]{64}"))throw new IOException("Import your IPA first");
         File file=new File(games,sha+".ipa");

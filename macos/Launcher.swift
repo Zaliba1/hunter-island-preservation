@@ -78,7 +78,8 @@ final class LauncherBackground: NSView {
             filter.target = self; filter.action = #selector(saveOptions); buttons.append(filter)
             advanced.addArrangedSubview(label("Output filter")); advanced.addArrangedSubview(filter)
             fullscreen = displayToggle("Start in fullscreen", key: "fullscreen")
-            integerScaling = displayToggle("Integer scaling", key: "integerScaling")
+            integerScaling = displayToggle("Integer scaling (whole pixels take priority over filters)", key: "integerScaling")
+            filter.toolTip = "Filters require enlargement. The iPad picture at 2× is already larger than Full HD. F9 and F10 show the active mode."
             internal2x = displayToggle("2× internal resolution", key: "internal2x")
             hdTextures = displayToggle("Local HD artwork", key: "hdTextures")
             if fresh { hdTextures.state = .on }
@@ -90,14 +91,13 @@ final class LauncherBackground: NSView {
             language.target = self; language.action = #selector(saveOptions); buttons.append(language); advanced.addArrangedSubview(language)
             var group = campaign
             let values = store.settings["mods"] as? [String: Bool] ?? [:]
-            for (flag, text) in modChoices {
+            for (flag, title) in modChoices {
                 if flag == extraArenaFlag {
                     group = advanced
                     section("Arena and convenience", in: group)
                 } else if flag == "--hunter-test-save" {
                     section("Test saves and codes", in: group)
                 }
-                let title = flag == extraArenaFlag ? additionalArenaLabel(savedLanguage) : text
                 let box = NSButton(checkboxWithTitle: ["--zalibas-expansion", "--hunter-no-arena-cooldown"].contains(flag) ? title + " · Recommended by the developer" : title, target: self, action: #selector(saveMod(_:)))
                 box.identifier = NSUserInterfaceItemIdentifier(flag)
                 box.state = modSelected(flag, values) ? .on : .off
@@ -218,13 +218,11 @@ final class LauncherBackground: NSView {
             box.isEnabled = !busy && !enabled
         }
         let expansion = mods.first?.state == .on
-        let selectedLanguage = languageChoices[language.indexOfSelectedItem].0
         for ((flag, title), box) in zip(modChoices, mods) {
             guard let selected = manual[flag] else { continue }
             let included = flag == hardmodeFlag ? enabled : expansion
-            let base = flag == extraArenaFlag ? additionalArenaLabel(selectedLanguage) : title
             let hint = flag == hardmodeFlag ? "Included in Roguelike" : "Included in the Expansion"
-            box.title = included ? base + " · " + hint : base
+            box.title = included ? title + " · " + hint : title
             box.state = (included || selected) ? .on : .off
             box.isEnabled = !busy && !included
         }

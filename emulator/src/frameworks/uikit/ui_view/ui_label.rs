@@ -33,6 +33,8 @@ pub struct UILabelHostObject {
     text_alignment: UITextAlignment,
     line_break_mode: UILineBreakMode,
     number_of_lines: NSInteger,
+    // Set only on labels in Hunter Island's two prize-row templates.
+    pub(crate) tournament_prize: bool,
 }
 impl_HostObject_with_superclass!(UILabelHostObject);
 impl Default for UILabelHostObject {
@@ -45,6 +47,7 @@ impl Default for UILabelHostObject {
             text_alignment: UITextAlignmentLeft,
             line_break_mode: UILineBreakModeTailTruncation,
             number_of_lines: 1,
+            tournament_prize: false,
         }
     }
 }
@@ -112,6 +115,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         text_alignment: _,
         line_break_mode: _,
         number_of_lines: _,
+        ..
     } = env.objc.borrow(this);
     release(env, text);
     release(env, font);
@@ -125,6 +129,13 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc.borrow::<UILabelHostObject>(this).text
 }
 - (())setText:(id)new_text { // NSString*
+    let new_text = if new_text != nil && env.objc.borrow::<UILabelHostObject>(this).tournament_prize
+        && crate::frameworks::foundation::ns_string::to_rust_string(env, new_text).trim() == "Battle Arena" {
+        let bundle: id = msg_class![env; NSBundle mainBundle];
+        let key = get_static_str(env, "TournamentKey");
+        let localized: id = msg![env; bundle localizedStringForKey:key value:new_text table:nil];
+        localized
+    } else { new_text };
     let new_text: id = msg![env; new_text copy];
     let old_text = std::mem::replace(
         &mut env.objc.borrow_mut::<UILabelHostObject>(this).text,
@@ -256,6 +267,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         text_alignment,
         line_break_mode,
         number_of_lines,
+        ..
     } = env.objc.borrow_mut(this);
 
     let (r, g, b, a) = ui_color::get_rgba(&env.objc, text_color);

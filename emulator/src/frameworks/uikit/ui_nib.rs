@@ -384,6 +384,11 @@ fn load_nib_file(env: &mut Environment, ui_nib: id, path: GuestPathBuf) -> Resul
         () = msg![env; conn connect];
     }
 
+    let hunter = env.bundle.bundle_identifier() == "pockettrend.hunterisland"
+        && env.bundle.bundle_version() == "2.02";
+    let tournament = hunter && tournament_prizes(path.as_str());
+    let prize_row = hunter && matches!(path.as_str().rsplit('/').next(),
+        Some("TournamentPrizeListTableCell~ipad.nib" | "TournamentPrizeListTableCell~iphone.nib"));
     // Sending awakeFromNib for all objects
     let enumerator: id = msg![env; objects objectEnumerator];
     loop {
@@ -392,6 +397,15 @@ fn load_nib_file(env: &mut Environment, ui_nib: id, path: GuestPathBuf) -> Resul
             break;
         }
         () = msg![env; next awakeFromNib];
+        if tournament {
+            localize_prize_controls(env, next, path.as_str().contains("~ipad.nib/"));
+        } else if prize_row {
+            let label = env.objc.get_known_class("UILabel", &mut env.mem);
+            let is_label: bool = msg![env; next isKindOfClass:label];
+            if is_label {
+                env.objc.borrow_mut::<super::ui_view::ui_label::UILabelHostObject>(next).tournament_prize = true;
+            }
+        }
     }
 
     // Make visible windows visible
@@ -404,6 +418,97 @@ fn load_nib_file(env: &mut Environment, ui_nib: id, path: GuestPathBuf) -> Resul
     }
 
     Ok(unarchiver)
+}
+
+fn tournament_prizes(path: &str) -> bool {
+    let mut parts = path.rsplit('/');
+    matches!(parts.next(), Some("objects.nib" | "runtime.nib"))
+        && matches!(parts.next(), Some("TournamentPrizeListViewController~ipad.nib"
+            | "TournamentPrizeListViewController~iphone.nib"))
+}
+
+fn localize_prize_controls(env: &mut Environment, object: id, pad: bool) {
+    use crate::frameworks::core_graphics::{CGPoint, CGRect, CGSize};
+    use crate::frameworks::uikit::ui_view::ui_control::UIControlStateNormal;
+    let image_view = env.objc.get_known_class("UIImageView", &mut env.mem);
+    let is_image: bool = msg![env; object isKindOfClass:image_view];
+    if is_image {
+        let image: id = msg![env; object image];
+        if super::ui_image::has_resource_name(env, image, "mainPrize-hd.png") {
+            // Replace the English-only header bitmap with the chosen language.
+            () = msg![env; object setHidden:true];
+        }
+        return;
+    }
+    let table = env.objc.get_known_class("UITableView", &mut env.mem);
+    let is_table: bool = msg![env; object isKindOfClass:table];
+    if is_table {
+        // The guest leaves its tournament bracket behind the transparent list.
+        // A solid backdrop keeps the rows readable when the image is absent.
+        let color: id = msg_class![env; UIColor colorWithRed:0.16f32 green:0.105f32 blue:0.08f32 alpha:1.0f32];
+        let root: id = msg![env; object superview];
+        () = msg![env; root setBackgroundColor:color];
+        () = msg![env; object setBackgroundColor:color];
+        () = msg![env; object setClipsToBounds:true];
+        let frame: CGRect = msg![env; object frame];
+        let root_bounds: CGRect = msg![env; root bounds];
+        if frame.origin.y > 0.0 && root_bounds.size.width > 0.0 {
+            let header = CGRect { origin: CGPoint::default(), size: CGSize {
+                width: root_bounds.size.width, height: frame.origin.y,
+            }};
+            let label: id = msg_class![env; UILabel alloc];
+            let label: id = msg![env; label initWithFrame:header];
+            let bundle: id = msg_class![env; NSBundle mainBundle];
+            let key = get_static_str(env, "RewardsKey");
+            let fallback = get_static_str(env, "Rewards");
+            let title: id = msg![env; bundle localizedStringForKey:key value:fallback table:nil];
+            let size = if pad { 31.0f32 } else { 15.0f32 };
+            let font: id = msg_class![env; UIFont boldSystemFontOfSize:size];
+            let gold: id = msg_class![env; UIColor colorWithRed:1.0f32 green:0.84f32 blue:0.45f32 alpha:1.0f32];
+            let centered = super::ui_font::UITextAlignmentCenter;
+            () = msg![env; label setText:title];
+            () = msg![env; label setFont:font];
+            () = msg![env; label setTextAlignment:centered];
+            () = msg![env; label setTextColor:gold];
+            () = msg![env; label setBackgroundColor:color];
+            () = msg![env; label setUserInteractionEnabled:false];
+            () = msg![env; root insertSubview:label belowSubview:object];
+            release(env, label);
+        }
+        return;
+    }
+    let class = env.objc.get_known_class("UIButton", &mut env.mem);
+    let is_button: bool = msg![env; object isKindOfClass:class];
+    if !is_button { return; }
+    let title: id = msg![env; object titleForState:UIControlStateNormal];
+    if title == nil || to_rust_string(env, title) != "Button" { return; }
+    let bundle: id = msg_class![env; NSBundle mainBundle];
+    let key = get_static_str(env,"CloseButtonKey");
+    let fallback = get_static_str(env,"Close");
+    let text: id = msg![env; bundle localizedStringForKey:key value:fallback table:nil];
+    () = msg![env; object setTitle:text forState:UIControlStateNormal];
+    let parent: id = msg![env; object superview];
+    let bounds: CGRect = msg![env; parent bounds];
+    let (width, height, size, inset) = if pad {
+        (140.0f32, 48.0f32, 22.0f32, 8.0f32)
+    } else {
+        (94.0f32, 34.0f32, 14.0f32, 4.0f32)
+    };
+    if bounds.size.width >= width + inset * 2.0 {
+        let frame = CGRect {
+            origin: CGPoint { x: bounds.size.width - width - inset, y: inset },
+            size: CGSize { width, height },
+        };
+        () = msg![env; object setFrame:frame];
+    }
+    let font: id = msg_class![env; UIFont boldSystemFontOfSize:size];
+    let color: id = msg_class![env; UIColor colorWithRed:0.23f32 green:0.13f32 blue:0.065f32 alpha:1.0f32];
+    let white: id = msg_class![env; UIColor whiteColor];
+    () = msg![env; object setBackgroundColor:color];
+    () = msg![env; object setTitleColor:white forState:UIControlStateNormal];
+    () = msg![env; object setFont:font];
+    () = msg![env; object layoutSubviews];
+    () = msg![env; parent bringSubviewToFront:object];
 }
 
 fn resolve_nib_archive(
@@ -422,6 +527,16 @@ fn resolve_nib_archive(
 #[cfg(test)]
 mod archive_path_tests {
     use super::*;
+    #[test]
+    fn tournament_title_is_limited_to_the_four_known_archives() {
+        for device in ["ipad","iphone"] {
+            for archive in ["runtime","objects"] {
+                let path = format!("/App/TournamentPrizeListViewController~{device}.nib/{archive}.nib");
+                assert!(tournament_prizes(&path));
+                assert!(!tournament_prizes(&path.replace("PrizeList","Ranking")));
+            }
+        }
+    }
     #[test]
     fn single_files_and_directory_nibs_resolve_without_changing_bundle_paths() {
         let path = crate::fs::GuestPath::new("/App/View.nib");

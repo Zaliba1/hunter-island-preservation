@@ -17,13 +17,15 @@ func physicalURL(_ url: URL) throws -> URL {
     defer { free(path) }
     return URL(fileURLWithPath: String(cString: path), isDirectory: true)
 }
-func runTool(_ executable: String, _ arguments: [String], limit: Int = 2 << 20) throws -> Data {
+func runTool(_ executable: String, _ arguments: [String], limit: Int = 2 << 20,
+             directory: URL? = nil, consume: ((Data) throws -> Void)? = nil) throws -> Data {
     let process = Process(), pipe = Pipe()
     let errorURL = FileManager.default.temporaryDirectory.appendingPathComponent("hunter-tool-" + UUID().uuidString)
     FileManager.default.createFile(atPath: errorURL.path, contents: Data())
     let errors = try FileHandle(forWritingTo: errorURL)
     defer { try? errors.close(); try? FileManager.default.removeItem(at: errorURL) }
     process.executableURL = URL(fileURLWithPath: executable); process.arguments = arguments
+    if let directory = directory { process.currentDirectoryURL = directory }
     process.standardOutput = pipe; process.standardError = errors
     try process.run()
     let timer = DispatchSource.makeTimerSource(queue: .global())
@@ -31,14 +33,15 @@ func runTool(_ executable: String, _ arguments: [String], limit: Int = 2 << 20) 
     timer.setEventHandler { if process.isRunning { kill(process.processIdentifier, SIGKILL) } }
     timer.resume()
     defer { timer.cancel() }
-    var data = Data()
+    var data = Data(), received = 0
     do {
         while let part = try pipe.fileHandleForReading.read(upToCount: 65536), !part.isEmpty {
-            if data.count + part.count > limit {
+            received += part.count
+            if received > limit {
                 if process.isRunning { kill(process.processIdentifier, SIGKILL) }
                 throw PreviewError.invalid("A tool exceeded its output limit.")
             }
-            data.append(part)
+            if let consume = consume { try consume(part) } else { data.append(part) }
         }
     } catch { if process.isRunning { kill(process.processIdentifier, SIGKILL) }; process.waitUntilExit(); throw error }
     process.waitUntilExit()
@@ -105,6 +108,35 @@ func safeArchiveName(_ name: String) -> Bool {
         && trimmed.split(separator: "/", omittingEmptySubsequences: false).allSatisfy { !$0.isEmpty && $0 != "." && $0 != ".." }
 }
 struct ZIPEntry { let name: String; let size: Int }
+// Check every backup member with one unzip process. Hash the output in central
+// directory order, including empty members and boundaries inside a pipe read.
+private func verifySavePayload(_ archive: StaticZIP, hashes: [String: String], limit: Int) throws {
+    var index = 0, offset = 0, sha = SHA256()
+    func accept(_ chunk: Data) throws {
+        var start = chunk.startIndex
+        while index < archive.entries.count {
+            let entry = archive.entries[index]
+            if offset == entry.size {
+                let hex = sha.finalize().map { String(format: "%02x", $0) }.joined()
+                try require(hashes[entry.name] == hex, "Save data does not match the archive manifest.")
+                index += 1
+                offset = 0
+                sha = SHA256()
+                continue
+            }
+            if start == chunk.endIndex { break }
+            let count = min(entry.size - offset, chunk.endIndex - start)
+            sha.update(data: chunk[start..<(start + count)])
+            offset += count
+            start += count
+        }
+        try require(start == chunk.endIndex, "Unexpected bytes in the save archive.")
+    }
+    _ = try runTool("/usr/bin/unzip", ["-p", archive.url.path], limit: limit, consume: accept)
+    try accept(Data())
+    try require(index == archive.entries.count, "Truncated save archive.")
+}
+
 struct StaticZIP {
     let url: URL
     let entries: [ZIPEntry]
@@ -223,13 +255,13 @@ let modChoices = [
     (roguelikeFlag, "Roguelike (separate campaign, Hardmode V6)"),
     (hardmodeFlag, "Hardmode V6 for Hunter, story and arena battles"),
     ("--hunter-xp-share", "Exp. Share (up to 25% for reserves)"),
-    (extraArenaFlag, "Additional Arena Fights"),
+    (extraArenaFlag, "Additional Arena Fights (Hardmode V6)"),
     ("--hunter-no-arena-cooldown", "No 12-hour colosseum cooldown"),
-    ("--hunter-rare-dragons", "More frequent starter dragons (5%)"),
+    ("--hunter-rare-dragons", "Starter dragons at their four locations (5% per wild battle)"),
     ("--hunter-silver-exchange", "Exchange silver for gold (50:1)"),
     ("--hunter-test-save", "Create / use separate full test save"),
     ("--hunter-level1-save", "New game with all monsters at level 1, no bonus resources"),
-    ("--hunter-triple99-save", "New game with 3 of each monster, level 99, S rank"),
+    ("--hunter-triple99-save", "New game with 3 of each monster, level 99, rank S"),
     ("--hunter-gravestone-codes", "Gravestone codes in Orlen (Monsterpedia 1–360)")
 ]
 func modSelected(_ flag: String, _ mods: [String: Bool]) -> Bool {
@@ -248,23 +280,6 @@ func selectedProfileDirectory(_ mods: [String: Bool]) throws -> String {
     return (selected.first?.1 ?? "pockettrend.hunterisland") + suffix
 }
 let outputFilters = ["bilinear", "fsr", "fsr-sharpened", "anime4k", "fsrcnnx"]
-func additionalArenaLabel(_ selectedLanguage: String?) -> String {
-    let labels = [
-        "en": "Additional Arena Fights",
-        "de": "Zusätzliche Arenakämpfe",
-        "fr": "Combats d’arène supplémentaires",
-        "es": "Combates de arena adicionales",
-        "it": "Combattimenti extra nell’arena",
-        "ja": "闘技場の追加バトル",
-    ]
-    let selection = gameLanguage(selectedLanguage)
-    let suffix = " (Hardmode V6)"
-    if let label = labels[selection] { return label + suffix }
-    for language in Locale.preferredLanguages {
-        if let code = language.split(separator: "-").first, let label = labels[String(code)] { return label + suffix }
-    }
-    return "Additional Arena Fights" + suffix
-}
 func gameArguments(language: String?, device: String, mods: [String: Bool], fullscreen: Bool = false, integerScaling: Bool = false, hdTextures: Bool = false, internal2x: Bool = false, filter: String = "bilinear", campaign: String? = nil) -> [String] {
     var args = ["--no-error-popup", "--experimental-gles2", "--legacy-string-unsigned-int", "--legacy-deferred-texture-deletes", "--landscape-left", "--device-family=" + (device == "ipad" ? "ipad" : "iphone")]
     if filter != "bilinear" && outputFilters.contains(filter) { args.append("--upscale=" + filter) }
@@ -279,6 +294,41 @@ func gameArguments(language: String?, device: String, mods: [String: Bool], full
     if code != "system" { args.append("--preferred-languages=" + code) }
     for (flag, _) in modChoices where modSelected(flag, mods) { args.append(flag) }
     return args
+}
+
+// A profile owns only its automatically named archives. Number new ones under
+// the launcher's profile lock so clock changes cannot reorder them.
+private struct ProfileBackup {
+    let url: URL
+    let number: UInt64
+    let legacyDate: Date
+
+    init?(_ file: URL) {
+        let name = file.deletingPathExtension().lastPathComponent
+        let prefix = "HunterIsland-"
+        guard file.pathExtension == "zip", name.hasPrefix(prefix) else { return nil }
+        let suffix = name.dropFirst(prefix.count)
+        if suffix.hasPrefix("s") {
+            guard let dash = suffix.firstIndex(of: "-"),
+                  let n = UInt64(suffix[..<dash].dropFirst()), n > 0,
+                  suffix[..<dash] == "s\(n)",
+                  UUID(uuidString: String(suffix[suffix.index(after: dash)...])) != nil else { return nil }
+            number = n
+        } else {
+            guard UUID(uuidString: String(suffix)) != nil else { return nil }
+            number = 0
+        }
+        guard let attrs = try? file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .creationDateKey]),
+              attrs.isRegularFile == true, attrs.isSymbolicLink != true else { return nil }
+        url = file
+        legacyDate = number == 0 ? (attrs.creationDate ?? .distantPast) : .distantPast
+    }
+
+    static func older(_ a: Self, _ b: Self) -> Bool {
+        if a.number != b.number { return a.number < b.number }
+        if a.legacyDate != b.legacyDate { return a.legacyDate < b.legacyDate }
+        return a.url.lastPathComponent < b.url.lastPathComponent
+    }
 }
 
 final class MacStore {
@@ -323,8 +373,18 @@ final class MacStore {
         try require(size <= 2 << 30, "IPA exceeds the import limit.")
         try FileManager.default.copyItem(at: selected, to: copy)
         let info = try inspectIPA(copy), target = games.appendingPathComponent(info.hash + ".ipa")
-        if FileManager.default.fileExists(atPath: target.path) { try require(try digest(target) == info.hash, "Existing import was modified.") }
-        else { try FileManager.default.moveItem(at: copy, to: target) }
+        let fm = FileManager.default
+        if fm.fileExists(atPath: target.path) {
+            let attributes = try target.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
+            try require(attributes.isSymbolicLink != true && attributes.isRegularFile == true, "Invalid existing import.")
+            let previous = try digest(target)
+            if previous != info.hash {
+                let backup = games.appendingPathComponent(info.hash + ".ipa." + UUID().uuidString + ".damaged")
+                try fm.copyItem(at: target, to: backup)
+                try require(try digest(backup) == previous, "Cannot preserve the damaged import.")
+                try require(Darwin.rename(copy.path, target.path) == 0, "Could not replace the damaged import.")
+            }
+        } else { try fm.moveItem(at: copy, to: target) }
         settings["gameHash"] = info.hash; settings["gameVersion"] = info.version
         try save()
     }
@@ -357,25 +417,93 @@ final class MacStore {
         return fd
     }
     func backup() throws {
+        let fm = FileManager.default
         let profile = try selectedProfileDirectory(settings["mods"] as? [String: Bool] ?? [:])
         let bundle = run.appendingPathComponent("touchHLE_sandbox/" + profile, isDirectory: true)
-        guard FileManager.default.fileExists(atPath: bundle.path) else { return }
-        var count = 0, total = 0
-        guard let items = FileManager.default.enumerator(at: bundle, includingPropertiesForKeys: [.isSymbolicLinkKey, .fileSizeKey]) else { throw PreviewError.invalid("Cannot inspect save files.") }
+        guard fm.fileExists(atPath: bundle.path) else { return }
+        try require(try bundle.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == false, "Invalid profile folder.")
+        let backups = root.appendingPathComponent("backups/" + profile, isDirectory: true)
+        try fm.createDirectory(at: backups, withIntermediateDirectories: true)
+        let staging = backups.appendingPathComponent(".partial-" + UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: staging, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: staging) }
+        let keys: [URLResourceKey] = [.isSymbolicLinkKey, .isRegularFileKey, .isDirectoryKey, .fileSizeKey, .contentModificationDateKey]
+        var failed = false
+        guard let items = fm.enumerator(at: bundle, includingPropertiesForKeys: keys, errorHandler: { _, _ in
+            failed = true
+            return false
+        }) else { throw PreviewError.invalid("Cannot inspect save files.") }
+        var records = [String: [String: Any]](), names = Set<String>(), total = 0, checkpoint = false, incomplete = false
         for case let file as URL in items {
-            let attributes = try file.resourceValues(forKeys: [.isSymbolicLinkKey, .fileSizeKey])
-            count += 1; total += attributes.fileSize ?? 0
-            try require(attributes.isSymbolicLink != true && count <= 10000 && total <= 512 << 20, "Unsafe or oversized save directory.")
+            let attributes = try file.resourceValues(forKeys: Set(keys))
+            try require(attributes.isSymbolicLink != true, "Linked save file.")
+            if attributes.isDirectory == true { continue }
+            let name = "guest-data/" + file.pathComponents.dropFirst(bundle.pathComponents.count).joined(separator: "/")
+            let safe = name.split(separator: "/").allSatisfy { part in
+                part.utf8.count <= 255 && !part.hasSuffix(".") && !part.hasSuffix(" ") &&
+                part.range(of: #"^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)"#, options: [.regularExpression, .caseInsensitive]) == nil
+            }
+            try require(attributes.isRegularFile == true && safe && safeArchiveName(name) &&
+                        !name.lowercased().hasSuffix(".ipa") && !name.contains(where: { "<>\"|*?[]".contains($0) }) &&
+                        name.rangeOfCharacter(from: .controlCharacters) == nil && names.insert(name.lowercased()).inserted,
+                        "Unsafe or duplicate save filename.")
+            let count = attributes.fileSize ?? Int.max
+            try require(records.count < 9999 && count >= 0 && count <= 128 << 20 && count <= (512 << 20) - total,
+                        "Save files exceed the backup limits.")
+            total += count
+            let copy = staging.appendingPathComponent(name)
+            try fm.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try fm.copyItem(at: file, to: copy)
+            let stamp = (attributes.contentModificationDate?.timeIntervalSince1970 ?? 0) * 1_000_000_000
+            try require(stamp >= 0 && stamp < Double(Int64.max), "Invalid save timestamp.")
+            try require(try copy.resourceValues(forKeys: [.fileSizeKey]).fileSize == count, "Save changed during backup.")
+            records[name] = ["sha256": try digest(copy), "bytes": count, "mtime_ns": Int64(stamp)]
+            if name.range(of: #"^guest-data/Documents/saves[0-9]+/sv_[0-9]+$"#, options: .regularExpression) != nil {
+                let parts = name.split(separator: "/")
+                if count > 0 && count <= 64 << 20 &&
+                    UInt64(parts[2].dropFirst(5)) != nil && UInt64(parts[3].dropFirst(3)) != nil {
+                    checkpoint = true
+                } else { incomplete = true }
+            }
         }
-        let backupFolder = profile.hasSuffix("-expansion") ? "backups/" + profile : "backups"
-        let backups = root.appendingPathComponent(backupFolder, isDirectory: true)
-        try FileManager.default.createDirectory(at: backups, withIntermediateDirectories: true)
-        let target = backups.appendingPathComponent(UUID().uuidString + ".zip")
-        _ = try runTool("/usr/bin/ditto", ["-c", "-k", "--keepParent", bundle.path, target.path])
-        let old = try FileManager.default.contentsOfDirectory(at: backups, includingPropertiesForKeys: [.creationDateKey]).filter { $0.pathExtension == "zip" }.sorted {
-            ((try? $0.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast) < ((try? $1.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast)
+        try require(!failed, "Cannot read all save files.")
+        guard !records.isEmpty else { return }
+        let manifest: [String: Any] = [
+            "schema": "hunter-game-save-debug-v1", "bundle": "pockettrend.hunterisland", "profile": profile,
+            "emulator_savestate": false, "producer": "Hunter Island macOS",
+            "kind": checkpoint && !incomplete ? "game-save-and-diagnostics" : "private-profile-recovery",
+            "files": records, "save_files": records.keys.sorted()
+        ]
+        let data = try JSONSerialization.data(withJSONObject: manifest, options: [.sortedKeys, .withoutEscapingSlashes])
+        try require(data.count <= 1 << 20, "Save manifest exceeds the import limit.")
+        func matches(_ url: URL) throws -> Bool {
+            let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? Int.max
+            guard size <= 512 << 20 else { return false }
+            let archive = try StaticZIP(url)
+            guard archive.entries.count == records.count + 1,
+                  let header = archive.entries.first(where: { $0.name == "manifest.json" }),
+                  try archive.read(header, limit: 1 << 20) == data else { return false }
+            var hashes = ["manifest.json": SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()]
+            for entry in archive.entries where entry.name != "manifest.json" {
+                guard let record = records[entry.name], record["bytes"] as? Int == entry.size,
+                      let hash = record["sha256"] as? String else { return false }
+                hashes[entry.name] = hash
+            }
+            try verifySavePayload(archive, hashes: hashes, limit: total + data.count)
+            return true
         }
-        for file in old.dropLast(20) { try FileManager.default.removeItem(at: file) }
+        let old = try fm.contentsOfDirectory(at: backups, includingPropertiesForKeys: [.creationDateKey, .isRegularFileKey, .isSymbolicLinkKey])
+            .compactMap(ProfileBackup.init).sorted(by: ProfileBackup.older)
+        if let latest = old.last, (try? matches(latest.url)) == true { return }
+        let previous = old.last?.number ?? 0
+        try require(previous < UInt64.max, "Backup sequence limit reached.")
+        try data.write(to: staging.appendingPathComponent("manifest.json"), options: .atomic)
+        let temp = staging.appendingPathComponent("verified.zip")
+        _ = try runTool("/usr/bin/zip", ["-q", "-X", "-D", "-r", temp.path, "manifest.json", "guest-data"], directory: staging)
+        try require(try matches(temp), "The save archive could not be verified.")
+        let target = backups.appendingPathComponent("HunterIsland-s\(previous + 1)-" + UUID().uuidString + ".zip")
+        try fm.moveItem(at: temp, to: target)
+        for file in old.dropLast(19) { try fm.removeItem(at: file.url) }
     }
 }
 

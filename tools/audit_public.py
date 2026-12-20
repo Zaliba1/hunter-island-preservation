@@ -37,6 +37,15 @@ def audit(root,release=False):
     if home:markers.extend([home.lower().encode(),home.replace('\\','/').lower().encode(),home.replace('\\','\\\\').lower().encode()])
     markers=[m for m in markers if len(m)>3]
     def check_data(label,data):
+        if Path(label).name.lower() in ("touchhle.exe", "hunter-history.exe"):
+            # Both Windows tools link the same option parser. LLVM places
+            # these five overlapping 16-byte literals next to one another.
+            # Match the entire 80-byte sequence, including both neighbours.
+            arena = b"--hunter-additional-arena-fights"
+            expansion = b"--zalibas-expansion"
+            legacy = b"--legacy-string-unsigned-int"
+            comparisons = arena[:16] + expansion[-16:] + expansion[:16] + legacy[-16:] + legacy[:16]
+            data = data.replace(comparisons, b"<packed option comparisons>")
         data=without_public_markers(data)
         if Path(label).name == 'libxml2.2.dylib':
             # The shipped guest library embeds paths from its public build.

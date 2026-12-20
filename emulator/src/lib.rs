@@ -63,6 +63,8 @@ mod expedition_endgame;
 mod expedition_rewards;
 mod gravestone;
 mod test_profile;
+#[cfg(any(test, target_os = "android"))]
+mod save_validation;
 mod stack;
 mod window;
 
@@ -146,9 +148,164 @@ fn check_roguelike_options(options: &options::Options) -> Result<(), String> {
     Ok(())
 }
 
+fn apply_options<F: std::io::Read, P: std::fmt::Display>(
+    file: F,
+    path: P,
+    options: &mut options::Options,
+    app_id: &str,
+) -> Result<(), String> {
+    match options::get_options_from_file(file, app_id) {
+        Ok(Some(options_string)) => {
+            echo!(
+                "Using options from {} for this app: {}",
+                path,
+                options_string
+            );
+            for option_arg in options_string.split_ascii_whitespace() {
+                match options.parse_argument(option_arg) {
+                    Ok(true) => (),
+                    Ok(false) => return Err(format!("Unknown option {option_arg:?}")),
+                    Err(err) => return Err(format!("Invalid option {option_arg:?}: {err}")),
+                }
+            }
+        }
+        Ok(None) => {
+            echo!("No options found for this app in {}", path);
+        }
+        Err(e) => {
+            echo!("Warning: {}", e);
+        }
+    }
+    Ok(())
+}
+fn resolve_options(
+    mut options: options::Options,
+    requested: &options::Options,
+    cli: &[String],
+) -> Result<options::Options, String> {
+    let expansion = requested.zalibas_expansion;
+    let roguelike = requested.hunter_roguelike;
+    let test_mode = test_profile::Mode::from_options(requested)?;
+    for arg in cli {
+        if !options.parse_argument(arg)? {
+            return Err(format!("Unknown option {arg:?}"));
+        }
+    }
+    if options.zalibas_expansion != expansion {
+        return Err("Select Zalibas Expansion in the launcher or command line.".into());
+    }
+    if options.hunter_roguelike != roguelike {
+        return Err("Select Roguelike in the launcher or command line; options files cannot change its save directory.".into());
+    }
+    if options.expansion_copy_campaign != requested.expansion_copy_campaign {
+        return Err("Choose how to initialize the Expansion campaign in the launcher or command line.".into());
+    }
+    check_roguelike_options(&options)?;
+    if test_profile::Mode::from_options(&options)? != test_mode {
+        return Err("Select the testing collection in the launcher or command line; options files cannot change its save directory.".into());
+    }
+    Ok(options)
+}
+
+/// Diagnostics can distinguish the launcher selection from the options that
+/// actually reached the engine. Only report known flags, never arguments or paths.
+fn launch_settings(o: &options::Options) -> serde_json::Value {
+    use gles::present::UpscaleMode;
+    let active: Vec<_> = [
+        (o.zalibas_expansion, "--zalibas-expansion"),
+        (o.hunter_roguelike, "--hunter-roguelike"),
+        (o.hunter_hardmode_v6 || o.hunter_roguelike, "--hunter-hardmode-v6"),
+        (o.hunter_xp_share, "--hunter-xp-share"),
+        (o.hunter_hd_textures, "--hunter-hd-textures"),
+        (o.scale_hack.get() == 2, "--scale-hack=2"),
+        (o.hunter_additional_arena || o.zalibas_expansion, "--hunter-additional-arena-fights"),
+        (o.hunter_no_arena_cooldown, "--hunter-no-arena-cooldown"),
+        (o.hunter_rare_dragons, "--hunter-rare-dragons"),
+        (o.hunter_silver_exchange, "--hunter-silver-exchange"),
+        (o.hunter_test_save, "--hunter-test-save"),
+        (o.hunter_level1_save, "--hunter-level1-save"),
+        (o.hunter_triple99_save, "--hunter-triple99-save"),
+        (o.hunter_gravestone_codes, "--hunter-gravestone-codes"),
+    ].into_iter().filter_map(|(on, name)| on.then_some(name)).collect();
+    let filter = match o.upscale {
+        UpscaleMode::Bilinear => "bilinear",
+        UpscaleMode::Fsr => "fsr",
+        UpscaleMode::FsrSharpened => "fsr-sharpened",
+        UpscaleMode::Anime4K => "anime4k",
+        UpscaleMode::Fsrcnnx => "fsrcnnx",
+    };
+    serde_json::json!({
+        "active_mods": active, "output_filter": filter,
+        "scale": o.scale_hack.get(), "fullscreen": o.fullscreen,
+        "integer_scaling": o.integer_scaling,
+    })
+}
+
+fn load_options(app_id: &str, requested: &options::Options, cli: &[String]) -> Result<options::Options, String> {
+    let mut resolved = options::Options::default();
+    let default_options_path = paths::DEFAULT_OPTIONS_FILE;
+    match paths::ResourceFile::open(default_options_path) {
+        Ok(mut file) => apply_options(file.get(), default_options_path, &mut resolved, app_id)?,
+        Err(err) => echo!("Warning: Could not open {}: {}", default_options_path, err),
+    }
+    let user_options_path = paths::user_data_base_path().join(paths::USER_OPTIONS_FILE);
+    match std::fs::File::open(&user_options_path) {
+        Ok(file) => apply_options(file, user_options_path.display(), &mut resolved, app_id)?,
+        Err(err) => echo!(
+            "Warning: Could not open {}: {}",
+            user_options_path.display(),
+            err
+        ),
+    }
+    echo!();
+    resolve_options(resolved, requested, cli)
+}
+
+#[cfg(test)]
+mod startup_tests {
+    use super::*;
+
+    fn resolve(file: &str, cli: &[&str]) -> Result<options::Options, String> {
+        let mut requested = options::Options::default();
+        let args: Vec<_> = cli.iter().map(|arg| arg.to_string()).collect();
+        for arg in &args {
+            assert!(requested.parse_argument(arg)?);
+        }
+        let mut parsed = options::Options::default();
+        let data = format!("other: --hunter-roguelike\npockettrend.hunterisland: {file}");
+        apply_options(data.as_bytes(), "test", &mut parsed, "pockettrend.hunterisland")?;
+        resolve_options(parsed, &requested, &args)
+    }
+
+    #[test]
+    fn resource_flags_and_aliases_resolve_before_overlays() {
+        for hard in ["--hunter-hardmode-v6", "--hunter-hardmode-v2"] {
+            let file = format!("{hard} --hunter-gravestone-codes --preferred-languages=fr");
+            let opts = resolve(&file, &["--zalibas-expansion","--preferred-languages=de"]).unwrap();
+            assert!(opts.zalibas_expansion && opts.hunter_hardmode_v6 && opts.hunter_gravestone_codes);
+            assert_eq!(launch_settings(&opts)["active_mods"], serde_json::json!([
+                "--zalibas-expansion", "--hunter-hardmode-v6",
+                "--hunter-additional-arena-fights", "--hunter-gravestone-codes"
+            ]));
+            assert_eq!(opts.preferred_languages.unwrap(), ["de"]);
+        }
+        assert!(resolve("--hunter-gravestone-codes", &[]).unwrap().hunter_gravestone_codes);
+        assert!(resolve("--hunter-gravestone-codes", &["--hunter-roguelike"]).is_err());
+    }
+
+    #[test]
+    fn option_files_cannot_silently_change_save_destinations() {
+        for file in ["--hunter-roguelike", "--zalibas-expansion", "--hunter-test-save",
+                     "--hunter-level1-save", "--hunter-triple99-save", "--expansion-copy-campaign",
+                     "--expansion-new-campaign"] {
+            assert!(resolve(file, &[]).is_err(), "{file}");
+        }
+    }
+}
+
 pub fn main<T: Iterator<Item = String>>(mut args: T) -> Result<(), String> {
     echo!(
-        "touchHLE {}{}{} â€” https://touchhle.org/",
+        "touchHLE {}{}{} — https://touchhle.org/",
         branding(),
         if branding().is_empty() { "" } else { " " },
         VERSION,
@@ -264,13 +421,33 @@ pub fn main<T: Iterator<Item = String>>(mut args: T) -> Result<(), String> {
     // get interpreted as escaping a double quotation mark?
     #[cfg(windows)]
     if let Some(fixed) = bundle_path.to_str().and_then(|s| s.strip_suffix('"')) {
-        log!("Warning: The bundle path has a trailing quotation mark! This often happens accidentally on Windows when tab-completing, because '\\\"' gets interpreted by Rust in the wrong way. Did you meant to write {:?}?", fixed);
+        log!("Warning: The bundle path has a trailing quotation mark! This often happens accidentally on Windows when tab-completing, because '\\\"' gets interpreted by Rust in the wrong way. Did you mean to write {:?}?", fixed);
+    }
+
+    let mut bundle_data = fs::BundleData::open_any(&bundle_path)
+        .map_err(|e| format!("Could not open app bundle: {e}"))?;
+    let metadata = bundle::Bundle::metadata(&mut bundle_data)?;
+    if !just_info {
+        let app_id = metadata["CFBundleIdentifier"].as_string().unwrap();
+        options = load_options(app_id, &options, &option_args)?;
+        if app_id == "pockettrend.hunterisland" && options.runtime_metrics {
+            echo!("HUNTER_LAUNCH_SETTINGS {}", launch_settings(&options));
+        }
     }
 
     let test_mode = test_profile::Mode::from_options(&options)?;
     let expansion = options.zalibas_expansion;
     let roguelike = options.hunter_roguelike;
     check_roguelike_options(&options)?;
+    let original_202 = metadata["CFBundleIdentifier"].as_string() == Some("pockettrend.hunterisland")
+        && metadata.get("CFBundleVersion").and_then(plist::Value::as_string) == Some("2.02")
+        && matches!(bundle_data, fs::BundleData::Zip { .. });
+    if expansion || options.hunter_gravestone_codes || roguelike || (original_202 && !just_info) {
+        let overlay = expansion::build_localized(&bundle_path, expansion, options.hunter_gravestone_codes,
+            roguelike, options.hunter_hardmode_v6, options.hunter_no_arena_cooldown)
+            .map_err(|e| format!("Hunter Island mod resources: {e}"))?;
+        bundle_data.set_overlay(overlay)?;
+    }
     let root = paths::user_data_base_path();
     if expansion && !just_info && !roguelike {
         if let Some(copy) = options.expansion_copy_campaign {
@@ -291,15 +468,9 @@ pub fn main<T: Iterator<Item = String>>(mut args: T) -> Result<(), String> {
             _ => None,
         }
     };
-    let mut bundle_data = fs::BundleData::open_any(&bundle_path)
-        .map_err(|e| format!("Could not open app bundle: {e}"))?;
-    if expansion || options.hunter_gravestone_codes || roguelike {
-        let overlay = expansion::build(&bundle_path, expansion, options.hunter_gravestone_codes, roguelike, options.hunter_hardmode_v6)
-            .map_err(|e| format!("Hunter Island mod resources: {e}"))?;
-        bundle_data.set_overlay(overlay)?;
-    }
-    let (bundle, fs) = match bundle::Bundle::new_with_sandbox(
+    let (bundle, fs) = match bundle::Bundle::with_metadata(
         bundle_data,
+        metadata,
         /* read_only_mode: */ false,
         test_sandbox.as_deref(),
     ) {
@@ -369,69 +540,6 @@ pub fn main<T: Iterator<Item = String>>(mut args: T) -> Result<(), String> {
 
     if just_info {
         return Ok(());
-    }
-
-    // Apply options from files
-    fn apply_options<F: std::io::Read, P: std::fmt::Display>(
-        file: F,
-        path: P,
-        options: &mut options::Options,
-        app_id: &str,
-    ) -> Result<(), String> {
-        match options::get_options_from_file(file, app_id) {
-            Ok(Some(options_string)) => {
-                echo!(
-                    "Using options from {} for this app: {}",
-                    path,
-                    options_string
-                );
-                for option_arg in options_string.split_ascii_whitespace() {
-                    match options.parse_argument(option_arg) {
-                        Ok(true) => (),
-                        Ok(false) => return Err(format!("Unknown option {option_arg:?}")),
-                        Err(err) => return Err(format!("Invalid option {option_arg:?}: {err}")),
-                    }
-                }
-            }
-            Ok(None) => {
-                echo!("No options found for this app in {}", path);
-            }
-            Err(e) => {
-                echo!("Warning: {}", e);
-            }
-        }
-        Ok(())
-    }
-    let default_options_path = paths::DEFAULT_OPTIONS_FILE;
-    match paths::ResourceFile::open(default_options_path) {
-        Ok(mut file) => apply_options(file.get(), default_options_path, &mut options, app_id)?,
-        Err(err) => echo!("Warning: Could not open {}: {}", default_options_path, err),
-    }
-    let user_options_path = paths::user_data_base_path().join(paths::USER_OPTIONS_FILE);
-    match std::fs::File::open(&user_options_path) {
-        Ok(file) => apply_options(file, user_options_path.display(), &mut options, app_id)?,
-        Err(err) => echo!(
-            "Warning: Could not open {}: {}",
-            user_options_path.display(),
-            err
-        ),
-    }
-    echo!();
-
-    // Apply command-line options
-    for option_arg in option_args {
-        let parse_result = options.parse_argument(&option_arg);
-        assert!(parse_result == Ok(true));
-    }
-    if options.zalibas_expansion != expansion {
-        return Err("Select Zalibas Expansion in the launcher or command line.".into());
-    }
-    if options.hunter_roguelike != roguelike {
-        return Err("Select Roguelike in the launcher or command line; options files cannot change its save directory.".into());
-    }
-    check_roguelike_options(&options)?;
-    if test_profile::Mode::from_options(&options)? != test_mode {
-        return Err("Select the testing collection in the launcher or command line; options files cannot change its save directory.".into());
     }
 
     let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {

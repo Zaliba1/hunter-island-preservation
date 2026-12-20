@@ -170,9 +170,9 @@ pub(super) fn endurance_complete(env: &mut Environment) {
     }
 }
 
-pub(super) fn first_win_recorded(env: &mut Environment, team: &str) -> bool {
+pub(super) fn first_wins(env: &mut Environment) -> BTreeSet<String> {
     let save: id = msg_class![env; UserSavedData sharedInstance];
-    read(env, save).is_some_and(|(prizes, _)| prizes.first_wins.contains(team))
+    read(env, save).map(|(prizes, _)| prizes.first_wins).unwrap_or_default()
 }
 
 fn nursery_open(env: &mut Environment, save: id, quests: &BTreeSet<String>) -> bool {

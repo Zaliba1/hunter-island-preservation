@@ -53,8 +53,8 @@ pub const CLASSES: ClassExports = objc_classes! {
     let host = env.objc.borrow::<NSDateFormatterHostObject>(this);
     if let Some(format) = host.date_format { return format; }
     let (date,time)=(host.date_style,host.time_style);
-    let german=formatter_is_german(env,this);
-    let pattern = localized_style_pattern(date,time,german);
+    let symbols = formatter_symbols(env, this);
+    let pattern = localized_style_pattern(date, time, symbols);
     let pattern = ns_string::from_rust_string(env,pattern);
     autorelease(env,pattern)
 }
@@ -108,8 +108,8 @@ pub const CLASSES: ClassExports = objc_classes! {
     let ti: NSTimeInterval = msg![env; date timeIntervalSinceReferenceDate];
     let offset = super::ns_time_zone::offset_seconds(env, zone, ti);
     let greg_date = CFAbsoluteTimeGetGregorianDate(env, ti, zone);
-    let german=formatter_is_german(env,this);
-    let result = format_date_localized(&format, greg_date, offset,german).unwrap_or_else(|error| panic!("Unsupported NSDateFormatter format: {error}"));
+    let symbols = formatter_symbols(env, this);
+    let result = format_date_localized(&format, greg_date, offset, symbols).unwrap_or_else(|error| panic!("Unsupported NSDateFormatter format: {error}"));
     let result = ns_string::from_rust_string(env, result);
     autorelease(env, result)
 }
@@ -118,39 +118,26 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 };
 
-fn formatter_is_german(env: &mut crate::Environment, formatter: id) -> bool {
+mod symbols;
+use symbols::{for_language, Symbols};
+
+fn formatter_symbols(env: &mut crate::Environment, formatter: id) -> &'static Symbols {
     let locale: id = msg![env; formatter locale];
     let key = ns_string::get_static_str(env, "NSLocaleLanguageCode");
     let language: id = msg![env; locale objectForKey:key];
-    language != nil && ns_string::to_rust_string(env, language).starts_with("de")
+    if language == nil {
+        for_language("en")
+    } else {
+        for_language(&ns_string::to_rust_string(env, language))
+    }
 }
 
-// English/German style templates with 24-hour time. Other locale templates
-// and user 12/24-hour preferences are not implemented yet.
 #[cfg(test)]
 fn style_pattern(date: u32, time: u32) -> String {
-    localized_style_pattern(date, time, false)
+    localized_style_pattern(date, time, for_language("en"))
 }
-fn localized_style_pattern(date: u32, time: u32, german: bool) -> String {
-    let date = if german {
-        match date {
-            0 => "",
-            1 => "dd.MM.yy",
-            2 => "dd.MM.yyyy",
-            3 => "d. MMMM yyyy",
-            4 => "EEEE, d. MMMM yyyy",
-            _ => unreachable!(),
-        }
-    } else {
-        match date {
-            0 => "",
-            1 => "M/d/yy",
-            2 => "MMM d, yyyy",
-            3 => "MMMM d, yyyy",
-            4 => "EEEE, MMMM d, yyyy",
-            _ => unreachable!(),
-        }
-    };
+fn localized_style_pattern(date: u32, time: u32, symbols: &Symbols) -> String {
+    let date = symbols.styles[date as usize];
     let time = match time {
         0 => "",
         1 => "HH:mm",
@@ -171,13 +158,13 @@ fn format_date(
     date: crate::frameworks::core_foundation::time::CFGregorianDate,
     offset: i32,
 ) -> Result<String, String> {
-    format_date_localized(pattern, date, offset, false)
+    format_date_localized(pattern, date, offset, for_language("en"))
 }
 fn format_date_localized(
     pattern: &str,
     date: crate::frameworks::core_foundation::time::CFGregorianDate,
     offset: i32,
-    german: bool,
+    symbols: &Symbols,
 ) -> Result<String, String> {
     let (year, month, day, hour, minute, seconds) = (
         date.year,
@@ -210,46 +197,8 @@ fn format_date_localized(
                 ('y', 2) => format!("{:02}", year.rem_euclid(100)),
                 ('y', 1..=4) => format!("{year:0count$}"),
                 ('M', 1..=2) => format!("{month:0count$}"),
-                ('M', 3) if german => [
-                    "Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.",
-                    "Nov.", "Dez.",
-                ][(month - 1) as usize]
-                    .into(),
-                ('M', 4) if german => [
-                    "Januar",
-                    "Februar",
-                    "März",
-                    "April",
-                    "Mai",
-                    "Juni",
-                    "Juli",
-                    "August",
-                    "September",
-                    "Oktober",
-                    "November",
-                    "Dezember",
-                ][(month - 1) as usize]
-                    .into(),
-                ('M', 3) => [
-                    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov",
-                    "Dec",
-                ][(month - 1) as usize]
-                    .into(),
-                ('M', 4) => [
-                    "January",
-                    "February",
-                    "March",
-                    "April",
-                    "May",
-                    "June",
-                    "July",
-                    "August",
-                    "September",
-                    "October",
-                    "November",
-                    "December",
-                ][(month - 1) as usize]
-                    .into(),
+                ('M', 3) => symbols.short_months[(month - 1) as usize].into(),
+                ('M', 4) => symbols.months[(month - 1) as usize].into(),
                 ('E', 1..=4) => {
                     let y = year - i32::from(month < 3);
                     let shifts = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
@@ -258,32 +207,7 @@ fn format_date_localized(
                         + shifts[(month - 1) as usize]
                         + day as i32)
                         .rem_euclid(7) as usize;
-                    let days = if german && count == 4 {
-                        [
-                            "Sonntag",
-                            "Montag",
-                            "Dienstag",
-                            "Mittwoch",
-                            "Donnerstag",
-                            "Freitag",
-                            "Samstag",
-                        ]
-                    } else if german {
-                        ["So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa."]
-                    } else if count == 4 {
-                        [
-                            "Sunday",
-                            "Monday",
-                            "Tuesday",
-                            "Wednesday",
-                            "Thursday",
-                            "Friday",
-                            "Saturday",
-                        ]
-                    } else {
-                        ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-                    };
-                    days[index].into()
+                    if count == 4 { symbols.days[index] } else { symbols.short_days[index] }.into()
                 }
                 ('d', 1..=2) => format!("{day:0count$}"),
                 ('H', 1..=2) => format!("{hour:0count$}"),
@@ -343,10 +267,23 @@ mod tests {
                 expected
             );
         }
-        assert_eq!(
-            format_date_localized(&localized_style_pattern(4, 1, true), date, 0, true).unwrap(),
-            "Montag, 1. Januar 2001 00:00"
-        );
+        for (code, medium, full) in [
+            ("en", "Jan 1, 2001", "Monday, January 1, 2001"),
+            ("de", "01.01.2001", "Montag, 1. Januar 2001"),
+            ("es", "1 ene 2001", "lunes, 1 de enero de 2001"),
+            ("fr", "1 janv. 2001", "lundi 1 janvier 2001"),
+            ("it", "1 gen 2001", "lunedì 1 gennaio 2001"),
+            ("ja", "2001年1月1日", "2001年1月1日月曜日"),
+        ] {
+            let symbols = for_language(code);
+            for (style, expected) in [(2, medium), (4, full)] {
+                let pattern = localized_style_pattern(style, 1, symbols);
+                assert_eq!(
+                    format_date_localized(&pattern, date, 0, symbols).unwrap(),
+                    format!("{expected} 00:00")
+                );
+            }
+        }
         let mut env = Environment::new_without_app(
             crate::options::Options {
                 headless: true,
