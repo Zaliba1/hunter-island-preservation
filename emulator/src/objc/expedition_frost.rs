@@ -55,7 +55,7 @@ fn start(env: &mut Environment, battle: id) {
     let key: id = msg![env; battle questKey];
     if key == nil { return; }
     let trial = match to_rust_string(env,key).as_ref() {
-        "Expedition.HiEwigeseis3" => Trial::Guardian,
+        super::CRYOWYRM_QUEST => Trial::Guardian,
         "Expedition.HiEisrezept2" => Trial::Wards,
         _ => return,
     };

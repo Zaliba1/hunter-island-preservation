@@ -8,12 +8,12 @@
   "language_hint": "Se aplica al iniciador ahora y al juego al iniciarlo.",
   "expansion": "Zalibas Expansion",
   "hd_textures": "Gráficos HD locales",
-  "render_2x": "2× GPU",
+  "render_2x": "Duplicar la resolución interna (4 veces más píxeles)",
   "mods": "Mods opcionales",
   "gravestone": "Códigos de la lápida de Orlen (enciclopedia, 1–360)",
   "roguelike": "Roguelike (campaña separada, Hardmode V6)",
   "xp_share": "Repartir Exp. (hasta el 25 % para reservas)",
-  "rare": "Dragones iniciales raros más frecuentes (5 % por combate salvaje)",
+  "rare": "Dragones iniciales en sus cuatro casillas (5 % por combate salvaje)",
   "exchange": "Cambiar plata por oro (50:1)",
   "arena": "Saltar la espera de 12 h en la arena",
   "full": "Colección completa y recursos (copia aparte)",
@@ -38,7 +38,9 @@
   "game_closed": "Juego cerrado",
   "game_error": "El juego se cerró con un error. Puedes guardar un diagnóstico.",
   "save_confirm": "¿Incluir las partidas guardadas?",
-  "save_confirm_body": "El archivo incluirá todas tus partidas guardadas. ¿Quieres incluirlas?",
+  "base_campaign": "Campaña principal",
+  "save_confirm_body": "El informe incluirá todas las partidas de «{profile}». ¿Quieres adjuntarlas?",
+  "missing_checkpoint": "El perfil seleccionado no contiene ninguna partida guardada completa. Guarda la partida en el juego o exporta el informe sin partidas.",
   "saved": "Diagnóstico guardado",
   "saved_body": "El archivo de diagnóstico se ha guardado en este dispositivo.",
   "busy": "Espera un momento",
@@ -74,5 +76,6 @@
   "diagnostics": "Diagnóstico",
   "with_rogue": "Incluido en Roguelike",
   "with_expansion": "Incluido en la expansión",
-  "collapse": "Mostrar menos"
+  "collapse": "Mostrar menos",
+  "filter_hint": "El escalado entero tiene prioridad sobre los filtros. En Full HD se reduce la imagen de iPad a 2×. F9 y F10 muestran el modo activo."
 }

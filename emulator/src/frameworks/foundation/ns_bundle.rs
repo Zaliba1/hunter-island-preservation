@@ -177,42 +177,34 @@ pub const CLASSES: ClassExports = objc_classes! {
         return path
     }
 
-    // Try preferred languages in order of preference
-    // TODO: Support both Region-specific and Language-specific
-    // localized resources
+    // The discovered .lproj set is shared with preferredLocalizations.
+    let mut available: Vec<String> = env.objc.borrow::<NSBundleHostObject>(this)
+        .bundle.as_ref().unwrap_or(&env.bundle).bundle_localizations().iter()
+        .filter_map(|value| value.as_string().map(str::to_owned)).collect();
+    for &(code, _) in LANG_ID_TO_LANG_PROJ {
+        if !available.iter().any(|tag| tag == code) { available.push(code.into()); }
+    }
     let langs: id = msg_class![env; NSLocale preferredLanguages];
-    let lang_count: NSUInteger = msg![env; langs count];
-    let mut unknown_codes = HashSet::new();
-    for i in 0..lang_count {
-        let lang_code: id = msg![env; langs objectAtIndex:i];
-        let lang_code = ns_string::to_rust_string(env, lang_code); // TODO: avoid copy
-        if let Some(&(_, lprojs)) = LANG_ID_TO_LANG_PROJ.iter().find(|&&(code, _)| code == lang_code) {
-            for lproj in lprojs {
-                let lproj: id = ns_string::get_static_str(env, lproj);
-                let localized_path = path_for_resource_helper(env, this, name, lproj, directory, extension);
-                if localized_path != nil {
-                    return localized_path;
-                }
-            }
-        } else {
-            unknown_codes.insert(lang_code);
-        }
+    let count: NSUInteger = msg![env; langs count];
+    let mut preferred = Vec::new();
+    for i in 0..count {
+        let lang: id = msg![env; langs objectAtIndex:i];
+        preferred.push(ns_string::to_rust_string(env, lang).into_owned());
     }
-
-    // TODO: Support look up for device specific resources, e.g. ~iphone
-
-    // As a last resort, fallback to English
-    // TODO: fallback to a development language (CFBundleDevelopmentRegion from
-    // Info.plist)
-    if !unknown_codes.is_empty() {
-        log!("TODO: language codes {:?} aren't mapped to a language name, falling back to English", unknown_codes);
-    }
-
-    for lproj in ["English.lproj", "en.lproj"] {
-        let lproj: id = ns_string::get_static_str(env, lproj);
-        let path = path_for_resource_helper(env, this, name, lproj, directory, extension);
-        if path != nil {
-            return path;
+    let mut seen = HashSet::new();
+    for i in crate::bundle::language_order(&available, &preferred) {
+        let code = &available[i];
+        if !code.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b,b'-'|b'_')) { continue; }
+        let folders: Vec<_> = match LANG_ID_TO_LANG_PROJ.iter().find(|&&(tag,_)| tag == code) {
+            Some((_, names)) => names.iter().map(|name| name.to_string()).collect(),
+            None => vec![format!("{code}.lproj")],
+        };
+        for folder in folders {
+            if !seen.insert(folder.clone()) { continue; }
+            let lproj = ns_string::from_rust_string(env, folder);
+            let path = path_for_resource_helper(env, this, name, lproj, directory, extension);
+            release(env,lproj);
+            if path != nil { return path; }
         }
     }
     nil
@@ -332,6 +324,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let loc_array = CFBundleCopyBundleLocalizations(env, this);
 
     let preferred_localizations = CFBundleCopyPreferredLocalizationsFromArray(env, loc_array);
+    release(env, loc_array);
     autorelease(env, preferred_localizations)
 }
 

@@ -33,6 +33,7 @@ pub(super) struct State {
     fps_counter: Option<FpsCounter>,
     misc_gl_objects: Option<MiscGlObjects>,
     diagnostic_frame: u64,
+    next_modal_poll: Option<Instant>,
 }
 
 struct MiscGlObjects {
@@ -99,20 +100,12 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
             return Some(recomposite_next);
         }
 
-        // See NSTimer implementation for a discussion of what this does.
-        let overdue_by = now.duration_since(recomposite_next);
-        log_dbg!("Recompositing, overdue by {:?}", overdue_by);
-        // TODO: Use `.div_duration_f64()` once that is stabilized.
-        let advance_by = (overdue_by.as_secs_f64() / interval).max(1.0).ceil();
-        assert!(advance_by == (advance_by as u32) as f64);
-        let advance_by = advance_by as u32;
-        if advance_by > 1 {
-            log_dbg!("Warning: compositor is lagging. It is overdue by {}s and has missed {} interval(s)!", overdue_by.as_secs_f64(), advance_by - 1);
-        }
-        let advance_by = Duration::from_secs_f64(interval)
-            .checked_mul(advance_by)
-            .unwrap();
-        Some(recomposite_next.checked_add(advance_by).unwrap())
+        // A forced redraw before the next tick should not postpone that tick.
+        let delay = crate::game_clock::next_delay(
+            now.saturating_duration_since(recomposite_next),
+            Duration::from_secs_f64(interval),
+        );
+        Some(if now < recomposite_next { recomposite_next } else { now + delay })
     } else {
         Some(now.checked_add(Duration::from_secs_f64(interval)).unwrap())
     };
@@ -120,6 +113,21 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
         .core_animation
         .composition
         .recomposite_next = new_recomposite_next;
+
+    // Some guest menus pause EAGL entirely. Continue bounded test input in
+    // these views only, using the same guest event queue as frame-based taps.
+    if env.options.live_test_taps && env.options.capture_frames
+        && env.options.last_test_present.is_some_and(|t| now.saturating_duration_since(t) > Duration::from_millis(750))
+        && env.framework_state.core_animation.composition.next_modal_poll.is_none_or(|t| t <= now)
+    {
+        env.framework_state.core_animation.composition.next_modal_poll = Some(now + Duration::from_millis(250));
+        if let Some(tap) = env.options.new_live_tap() {
+            env.options.modal_test_taps += 1;
+            env.window_mut().queue_diagnostic_touch(true, (tap.x,tap.y));
+            env.window_mut().queue_diagnostic_touch(false, (tap.x,tap.y));
+            log!("LIVE_TEST_MODAL_TAP: sequence={} x={} y={}", tap.frame, tap.x, tap.y);
+        }
+    }
 
     let window_layers: Vec<id> = windows
         .into_iter()
@@ -301,6 +309,7 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
     // Clear the framebuffer and set up state to prepare for rendering
     unsafe {
         gles.Viewport(0, 0, fb_width as _, fb_height as _);
+        gles.Disable(gles11::SCISSOR_TEST);
         gles.ClearColor(0.0, 0.0, 0.0, 1.0);
         gles.Clear(gles11::COLOR_BUFFER_BIT);
         gles.Color4f(1.0, 1.0, 1.0, 1.0);
@@ -338,6 +347,7 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
                 root_layer,
                 cumulative_transform,
                 opacity,
+                Clip::full(fb_width, fb_height, scale_hack),
             );
         }
     }
@@ -345,8 +355,9 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
     // Re-borrow
     let window = env.window.as_mut().unwrap();
     #[cfg(target_os = "android")]
-    let window_filter_enabled = window.composite_filter.is_some()
-        && crate::gles::present::neural_enlargement_fits(window.upscale, (fb_width, fb_height), viewport, rotation);
+    let window_filter_enabled = window.composite_filter.as_ref()
+        .is_some_and(|filter| filter.can_import(texture, (fb_width, fb_height)))
+        && crate::gles::present::filter_allowed(window.upscale, nearest, (fb_width, fb_height), viewport, rotation);
     let mut gles = window.make_internal_gl_ctx_current();
 
     // Clean up some GL state
@@ -390,7 +401,7 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
         gles.BindFramebufferOES(gles11::FRAMEBUFFER_OES, 0);
     }
     #[cfg(target_os = "android")]
-    let filtered = if !nearest && cursor.is_none() && window_filter_enabled {
+    let filtered = if cursor.is_none() && window_filter_enabled {
         // Complete writes before sampling the shared texture in another context.
         unsafe { gles.Finish(); }
         drop(gles);
@@ -442,6 +453,77 @@ fn display_layers(env: &mut Environment, root_layer: id) {
     }
 }
 
+// Top-left screen coordinates in framebuffer pixels. The compositor has its
+// own GL context. Do not query or overwrite the game's scissor state.
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct Clip {
+    edges: [i32; 4],
+    framebuffer: [i32; 2],
+    scale: u32,
+}
+
+impl Clip {
+    fn full(width: u32, height: u32, scale: u32) -> Self {
+        let framebuffer = [width as i32, height as i32];
+        Self { edges: [0, 0, framebuffer[0], framebuffer[1]], framebuffer, scale }
+    }
+
+    fn restrict(self, bounds: CGRect, matrix: Matrix<4>) -> Option<Self> {
+        if !(bounds.size.width > 0.0 && bounds.size.height > 0.0) { return None; }
+        let mut left = f32::INFINITY;
+        let mut top = f32::INFINITY;
+        let mut right = f32::NEG_INFINITY;
+        let mut bottom = f32::NEG_INFINITY;
+        // Transformed bounds account for scrolling and landscape. For oblique
+        // rotations this is a conservative box, not an arbitrary shape mask.
+        for x in [bounds.origin.x, bounds.origin.x + bounds.size.width] {
+            for y in [bounds.origin.y, bounds.origin.y + bounds.size.height] {
+                let [x, y, ..] = matrix.transform([x, y, 0.0, 1.0]);
+                if !x.is_finite() || !y.is_finite() { return None; }
+                left = left.min(x);
+                top = top.min(y);
+                right = right.max(x);
+                bottom = bottom.max(y);
+            }
+        }
+        let px = |edge: f32| (edge * self.scale as f32).round() as i32;
+        let [l,t,r,b] = self.edges;
+        let edges = [l.max(px(left)),t.max(px(top)),r.min(px(right)),b.min(px(bottom))];
+        (edges[0] < edges[2] && edges[1] < edges[3]).then_some(Self { edges, ..self })
+    }
+
+    unsafe fn apply(self, gles: &mut dyn GLES) {
+        let [left,top,right,bottom] = self.edges;
+        let [width,height] = self.framebuffer;
+        if self.edges == [0,0,width,height] {
+            gles.Disable(gles11::SCISSOR_TEST);
+        } else {
+            gles.Scissor(left, height - bottom, right - left, bottom - top);
+            gles.Enable(gles11::SCISSOR_TEST);
+        }
+    }
+}
+
+#[test]
+fn clipping_follows_scroll_rotation_scale_and_parent_intersection() {
+    use crate::frameworks::core_graphics::{CGPoint, CGSize};
+    let rect = |x, y, width, height| CGRect { origin: CGPoint { x, y }, size: CGSize { width, height } };
+    let screen = Clip::full(1536, 2048, 2);
+    let landscape = Matrix::from_columns([
+        [0.,1.,0.,0.],[-1.,0.,0.,0.],[0.,0.,1.,0.],[768.,0.,0.,1.],
+    ]);
+    let table = screen.restrict(rect(100.,50.,500.,680.), landscape).unwrap();
+    assert_eq!(table.edges, [76,200,1436,1200]);
+    let scrolled = Matrix::translate_3d(0.,-180.,0.).multiply(&landscape);
+    assert_eq!(screen.restrict(rect(100.,230.,500.,680.), scrolled), Some(table));
+    let row = table.restrict(rect(20.,175.,400.,90.), scrolled).unwrap();
+    assert_eq!(row.edges,[1366,200,1436,840]);
+    assert!(table.restrict(rect(100.,0.,50.,80.), scrolled).is_none());
+    assert!(screen.restrict(rect(0.,0.,0.,3.), landscape).is_none());
+    assert!(screen.restrict(rect(f32::NAN,0.,20.,20.), landscape).is_none());
+    assert_eq!(screen.restrict(rect(0.,0.,1024.,768.), landscape),Some(screen));
+}
+
 /// Traverses the layer tree and draws each layer.
 unsafe fn composite_layer_recursive(
     env: &mut Environment,
@@ -449,6 +531,7 @@ unsafe fn composite_layer_recursive(
     layer: id,
     cumulative_transform: Matrix<4>,
     opacity: CGFloat,
+    parent_clip: Clip,
 ) {
     // TODO: this can't handle zPosition among other things, but it is not
     //       supported yet :)
@@ -694,19 +777,27 @@ unsafe fn composite_layer_recursive(
             gles.DrawElements(gles11::TRIANGLES, SQUARE_INDICES.len() as _, gles11::UNSIGNED_BYTE, 0 as *const GLvoid);
         }
     }
+    // The presentation layer already owns a snapshot of its child list.
+    if host_obj.sublayers.is_empty() { return; }
+    let clip = if host_obj.masks_to_bounds {
+        let Some(clip) = parent_clip.restrict(host_obj.bounds, cumulative_transform) else { return };
+        clip
+    } else { parent_clip };
+    if clip != parent_clip { clip.apply(gles.as_mut()); }
     std::mem::drop(gles);
-
-    // avoid holding mutable borrow while recursing
-    let original_host_obj = env.objc.borrow_mut::<CALayerHostObject>(layer);
-    for &child_layer in &original_host_obj.sublayers.clone() {
-        // TODO: clipping/masksToBounds support
+    for &child_layer in &host_obj.sublayers {
         composite_layer_recursive(
             env,
             animation_state,
             child_layer,
             cumulative_transform,
             opacity,
+            clip,
         )
+    }
+    if clip != parent_clip {
+        let mut gles = env.window.as_mut().unwrap().make_internal_gl_ctx_current();
+        parent_clip.apply(gles.as_mut());
     }
 }
 

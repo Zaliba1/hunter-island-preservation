@@ -29,8 +29,8 @@ pub struct GLES2Native<'a>{_lifetime:PhantomData<&'a ()>,presenter:&'a mut Optio
 impl GLES for GLES2Native<'_> {
     fn present_shader_renderbuffer(&mut self,viewport:(u32,u32,u32,u32),rotation:crate::matrix::Matrix<2>,nearest:bool,upscale:super::present::UpscaleMode)->bool {
         let mut presenter=self.presenter.take().unwrap_or_else(||unsafe{super::gles2_present::Presenter::new()});
-        unsafe{presenter.draw(self,viewport,rotation,nearest,upscale)};
-        *self.presenter=Some(presenter);true
+        let drawn=unsafe{presenter.draw(self,viewport,rotation,nearest,upscale)};
+        *self.presenter=Some(presenter);drawn
     }
     fn supports_gles2_shaders(&self)->bool{true}
     fn supports_vertex_arrays(&self)->bool{gl::GenVertexArrays::is_loaded() && gl::BindVertexArray::is_loaded()}
@@ -181,14 +181,22 @@ impl GLES for GLES2Native<'_> {
     unsafe fn IsRenderbufferOES(&mut self, renderbuffer: GLuint) -> GLboolean { gl::IsRenderbuffer(renderbuffer) }
     unsafe fn BindFramebufferOES(&mut self, target: GLenum, framebuffer: GLuint) { gl::BindFramebuffer(target,framebuffer) }
     unsafe fn BindRenderbufferOES(&mut self, target: GLenum, renderbuffer: GLuint) { gl::BindRenderbuffer(target,renderbuffer) }
-    unsafe fn RenderbufferStorageOES(&mut self, target: GLenum, internalformat: GLenum, width: GLsizei, height: GLsizei,) { gl::RenderbufferStorage(target,internalformat,width,height) }
+    unsafe fn RenderbufferStorageOES(&mut self, target: GLenum, internalformat: GLenum, width: GLsizei, height: GLsizei,) {
+        // The format (and hence framebuffer completeness) may change even
+        // if the renderbuffer name and dimensions remain the same.
+        if let Some(presenter) = self.presenter.as_mut() { presenter.invalidate_attachment(); }
+        gl::RenderbufferStorage(target, internalformat, width, height)
+    }
     unsafe fn FramebufferRenderbufferOES(&mut self, target: GLenum, attachment: GLenum, renderbuffertarget: GLenum, renderbuffer: GLuint,) { gl::FramebufferRenderbuffer(target,attachment,renderbuffertarget,renderbuffer) }
     unsafe fn FramebufferTexture2DOES(&mut self, target: GLenum, attachment: GLenum, textarget: GLenum, texture: GLuint, level: i32,) { gl::FramebufferTexture2D(target,attachment,textarget,texture,level) }
     unsafe fn GetFramebufferAttachmentParameterivOES(&mut self, target: GLenum, attachment: GLenum, pname: GLenum, params: *mut GLint,) { gl::GetFramebufferAttachmentParameteriv(target,attachment,pname,params) }
     unsafe fn GetRenderbufferParameterivOES(&mut self, target: GLenum, pname: GLenum, params: *mut GLint,) { gl::GetRenderbufferParameteriv(target,pname,params) }
     unsafe fn CheckFramebufferStatusOES(&mut self, target: GLenum) -> GLenum { gl::CheckFramebufferStatus(target) }
     unsafe fn DeleteFramebuffersOES(&mut self, n: GLsizei, framebuffers: *const GLuint) { gl::DeleteFramebuffers(n,framebuffers) }
-    unsafe fn DeleteRenderbuffersOES(&mut self, n: GLsizei, renderbuffers: *const GLuint) { gl::DeleteRenderbuffers(n,renderbuffers) }
+    unsafe fn DeleteRenderbuffersOES(&mut self, n: GLsizei, renderbuffers: *const GLuint) {
+        if let Some(presenter)=self.presenter.as_mut(){ presenter.invalidate_attachment(); }
+        gl::DeleteRenderbuffers(n,renderbuffers)
+    }
     unsafe fn GenerateMipmapOES(&mut self, target: GLenum) { gl::GenerateMipmap(target) }
     unsafe fn GetBufferParameteriv(&mut self, target: GLenum, pname: GLenum, params: *mut GLint) { gl::GetBufferParameteriv(target,pname,params) }
     unsafe fn MapBufferOES(&mut self, target: GLenum, access: GLenum) -> *mut GLvoid { assert_eq!(access,0x88b9,"Only OES write-only buffer mapping is supported");

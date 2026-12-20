@@ -210,6 +210,7 @@
       "close": "Close",
       "empty": "Your party is empty.",
       "failed": "The arena fight could not start.",
+      "team": "Team",
       "teams": [
         "Stegospike’s Fire Chain",
         "Strength Is Not Exclusive",
@@ -233,6 +234,7 @@
       "close": "Schließen",
       "empty": "Deine Kampfgruppe ist leer.",
       "failed": "Der Arenakampf konnte nicht starten.",
+      "team": "Team",
       "teams": [
         "Stegospikes Feuerkette",
         "Stärke kennt keine Grenzen",
@@ -245,8 +247,8 @@
         "Minenfeld Omega",
         "Stasis-Elite"
       ],
-      "practice": "Dein Team enthält doppelte Arkadion-Arten. Wähle denselben Gegner noch einmal, um einen Testkampf ohne Belohnungen, Statistiken oder Erfolge zu starten.",
-      "endurance_duplicates": "Für das Ausdauerturnier darf jede Arkadion-Art nur einmal im Team stehen."
+      "practice": "Dein Team enthält mehrere Archedions derselben Art. Wähle den Gegner erneut, um einen Testkampf ohne Belohnungen, Statistiken oder Erfolge zu starten.",
+      "endurance_duplicates": "Beim Ausdauerturnier darf jede Archedion-Art nur einmal im Team stehen."
     },
     "fr": {
       "title": "Combats d’arène supplémentaires",
@@ -256,6 +258,7 @@
       "close": "Fermer",
       "empty": "Ton équipe est vide.",
       "failed": "Le combat d’arène n’a pas pu commencer.",
+      "team": "Équipe",
       "teams": [
         "La chaîne de feu de Stegospike",
         "La force pour tous",
@@ -279,6 +282,7 @@
       "close": "Cerrar",
       "empty": "Tu equipo está vacío.",
       "failed": "No se pudo iniciar el combate de arena.",
+      "team": "Equipo",
       "teams": [
         "La cadena de fuego de Stegospike",
         "La fuerza es para todos",
@@ -302,6 +306,7 @@
       "close": "Chiudi",
       "empty": "La tua squadra è vuota.",
       "failed": "Impossibile avviare il combattimento nell’arena.",
+      "team": "Squadra",
       "teams": [
         "La catena di fuoco di Stegospike",
         "La forza è per tutti",
@@ -325,6 +330,7 @@
       "close": "閉じる",
       "empty": "パーティーにモンスターがいません。",
       "failed": "闘技場のバトルを開始できませんでした。",
+      "team": "編成",
       "teams": [
         "ステゴスパイクの炎の連鎖",
         "強さはみんなのもの",

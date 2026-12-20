@@ -38,7 +38,10 @@ Data is stored separately from the app in
 this folder with **Open saves, backups and local logs**. Import/settings persist
 when replacing the app. Normal game saves are under
 `profiles/default/run/touchHLE_sandbox/pockettrend.hunterisland/`.
-Backups are made before and after a game run; the latest 20 are retained.
+The launcher checks for changes before and after each run and keeps the
+20 most recent automatic backups per profile. New archives carry a sequence
+number so changing the clock cannot make a newer backup appear older.
+The launcher leaves earlier unassigned ZIP files in place.
 Automatic discovery/import of Windows or Android saves is not performed.
 There is not yet a Mac save-import button or a Mac diagnostic-export button.
 

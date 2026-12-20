@@ -32,7 +32,7 @@
     "ja": "斜面が崩れかけている。敵の行動3回ごとに、攻撃を受けた仲間が控えに押し出されることがある。"
   },
   "HiBattleSporeDamage": {
-    "de": "Giftsporen · {0} verliert zusätzlich {1} KP.",
+    "de": "Giftsporen · {0} verliert zusätzlich {1} HP.",
     "en": "Poison spores · {0} loses another {1} HP.",
     "fr": "Spores toxiques · {0} perd encore {1} PV.",
     "es": "Esporas venenosas · {0} pierde {1} PS más.",

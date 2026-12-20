@@ -24,6 +24,47 @@ pub struct Bundle {
     plist: Dictionary,
 }
 
+fn normalized(tag: &str) -> String {
+    tag.trim().replace('_', "-").to_ascii_lowercase()
+}
+
+/// Preference order is significant. Look for an exact match, then the
+/// language without region, before considering the next preference.
+pub(crate) fn language_order(available: &[String], preferred: &[String]) -> Vec<usize> {
+    let codes: Vec<_> = available.iter().map(|s| normalized(s)).collect();
+    let mut order = Vec::new();
+    for tag in preferred {
+        let tag = normalized(tag);
+        if tag.is_empty() { continue; }
+        let base = tag.split('-').next().unwrap();
+        for value in [tag.as_str(), base] {
+            if let Some(i) = codes.iter().position(|code| code == value) {
+                if !order.contains(&i) { order.push(i); }
+            }
+        }
+    }
+    if !codes.is_empty() {
+        let fallback = codes.iter().position(|s| s == "en").unwrap_or(0);
+        if !order.contains(&fallback) { order.push(fallback); }
+    }
+    order
+}
+
+#[test]
+fn language_preference_matches_regional_tags_and_deduplicates_fallback() {
+    let avail = ["ja", "de", "fr", "it", "es", "en"].map(String::from);
+    for (i, code) in avail.iter().enumerate() {
+        for tag in [code.clone(), format!("{code}-XX"), format!("{}_xx", code.to_uppercase())] {
+            let order = language_order(&avail, &["zz".to_owned(),tag,code.clone()]);
+            assert_eq!(order[0], i);
+            assert_eq!(order.len(), if i == 5 { 1 } else { 2 });
+        }
+    }
+    assert_eq!(language_order(&avail, &["fr-CA".into(),"it".into()]), [2,3,5]);
+    assert_eq!(language_order(&avail, &["unknown".into()]), [5]);
+    assert_eq!(language_order(&["fr".into(),"fr-CA".into()], &["fr_CA".into()]), [1,0]);
+}
+
 impl Bundle {
     /// See [Fs::new] for meaning of `read_only_mode`.
     pub fn new_bundle_and_fs_from_host_path(
@@ -37,6 +78,13 @@ impl Bundle {
         read_only_mode: bool,
         sandbox: Option<&std::path::Path>,
     ) -> Result<(Bundle, Fs), String> {
+        let plist = Self::metadata(&mut bundle_data)?;
+        Self::with_metadata(bundle_data, plist, read_only_mode, sandbox)
+    }
+
+    // Load Info.plist before choosing the profile and building any overlays.
+    // Reading metadata must not initialize a sandbox or touch a user's saves.
+    pub(crate) fn metadata(bundle_data: &mut BundleData) -> Result<Dictionary, String> {
         let plist_bytes = bundle_data.read_plist()?;
 
         let plist = Value::from_reader(Cursor::new(plist_bytes))
@@ -46,6 +94,18 @@ impl Bundle {
             .into_dictionary()
             .ok_or_else(|| "plist root value is not a dictionary".to_string())?;
 
+        if plist.get("CFBundleIdentifier").and_then(Value::as_string).is_none() {
+            return Err("Missing bundle identifier".into());
+        }
+        Ok(plist)
+    }
+
+    pub(crate) fn with_metadata(
+        bundle_data: BundleData,
+        mut plist: Dictionary,
+        read_only_mode: bool,
+        sandbox: Option<&std::path::Path>,
+    ) -> Result<(Bundle, Fs), String> {
         let bundle_name = format!(
             "{}.app",
             if let Some(canonical) = plist.get("CFBundleName") {
@@ -57,6 +117,20 @@ impl Bundle {
         let bundle_id = plist["CFBundleIdentifier"].as_string().unwrap();
 
         let (fs, guest_path) = Fs::new_with_sandbox(bundle_data, bundle_name, bundle_id, read_only_mode, sandbox);
+
+        if plist.get("CFBundleLocalizations").and_then(Value::as_array).is_none_or(|a| a.is_empty()) {
+            if let Ok(files) = fs.enumerate_with_types(&guest_path) {
+                let mut tags: Vec<_> = files.filter_map(|(name, kind)| {
+                    if !matches!(kind, crate::fs::FsNodeType::Directory) { return None; }
+                    name.strip_suffix(".lproj").filter(|s| !s.is_empty() && *s != "Base")
+                }).collect();
+                tags.sort_unstable_by_key(|s| (*s != "en", *s));
+                if !tags.is_empty() {
+                    let values = tags.into_iter().map(|s| Value::String(s.to_owned())).collect();
+                    plist.insert("CFBundleLocalizations".into(), Value::Array(values));
+                }
+            }
+        }
 
         let bundle = Bundle {
             path: guest_path,
@@ -91,6 +165,11 @@ impl Bundle {
 
     pub fn bundle_identifier(&self) -> &str {
         self.plist["CFBundleIdentifier"].as_string().unwrap()
+    }
+
+    pub(crate) fn is_hunter_island(&self) -> bool {
+        self.plist.get("CFBundleIdentifier").and_then(Value::as_string)
+            == Some("pockettrend.hunterisland")
     }
 
     pub fn bundle_version(&self) -> &str {

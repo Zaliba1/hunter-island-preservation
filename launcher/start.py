@@ -13,11 +13,11 @@ def main():
     entry = Path(__file__).with_name('launch.py')
     # Keep CLI calls synchronous for diagnostics and reproducible tests.
     if len(sys.argv) > 1:
-        return subprocess.call([sys.executable, '-E', '-s', str(entry), *sys.argv[1:]])
+        return subprocess.call([sys.executable, '-B', '-E', '-s', str(entry), *sys.argv[1:]])
     windowed = Path(sys.executable).with_name('pythonw.exe')
     if not windowed.is_file():
         raise RuntimeError('pythonw.exe fehlt. Bitte die offizielle Python-Installation mit Tk verwenden.')
-    subprocess.Popen([str(windowed), '-E', '-s', str(entry)], cwd=entry.parent)
+    subprocess.Popen([str(windowed), '-B', '-E', '-s', str(entry)], cwd=entry.parent)
     return 0
 
 if __name__ == '__main__':

@@ -77,6 +77,7 @@ struct Text {
     close: String,
     empty: String,
     failed: String,
+    team: String,
     practice: String,
     endurance_duplicates: String,
     teams: Vec<String>,
@@ -363,11 +364,13 @@ fn opponents_scene(env: &mut Environment, target: id) -> id {
             let title = format!("{} · {}/{}", rewards.endurance, round + 1, ENDURANCE_TEAMS.len());
             add_arena_button(env, target, extras, ENDURANCE, &title, 0, size, 0.24, size.height * 0.065);
         }
+        // One snapshot while building this scene. Recheck the live save on selection.
+        let wins = expedition_reward_menu::first_wins(env);
         for (index, team) in data().teams.iter().enumerate() {
-            if expedition_reward_menu::first_win_recorded(env, &team.id) {
+            if wins.contains(&team.id) {
                 let item: id = msg![env; buttons objectAtIndex:(index as u32)];
                 let pos: CGPoint = msg![env; item position];
-                add_arena_button(env, target, extras, LINEUP, "ⓘ", index as i32, size, 0.79,
+                add_arena_button(env, target, extras, LINEUP, &strings.team, index as i32, size, 0.82,
                     pos.y + size.height * 0.435);
             }
         }
@@ -420,7 +423,7 @@ fn menu_action(env: &mut Environment, target: id, selector: SEL, sender: id) {
         LINEUP => {
             let index: u32 = msg![env; sender tag];
             if let Some(team) = data().teams.get(index as usize) {
-                if expedition_reward_menu::first_win_recorded(env, &team.id) {
+                if expedition_reward_menu::first_wins(env).contains(&team.id) {
                     let names: Vec<_> = team.roster.iter()
                         .map(|name| expedition_reward_menu::monster_name(env, name)).collect();
                     let lines: Vec<_> = names.chunks(3).map(|row| row.join(" · ")).collect();

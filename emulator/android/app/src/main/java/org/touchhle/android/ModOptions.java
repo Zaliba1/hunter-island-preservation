@@ -18,7 +18,7 @@ final class ModOptions {
         {ROGUELIKE, "Roguelike (separate campaign, Hardmode V6)"},
         {HARDMODE, "Hardmode V6 for Hunter, story and arena battles"},
         {"--hunter-xp-share", "Exp. Share (up to 25% for reserves)"},
-        {"--hunter-rare-dragons", "Find rare starter dragons more often (5% per wild battle)"},
+        {"--hunter-rare-dragons", "Starter dragons at their four locations (5% per wild battle)"},
         {"--hunter-silver-exchange", "Exchange silver for gold (50:1)"},
         {"--hunter-no-arena-cooldown", "Skip the 12-hour arena wait"},
         {ARENA, "Additional Arena Fights (Hardmode V6)"},
@@ -148,11 +148,9 @@ final class ModOptions {
                 section(context, parent, "Test saves and codes");
             }
             CheckBox checkbox = new CheckBox(context);
-            if (flag.equals("--hunter-additional-arena-fights")) {
-                checkbox.setText(R.string.additional_arena_fights);
-            } else {
-                checkbox.setText(option[1] + (flag.equals("--zalibas-expansion") || flag.equals("--hunter-no-arena-cooldown") ? " · Recommended by the developer" : ""));
-            }
+            // These controls and their inclusion hints use the launcher's language.
+            // The game resolves its own localized tournament title on entry.
+            checkbox.setText(option[1] + (flag.equals("--zalibas-expansion") || flag.equals("--hunter-no-arena-cooldown") ? " · Recommended by the developer" : ""));
             checkbox.setTag(checkbox.getText());
             checkbox.setChecked(selected(preferences, flag));
             boxes.put(flag,checkbox);

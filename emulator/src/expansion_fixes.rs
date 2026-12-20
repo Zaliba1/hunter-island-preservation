@@ -3,7 +3,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-//! Hunter Island repairs mounted by Zalibas Expansion.
+//! In-memory Hunter Island menu and localization fixes and optional Expansion gameplay repairs.
 
 use plist::{Dictionary, Value};
 use serde::Deserialize;
@@ -14,7 +14,6 @@ use std::path::Path;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 type Translations = BTreeMap<String, BTreeMap<String, String>>;
 
-const LANGUAGES: [&str; 6] = ["en", "de", "es", "fr", "it", "ja"];
 const EXECUTABLE: &str = "HunterIsland";
 const ARMV7_SHA256: &str = "5b9572690e5dba80c3f6244c2e45d1c50479b46ed91045f6fd036780178e3b08";
 // Equivalent Thumb source is saved alongside the localization edits.
@@ -180,11 +179,230 @@ fn patch_executable(bytes: &mut [u8]) -> Result<()> {
     Ok(())
 }
 
+#[derive(Deserialize)]
+struct LanguageRepair {
+    source_sha256: String,
+    replace: BTreeMap<String, String>,
+    add: BTreeMap<String, String>,
+    fragments: BTreeMap<String, [String; 2]>,
+    words: BTreeMap<String, BTreeMap<String, String>>,
+    #[serde(default)]
+    speakers: BTreeMap<String, String>,
+    #[serde(default)]
+    expansion_only: BTreeMap<String, String>,
+}
+
+fn replace_words(input: &str, fixes: &BTreeMap<String, String>) -> Result<String> {
+    // Limit repairs to complete words inside the affected Spanish entry.
+    // In particular a standalone middle dot can be a valid quest separator.
+    let mut result = String::with_capacity(input.len());
+    let mut start = 0;
+    let mut found = std::collections::BTreeSet::new();
+    for (i, ch) in input.char_indices().chain(std::iter::once((input.len(), '\0'))) {
+        if ch.is_alphanumeric() || "_·ÈÌÛ˙Ò¸°ø".contains(ch) { continue; }
+        let word = &input[start..i];
+        if let Some(replacement) = fixes.get(word) {
+            found.insert(word);
+            result.push_str(replacement);
+        } else {
+            result.push_str(word);
+        }
+        if i < input.len() { result.push(ch); }
+        start = i + ch.len_utf8();
+    }
+    if found.len() != fixes.len() { return Err("Missing localized word".into()); }
+    Ok(result)
+}
+
+impl LanguageRepair {
+    fn apply(&self, strings: &mut Dictionary, language: &str, expansion: bool) -> Result<()> {
+        // Only Expansion applies both signs of the elemental stat modifier.
+        // Use the short help for the active campaign without changing item data.
+        let campaign = self.expansion_only.iter().filter(|_| expansion);
+        for (key, text) in self.replace.iter().chain(campaign) {
+            let item = strings.get_mut(key).ok_or_else(|| format!("Missing {language}/{key}"))?;
+            *item = text.clone().into();
+        }
+        for (key, text) in &self.add {
+            if strings.insert(key.clone(), text.clone().into()).is_some() {
+                return Err(format!("Unexpected existing string {language}/{key}").into());
+            }
+        }
+        for (key, [old, new]) in &self.fragments {
+            let value = strings.get(key).and_then(Value::as_string)
+                .filter(|s| s.contains(old)).ok_or_else(|| format!("Missing phrase {language}/{key}"))?;
+            strings.insert(key.clone(), value.replace(old, new).into());
+        }
+        for (key, words) in &self.words {
+            let value = strings.get(key).and_then(Value::as_string).ok_or("Missing word list entry")?;
+            let changed = replace_words(value, words).map_err(|e| format!("{language}/{key}: {e}"))?;
+            strings.insert(key.clone(), changed.into());
+        }
+        // Named characters (including Maria in Agramis) were fixed by key
+        // above. Translate generic roles only in the leading speaker marker.
+        if !self.speakers.is_empty() {
+            for (_, value) in strings.iter_mut() {
+                let Some(line) = value.as_string().and_then(|s| s.strip_prefix("&@")) else { continue };
+                let Some((speaker, rest)) = line.split_once("&@") else { continue };
+                if let Some(title) = self.speakers.get(speaker) {
+                    *value = Value::String(format!("&@{title}&@{rest}"));
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+type Tips = BTreeMap<String, BTreeMap<String, [String; 2]>>;
+
+// The Latin dialogue renderer uses the IPA's 330-glyph Arial Narrow bitmap
+// font. It silently drops typographic punctuation, including range dividers.
+// Only touch the verified in-memory language table. Japanese uses system text.
+pub(super) fn bitmap_punctuation(text: &str) -> Option<String> {
+    let mut rendered = String::new();
+    let mut start = 0;
+    for (i, ch) in text.char_indices() {
+        let token = match ch {
+            '’' | '‘' => "'",
+            '„' | '“' | '”' => "\"",
+            '–' | '—' => "-",
+            '…' => "...",
+            _ => continue,
+        };
+        rendered.push_str(&text[start..i]);
+        rendered.push_str(token);
+        start = i + ch.len_utf8();
+    }
+    if start == 0 { return None; }
+    rendered.push_str(&text[start..]);
+    Some(rendered)
+}
+
+#[test]
+fn bitmap_labels_keep_ranges_letters_and_game_tokens() {
+    let line = "&@$$Assistant$$&@„1–360“ … l’arène %@ %d%%";
+    assert_eq!(bitmap_punctuation(line).as_deref(),
+        Some("&@$$Assistant$$&@\"1-360\" ... l'arène %@ %d%%"));
+    assert!(bitmap_punctuation("Wähle die Fähigkeit von @N · %d/%d").is_none());
+}
+
+/// Merge the campaign, gravestone aliases and language repairs before the one
+/// binary-plist serialization. Unrecognized stock tables are left untouched.
+pub(super) fn localize(
+    archive: &mut zip::ZipArchive<std::fs::File>, prefix: &str,
+    mut tables: BTreeMap<String, Value>, output: &mut BTreeMap<String, Vec<u8>>,
+    expansion: bool, codes: bool, cooldown: Option<bool>,
+) -> Result<()> {
+    let extra: Option<LocalizationEdits> = if cooldown.is_some() {
+        Some(serde_json::from_str(include_str!("expansion_fixes/localizations.json"))?)
+    } else { None };
+    let tips: Option<Tips> = if expansion && cooldown.is_some() {
+        Some(serde_json::from_str(include_str!("expansion_fixes/battle_tips.json"))?)
+    } else { None };
+    // Handim identifies the target in this line. Correct his portrait and
+    // localized name together, never a custom or unrecognized chat catalog.
+    let portrait = if !expansion && cooldown.is_some() {
+        match archive.by_name(&format!("{prefix}Chats.plist")) {
+            Ok(raw) => {
+                let bytes = super::read(raw)?;
+                (crate::preservation::hex(&crate::preservation::hash(&bytes)) == STOCK_CHATS)
+                    .then_some(bytes)
+            }
+            Err(zip::result::ZipError::FileNotFound) => None,
+            Err(error) => return Err(error.into()),
+        }
+    } else { None };
+    let changes: BTreeMap<String, LanguageRepair> =
+        serde_json::from_str(include_str!("expansion_fixes/language_repairs.json"))?;
+    let unlocked: BTreeMap<String, String> =
+        serde_json::from_str(include_str!("expansion_fixes/arena_unlocked.json"))?;
+    for (language, hint) in crate::gravestone::PROMPTS {
+        let name = format!("{language}.lproj/Localizable.strings");
+        let delta = changes.get(language).ok_or("Missing localization patch")?;
+        let (mut value, recognized) = if expansion {
+            // The campaign builder has already verified the stock resource hash.
+            (tables.remove(&name).ok_or("Missing Expansion localization")?, true)
+        } else {
+            if !codes && cooldown.is_none() { continue; }
+            let raw = match archive.by_name(&format!("{prefix}{name}")) {
+                Ok(file) => super::read(file)?,
+                Err(zip::result::ZipError::FileNotFound) if !codes => continue,
+                Err(err) => return Err(err.into()),
+            };
+            let known = crate::preservation::hex(&crate::preservation::hash(&raw)) == delta.source_sha256;
+            if !known && !codes { continue; }
+            (Value::from_reader(Cursor::new(raw))?, known)
+        };
+        let strings = value.as_dictionary_mut().ok_or("Invalid localization")?;
+        if let Some(edits) = extra.as_ref().filter(|_| recognized) {
+            edit_strings(strings, language, edits, tips.as_ref(), expansion || portrait.is_some())?;
+        }
+        if let Some(no_wait) = cooldown.filter(|_| recognized) {
+            delta.apply(strings, language, expansion)?;
+            if no_wait {
+                let text = unlocked.get(language).ok_or("Missing arena help")?;
+                strings.insert("TournamentTutorialChat1Key".into(), text.clone().into());
+            }
+        }
+        if codes {
+            for (original,alias) in [("MonsterJoin","GravestoneJoin"), ("SpiritTotem","GravestoneTotem")] {
+                let format = strings.get(&format!("Renderable{original}NameKey"))
+                    .ok_or("Missing localized pickup name")?.clone();
+                strings.insert(format!("Renderable{alias}NameKey"), format);
+            }
+            let question = "DI.DIQuestionChatKey";
+            let prompt = strings.get(question).and_then(Value::as_string).ok_or("Missing gravestone question")?;
+            strings.insert(question.into(), format!("{prompt} {hint}").into());
+        }
+        if recognized && cooldown.is_some() && language != "ja" {
+            for (_, entry) in strings.iter_mut() {
+                if let Some(text) = entry.as_string().and_then(bitmap_punctuation) {
+                    *entry = Value::String(text);
+                }
+            }
+        }
+        output.insert(name,encode(&value)?);
+    }
+    if cooldown.is_some() && (expansion || portrait.is_some()) && !output.is_empty() {
+        let name = format!("{prefix}woosh.m4a");
+        if !archive.file_names().any(|entry| entry.eq_ignore_ascii_case(&name)) {
+            menu_swipe::supply(output)?;
+        }
+    }
+    if let Some(raw) = portrait.filter(|_| !output.is_empty()) {
+        let mut chats = Value::from_reader(Cursor::new(raw))?;
+        correct_portrait(&mut chats)?;
+        output.insert("Chats.plist".into(), encode(&chats)?);
+    }
+    if !tables.is_empty() { return Err("Unhandled campaign localization".into()); }
+    Ok(())
+}
+
+#[path = "expansion_fixes/menu_swipe.rs"]
+mod menu_swipe;
+
+const STOCK_CHATS: &str = "904fb27cf82df337b181da07e628631a3e86731e99e989d346574f32fa17ef99";
+
+fn correct_portrait(chats: &mut Value) -> Result<()> {
+    let portraits = chats.as_dictionary_mut()
+        .and_then(|quests| quests.get_mut("Quests")).and_then(Value::as_dictionary_mut)
+        .and_then(|quests| quests.get_mut("FindBabeStart1Chat")).and_then(Value::as_dictionary_mut)
+        .and_then(|chat| chat.get_mut("images")).and_then(Value::as_array_mut)
+        .ok_or("Missing Handim dialogue portraits")?;
+    if portraits.get(4).and_then(Value::as_string) != Some("$$AssistantImage$$")
+        || portraits.get(2).and_then(Value::as_string) != Some("Handim.png") {
+        return Err("Unexpected Handim portrait order".into());
+    }
+    portraits[4] = "Handim.png".into();
+    Ok(())
+}
+
 fn edit_strings(
     strings: &mut Dictionary,
     language: &str,
     edits: &LocalizationEdits,
-    tips: &BTreeMap<String, BTreeMap<String, [String; 2]>>,
+    tips: Option<&Tips>,
+    handim: bool,
 ) -> Result<()> {
     if matches!(language, "es" | "fr") {
         let first = "StrangeArkadionStart4Chat1Key";
@@ -194,13 +412,25 @@ fn edit_strings(
         strings.insert(first.into(), second_line);
         strings.insert(second.into(), first_line);
     }
-    if matches!(language, "de" | "fr") {
+    if handim && matches!(language, "de" | "fr") {
         let key = "FindBabeStart1Chat5Key";
         let line = strings.get(key).and_then(Value::as_string)
             .and_then(|line| line.strip_prefix("&@$$Assistant$$&@")).ok_or(key)?;
         strings.insert(key.into(), format!("&@Handim&@{line}").into());
     }
     for (key, translations) in &edits.replace {
+        // Only corrections unrelated to Expansion battle rules and resources
+        // are shared with the stock campaign.
+        if tips.is_none() && !matches!(key.as_str(),
+            "DefendWallCompleteChat1Key" | "CasperWelcomeChat1Key" | "NarvenChat1Key"
+            | "FirstEncounterChat1Key" | "DI.DIRightAnswerChatKey" | "PadeChat1Key"
+            | "PadeChat2Key" | "TavernQuestsAllFinishedChatKey" | "NoReplacementMembersTitleKey"
+            | "NoReplacementMembersMessageKey" | "KnockbackKey" | "RemoveOnTurnEndKey"
+            | "NumberEnemyTargetsFormatKey" | "DamageMatchingElementsAbilityComponentKey"
+            | "StunKey" | "StunEffectFormatKey" | "DeathTriggerAllMessageKey"
+            // Stock RemoveOnHurt also consumes a blocked hit before HP loss.
+            | "RemoveOnHurtKey" | "RemoveOnHurtXTimesFormatKey"
+        ) { continue; }
         if let Some(text) = translations.get(language) {
             if !strings.contains_key(key) {
                 return Err(format!("Missing original localized string {language}/{key}").into());
@@ -208,6 +438,7 @@ fn edit_strings(
             strings.insert(key.clone(), text.clone().into());
         }
     }
+    let Some(tips) = tips else { return Ok(()) };
     for (key, translations) in &edits.add {
         if strings.contains_key(key) {
             return Err(format!("Localized string already present {language}/{key}").into());
@@ -254,43 +485,16 @@ pub(super) fn mount(ipa: &Path, overlay: &mut BTreeMap<String, Vec<u8>>) -> Resu
     // overview uses it to distinguish edited shorelines from stock artwork.
     overlay.insert("HunterOverviewBase.tmx".into(), original("overworld.tmx")?);
 
-    let edits = serde_json::from_str(include_str!("expansion_fixes/localizations.json"))?;
-    let tips = serde_json::from_str(include_str!("expansion_fixes/battle_tips.json"))?;
-    for language in LANGUAGES {
-        let name = format!("{language}.lproj/Localizable.strings");
-        let mut value = Value::from_reader(Cursor::new(
-            overlay.get(&name).ok_or("Missing Expansion localization")?,
-        ))?;
-        edit_strings(value.as_dictionary_mut().ok_or("Invalid localization")?,
-            language, &edits, &tips)?;
-        overlay.insert(name, encode(&value)?);
-    }
     let mut chats = Value::from_reader(Cursor::new(
         overlay.get("Chats.plist").ok_or("Missing Expansion dialogue catalog")?,
     ))?;
-    let portraits = chats.as_dictionary_mut()
-        .and_then(|quests| quests.get_mut("Quests")).and_then(Value::as_dictionary_mut)
-        .and_then(|quests| quests.get_mut("FindBabeStart1Chat")).and_then(Value::as_dictionary_mut)
-        .and_then(|chat| chat.get_mut("images")).and_then(Value::as_array_mut)
-        .ok_or("Missing Handim dialogue portraits")?;
-    if portraits.get(4).and_then(Value::as_string) != Some("$$AssistantImage$$")
-        || portraits.get(2).and_then(Value::as_string) != Some("Handim.png") {
-        return Err("Unexpected Handim portrait order".into());
-    }
-    portraits[4] = "Handim.png".into();
+    correct_portrait(&mut chats)?;
     overlay.insert("Chats.plist".into(), encode(&chats)?);
 
     let mut executable = original(EXECUTABLE)?;
     patch_executable(&mut executable)?;
     overlay.insert(EXECUTABLE.into(), executable);
-    for device in ["ipad", "iphone"] {
-        for variant in ["runtime", "objects"] {
-            let name = format!("TournamentPrizeListViewController~{device}.nib/{variant}.nib");
-            let mut nib = original(&name)?;
-            // NIBArchive inline UTF-8 property value, with its original length.
-            replace_once(&mut nib, b"\x86Button", b"\x86Close ")?;
-            overlay.insert(name, nib);
-        }
-    }
+    // The tournament close button is localized after decoding its NIB, so
+    // translated titles no longer need to fit a six-byte archive field.
     Ok(())
 }

@@ -374,13 +374,13 @@ class Campaign:
             key,code=self.key(q,i),self.code(q,i);final=i==len(q['steps'])-1
             room=step.get('room','');place=step['place'];scene=step['action']
             battle_orders = {
-                ('wurzel', 0): 'Sieh auf die dunklen Risse in der Rinde. Wenn ein Gegner dort trifft, kosten die Sporen dein Archedion zusätzlich acht Prozent seiner vollen KP. Mit „Runde überspringen“ bringt ihr euch für drei Gegnerzüge in Deckung.',
-                ('wurzel', 1): 'Hörst du das Geröll? Bei jedem dritten Gegnerzug rutscht ein getroffener Gefährte nach hinten. Ohne Ersatz kostet ihn das 120 TU. Mit „Runde überspringen“ schützt du die Mannschaft für drei Gegnerzüge.',
+                ('wurzel', 0): 'Sieh auf die dunklen Risse in der Rinde. Wenn ein Gegner dort trifft, kosten die Sporen dein Archedion zusätzlich acht Prozent seiner vollen HP. Mit „Zug überspringen“ bringt ihr euch für drei Gegnerzüge in Deckung.',
+                ('wurzel', 1): 'Hörst du das Geröll? Bei jedem dritten Gegnerzug rutscht ein getroffener Gefährte nach hinten. Ohne Ersatz kostet ihn das 120 TU. Mit „Zug überspringen“ schützt du die Mannschaft für drei Gegnerzüge.',
                 ('wurzel', 2): 'Sichere ich den Graben, kämpft ihr bei den Sporen. Sichere ich den Wurzelpfad, müsst ihr das Geröll abfangen. Die Deckung schützt euch auf beiden Wegen.',
-                ('ewigeseis', 2): 'Hör auf das Eis. Beim ersten Knacken holt Cryowyrm aus. Jeder zweite Gegnerzug hat doppelte Angriffsstärke. Mit „Runde überspringen“ nimmst du für drei Gegnerzüge Deckung. Überstehe den ersten Ansturm, dann kannst du ihn besiegen.',
+                ('ewigeseis', 2): 'Hör auf das Eis. Beim ersten Knacken holt Cryowyrm aus. Jeder zweite Gegnerzug hat doppelte Angriffsstärke. Mit „Zug überspringen“ nimmst du für drei Gegnerzüge Deckung. Überstehe den ersten Ansturm, dann kannst du ihn besiegen.',
                 ('eisrezept', 1): 'Siehst du den Reif auf dem ersten Wächter? Sein Schild lässt nur ein Drittel der Angriffsstärke durch. Nach deinem zweiten Zug springt es auf den zweiten Wächter, nach deinem vierten auf den dritten. Ziele auf einen ungeschützten Wächter.',
-                ('blockade', 1): 'Beim vierten ungedeckten Gegnerzug sinkt unser Kahn. Mit „Runde überspringen“ schützt du ihn für die nächsten drei. Nach sechs Gegnerzügen ist die Besatzung in Sicherheit. Vertreibe dann die übrigen Angreifer.',
-                ('abnahme', 2): 'Der vierte ungedeckte Gegnerzug trifft den Werkmeister tödlich. Mit „Runde überspringen“ deckst du ihn für die nächsten drei Gegnerzüge. Besiege die Angreifer, solange er noch steht.',
+                ('blockade', 1): 'Beim vierten ungedeckten Gegnerzug sinkt unser Kahn. Mit „Zug überspringen“ schützt du ihn für die nächsten drei. Nach sechs Gegnerzügen ist die Besatzung in Sicherheit. Vertreibe dann die übrigen Angreifer.',
+                ('abnahme', 2): 'Der vierte ungedeckte Gegnerzug trifft den Werkmeister tödlich. Mit „Zug überspringen“ deckst du ihn für die nächsten drei Gegnerzüge. Besiege die Angreifer, solange er noch steht.',
             }
             orders = battle_orders.get((q['id'], i))
             destination = [self.cfg['directions'][place]]
@@ -390,7 +390,7 @@ class Campaign:
                 destination.append('Etage ' + str(INTERIORS[place][1][room]))
             if room:
                 destination.append(room)
-            destination.append(scene + ' ' + orders if orders else scene)
+            destination.append(scene.rstrip('.') + '. ' + orders if orders else scene)
             self.quest_strings(code, q['title'], ' · '.join(destination), scene)
             if step.get('lines') and not final:
                 self.strings[code+'QuestCompleteChatKey']=q['steps'][i+1]['action']+'.'
@@ -603,7 +603,7 @@ class Campaign:
         register='Expedition.Formenregister/'+'|'.join(sorted(forms-{'Crystaldragon02'}))
         self.record(register+'TypeKey','Arten')
         for count in [250,300,359]:
-            code='HiRegister'+str(count);self.quest_strings(code,'Charles’ Monsterpedia',str(count)+' Arten eintragen','Arten eintragen')
+            code='HiRegister'+str(count);self.quest_strings(code,'Charles’ Enzyklopädie',str(count)+' Arten eintragen','Arten eintragen')
             # CollectMonstersQuest supplies target, localized type, progress and target.
             self.strings['Quest'+code+'ProgressKey']='Sammle %d %@ (%d/%d)'
             items=([orb] if count==250 else [orb,reward('Recipe',combineName='Crystaldragon02')] if count==359 else [])
@@ -627,7 +627,7 @@ class Campaign:
         ordinary['conditions']=missing
         ordinary['arguments']['quests'].pop()
         review='HiRegisterReview'
-        self.quest_strings(review,'Charles prüft die Übergaben','Ausstehende Orbling in Yelan abholen','Übergaben prüfen')
+        self.quest_strings(review,'Charles prüft die Übergaben','Offene Orbling-Belohnungen in Yelan abholen','Übergaben prüfen')
         self.strings['Quest'+review+'ProgressKey']='Briefe: %d %@ (%d/%d)'
         self.r['Quests']['Expedition'][review]={'class':'CollectMonstersQuest','arguments':{
             'num':359,'challengeLevel':1,'typeFilter':register}}

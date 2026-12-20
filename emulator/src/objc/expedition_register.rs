@@ -12,6 +12,7 @@ use crate::objc::{id, msg, msg_class, nil};
 use crate::Environment;
 use std::collections::HashSet;
 
+pub(super) const CRYOWYRM_QUEST: &str = "Expedition.HiEwigeseis3";
 const SET_ENCOUNTER: u32 = 0x85aa1;
 const SET_BREEDER: u32 = 0x847b5;
 const ADD_BENCH_MONSTER: u32 = 0x7cb95;
@@ -574,39 +575,230 @@ fn prevent_orbling_release(env: &mut Environment, display: id) -> bool {
     true
 }
 
+// The persistent index holds only the immutable book order and names.
+pub(super) struct FormIndex {
+    filter: String,
+    book_size: u32,
+    entries: Vec<(u32, String)>,
+}
+
+fn index_forms(filter: &str, size: u32, mut name_at: impl FnMut(u32) -> String) -> Option<FormIndex> {
+    let mut eligible: HashSet<_> = filter.strip_prefix(PREFIX)?.split('|').collect();
+    if eligible.len() != 359 || eligible.contains(KAMIWYRM) || eligible.contains("") { return None; }
+    let mut entries = Vec::with_capacity(359);
+    for index in 0..size {
+        let name = name_at(index);
+        if eligible.remove(name.as_str()) { entries.push((index, name)); }
+    }
+    if !eligible.is_empty() { return None; }
+    Some(FormIndex { filter: filter.to_owned(), book_size: size, entries })
+}
+
 fn count_for_register(env: &mut Environment, quest: id) -> Option<u32> {
     let filter: id = msg![env; quest typeFilter];
     if filter == nil { return None; }
-    let filter = to_rust_string(env, filter).into_owned();
-    let all = filter.strip_prefix(PREFIX)?;
-    let mut eligible: HashSet<_> = all.split('|').collect();
-    if eligible.len() != 359 || eligible.contains(KAMIWYRM) { return Some(0); }
+    let filter = to_rust_string(env, filter);
+    filter.strip_prefix(PREFIX)?;
     let names: id = msg_class![env; MonsterpediaBookData monsterShortNames];
     let size: u32 = msg![env; names count];
-    let save: id = msg_class![env; UserSavedData sharedInstance];
-    let mut found = 0;
-    for index in 0..size {
-        let name: id = msg![env; names objectAtIndex:index];
-        if !eligible.remove(to_rust_string(env, name).as_ref()) { continue; }
-        let monster: id = msg_class![env; MonsterpediaBookData bookTemplateMonsterWithShortTypeName:name];
-        if monster != nil {
-            // The game's own predicate uses the recorded highest level for ordinary forms
-            // and the spirit ledger for story summons. Both survive fusion or release.
-            let owned: bool = msg![env; save hasMonster:monster];
-            found += u32::from(owned);
+    let cached = env.objc.expedition_forms.clone();
+    if let Some(index) = cached.filter(|x| x.book_size == size && x.filter == filter) {
+        if let Some(count) = count_current_forms(env, names, &index) { return Some(count); }
+    }
+
+    // Same-size reordering must be handled during this query. Returning zero
+    // until the next call could temporarily hide a valid quest completion.
+    env.objc.expedition_forms = None;
+    let Some(index) = index_forms(&filter, size, |i| {
+        let name: id = msg![env; names objectAtIndex:i];
+        to_rust_string(env, name).into_owned()
+    }) else { return Some(0) };
+    let index = std::sync::Arc::new(index);
+    let Some(count) = count_current_forms(env, names, &index) else { return Some(0) };
+    env.objc.expedition_forms = Some(index);
+    Some(count)
+}
+
+impl FormIndex {
+    fn count(&self, mut owned: impl FnMut(u32, &str) -> Option<bool>) -> Option<u32> {
+        self.entries.iter().try_fold(0u32, |count, (i, name)| {
+            Some(count + u32::from(owned(*i, name)?))
+        })
+    }
+}
+
+// A single board refresh requests the same templates for several thresholds.
+// These are weak guest handles, not retained objects. They expire on the next
+// director draw, deallocation, catalog replacement or save change. A nil
+// result is never cached, and hasMonster: is always called on the live save.
+pub(super) struct BookTemplates {
+    forms: std::sync::Arc<FormIndex>,
+    save: id,
+    by_row: Vec<id>,
+    watched: HashSet<id>,
+}
+
+impl BookTemplates {
+    fn new(forms: &std::sync::Arc<FormIndex>, save: id) -> Self {
+        Self {
+            forms: std::sync::Arc::clone(forms),
+            save,
+            by_row: vec![nil; forms.entries.len()],
+            watched: HashSet::with_capacity(forms.entries.len()),
         }
     }
-    if !eligible.is_empty() {
-        log!("Expedition register: {} catalog entries missing", eligible.len());
-        return Some(0);
+
+    fn matches(&self, forms: &std::sync::Arc<FormIndex>, save: id) -> bool {
+        std::sync::Arc::ptr_eq(&self.forms, forms) && self.save == save
     }
-    log!("Expedition register: {found}/359 forms");
+
+    fn record(&mut self, row: usize, monster: id) {
+        if monster != nil {
+            self.by_row[row] = monster;
+            self.watched.insert(monster);
+        }
+    }
+
+    pub(super) fn references(&self, object: id) -> bool {
+        object == self.save || self.watched.contains(&object)
+    }
+}
+
+fn count_current_forms(env: &mut Environment, names: id, forms: &std::sync::Arc<FormIndex>) -> Option<u32> {
+    let save: id = msg_class![env; UserSavedData sharedInstance];
+    if save == nil { return None; }
+    // The guest may create a fresh list of names on each call. Check every
+    // name against its indexed position, not the identity of the container.
+    let matches = |book: &&BookTemplates| book.matches(forms, save);
+    if env.objc.expedition_templates.as_deref().filter(matches).is_none() {
+        env.objc.expedition_templates = Some(Box::new(BookTemplates::new(forms, save)));
+    }
+    let mut rows = 0;
+    let found = forms.count(|i, expected| {
+        let name: id = msg![env; names objectAtIndex:i];
+        if to_rust_string(env, name) != expected {
+            env.objc.expedition_templates = None;
+            return None;
+        }
+        let row = rows;
+        rows += 1;
+        let mut monster = env.objc.expedition_templates.as_deref()
+            .filter(matches).map(|book| book.by_row[row]).unwrap_or(nil);
+        if monster == nil {
+            monster = msg_class![env; MonsterpediaBookData bookTemplateMonsterWithShortTypeName:name];
+            // A nested guest call can invalidate or replace the lookup table.
+            if env.objc.objects.contains_key(&monster) {
+                if let Some(book) = env.objc.expedition_templates.as_mut() {
+                    if book.matches(forms, save) { book.record(row, monster); }
+                }
+            }
+        }
+        if monster == nil { return Some(false); }
+        // The guest checks recorded highest levels and the spirit ledger, even
+        // after fusion or release. Never cache either kind of ownership.
+        let owned: bool = msg![env; save hasMonster:monster];
+        Some(owned)
+    })?;
+    if env.options.capture_frames { log!("Expedition register: {found}/359 forms"); }
     Some(found)
 }
 
 #[cfg(test)]
 mod kamiwyrm_tests {
     use super::*;
+
+    #[test]
+    fn weak_templates_expire_on_release_and_at_the_draw_boundary() {
+        use crate::objc::{release, TrivialHostObject};
+        let mut env = Environment::new_without_app(
+            crate::options::Options { headless: true, ..Default::default() },
+            crate::image::Image::from_pixel_vec(vec![0; 4], (1, 1)),
+        ).unwrap();
+        let class = env.objc.get_known_class("NSObject", &mut env.mem);
+        let object = |env: &mut Environment| {
+            env.objc.alloc_object(class, Box::new(TrivialHostObject), &mut env.mem)
+        };
+        let forms = std::sync::Arc::new(FormIndex {
+            filter: "test".into(), book_size: 1, entries: vec![(0, "One".into())],
+        });
+        for action in 0..4 {
+            let save = object(&mut env);
+            let monster = object(&mut env);
+            let unrelated = object(&mut env);
+            let mut table = BookTemplates::new(&forms, save);
+            table.record(0, monster);
+            env.objc.expedition_templates = Some(Box::new(table));
+            release(&mut env, unrelated);
+            assert!(env.objc.expedition_templates.is_some());
+            match action {
+                0 => release(&mut env, save),
+                1 => release(&mut env, monster),
+                _ => crate::objc::expedition_statistics::before_draw(
+                    &mut env, nil, GuestFunction::from_addr_with_thumb_bit(
+                        if action == 2 { 0x65b0d } else { 0x300a9 }
+                    ),
+                ),
+            }
+            assert!(env.objc.expedition_templates.is_none());
+            if action != 0 { release(&mut env, save); }
+            if action != 1 { release(&mut env, monster); }
+        }
+    }
+
+    #[test]
+    fn temporary_templates_track_slot_table_and_guest_lifetime() {
+        let forms = || std::sync::Arc::new(FormIndex {
+            filter: "test".into(), book_size: 2, entries: vec![(0, "One".into()), (1, "Two".into())],
+        });
+        let (save, first, other) = (id::from_bits(8), id::from_bits(12), id::from_bits(16));
+        let index = forms();
+        let mut cache = BookTemplates::new(&index, save);
+        assert!(cache.matches(&index, save));
+        assert!(!cache.matches(&forms(), save));
+        assert!(!cache.matches(&index, other));
+        cache.record(0, first);
+        cache.record(1, nil);
+        assert_eq!(cache.by_row, [first, nil]);
+        for object in [save, first] { assert!(cache.references(object)); }
+        assert!(!cache.references(nil));
+        assert!(!cache.references(other));
+        cache.record(1, other);
+        assert!(cache.references(other));
+        assert!(BookTemplates::new(&index, save).by_row.iter().all(|&id| id == nil));
+    }
+
+    #[test]
+    fn form_index_keeps_book_order_and_rejects_missing_or_excluded_species() {
+        let mut book: Vec<_> = (0..359).map(|i| format!("form{i}")).collect();
+        let filter = format!("{PREFIX}{}", book.join("|"));
+        book.reverse();
+        book.insert(16, KAMIWYRM.into());
+        let index = index_forms(&filter, 360, |i| book[i as usize].clone()).unwrap();
+        assert_eq!(index.entries.len(), 359);
+        assert_eq!(index.entries[0].1, "form358");
+        assert_eq!(index.entries[16].0, 17);
+        assert!(index_forms(&filter, 359, |i| book[i as usize].clone()).is_none());
+        assert!(index_forms(&filter.replace("form358", KAMIWYRM), 360, |_| unreachable!()).is_none());
+    }
+
+    #[test]
+    fn register_tracks_current_slot_and_rebuilds_after_reordering() {
+        let mut book: Vec<_> = (0..359).map(|i| format!("form{i}")).collect();
+        let filter = format!("{PREFIX}{}", book.join("|"));
+        let index = index_forms(&filter, 359, |i| book[i as usize].clone()).unwrap();
+        let score = |index: &FormIndex, names: &[String], known: usize| {
+            index.count(|i, name| {
+                (names[i as usize] == name).then(|| name[4..].parse::<usize>().unwrap() < known)
+            })
+        };
+        for owned in [0,249,250,299,300,352,353,358,359,3] {
+            assert_eq!(score(&index, &book, owned), Some(owned as u32));
+        }
+        book.swap(20, 356);
+        assert_eq!(score(&index, &book, 353), None);
+        let rebuilt = index_forms(&filter, 359, |i| book[i as usize].clone()).unwrap();
+        assert_eq!(score(&rebuilt, &book, 353), Some(353));
+    }
 
     #[test]
     fn genuine_fusion_accepts_seven_orbling_without_provenance_tags() {

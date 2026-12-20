@@ -28,6 +28,7 @@ const CHANGE_PAGE: &str = "touchHLEHunterAchievementPage:";
 const PAGE_SIZE: usize = 11;
 const NOTICE_TAG: i32 = 0x4849_4e54;
 const DISPLAY_TIME: Duration = Duration::from_secs(3);
+const POPUP_RECHECK: Duration = Duration::from_millis(120);
 
 #[derive(Clone, Copy)]
 enum Notice {
@@ -45,7 +46,7 @@ struct VisibleNotice {
 
 #[derive(Default)]
 pub(super) struct Notices {
-    queued: VecDeque<Notice>,
+    queued: VecDeque<(Notice, Duration)>,
     showing: Option<VisibleNotice>,
     ready_at: Option<Instant>,
 }
@@ -72,14 +73,55 @@ pub(super) fn queue_endurance(env: &mut Environment) {
 
 fn queue(env: &mut Environment, notice: Notice) {
     let state = &mut env.objc.expedition_notices;
-    state.queued.push_back(notice);
+    state.queued.push_back((notice, DISPLAY_TIME));
     state.ready_at = Some(Instant::now() + Duration::from_millis(650));
+}
+
+impl Notices {
+    fn wait_for_popup(&mut self, now: Instant) {
+        // Avoid traversing the notification layer every frame while the player
+        // is reading a conversation or collecting loot.
+        let next = now + POPUP_RECHECK;
+        self.ready_at = Some(self.ready_at.map_or(next, |ready| ready.max(next)));
+    }
+
+    fn resume_after_transition(&mut self, visible: VisibleNotice, now: Instant) {
+        // Moving the same card from the overworld to a battle scene must not
+        // restart all three seconds or delay the next achievement indefinitely.
+        let remaining = visible.until.saturating_duration_since(now);
+        if !remaining.is_zero() {
+            self.queued.push_front((visible.notice, remaining));
+        }
+    }
+}
+
+#[test]
+fn repeated_scene_changes_preserve_remaining_notice_time_and_order() {
+    let start = Instant::now();
+    let mut notices = Notices::default();
+    notices.queued.push_back((Notice::CollectorEgg, DISPLAY_TIME));
+    let mut remaining = DISPLAY_TIME;
+    for i in 0..3 {
+        let begin = start + Duration::from_secs(i * 5);
+        let card = VisibleNotice { notice: Notice::LastStand, scene: nil, until: begin + remaining };
+        notices.resume_after_transition(card, begin + Duration::from_secs(1));
+        if i < 2 {
+            let (Notice::LastStand, left) = notices.queued.pop_front().unwrap() else { panic!() };
+            assert_eq!(left, Duration::from_secs(2 - i));
+            remaining = left;
+        }
+    }
+    assert!(matches!(notices.queued.pop_front(), Some((Notice::CollectorEgg, DISPLAY_TIME))));
+    assert!(notices.queued.is_empty());
 }
 
 pub(super) fn before_draw(env: &mut Environment, director: id, imp: GuestFunction) {
     if !matches!(imp.addr_with_thumb_bit(), 0x65b0d | 0x300a9) {
         return;
     }
+    // The challenge board queries each row twice in the same update. Only
+    // immutable Rust catalog data may outlive that update.
+    env.objc.expedition_templates = None;
     let state = &env.objc.expedition_notices;
     if state.showing.is_none()
         && (state.queued.is_empty() || state.ready_at.is_some_and(|ready| ready > Instant::now()))
@@ -93,35 +135,92 @@ pub(super) fn before_draw(env: &mut Environment, director: id, imp: GuestFunctio
     env.cpu.set_cpsr(flags);
 }
 
+fn covers_notice(class: &str) -> bool {
+    matches!(class, "ChainedTextLabel" | "PagedNodeDisplay" | "Scale9Popup"
+        | "PopupMenu" | "ItemListPopup" | "MultiItemLootNode" | "MonsterHatchPopup"
+        | "HIMonsterXpGainNode" | "MonsterJoinNode")
+}
+
+// The director visits its notification node *after* the running scene, even
+// above children with a very high z order. In 2.02, dialogue and loot are
+// either directly on this layer or inside its single CCNode container.
+fn blocking_overlay(env: &mut Environment, node: id, root: bool) -> bool {
+    if node == nil { return false; }
+    let visible: bool = msg![env; node visible];
+    if !visible { return false; }
+    let nodes: id = msg![env; node children];
+    if nodes == nil { return false; }
+    let count: u32 = msg![env; nodes count];
+    for i in 0..count {
+        let child: id = msg![env; nodes objectAtIndex:i];
+        match hunter_battle_ai::class_name(env, child) {
+            Some("CCNode") if root => {
+                if blocking_overlay(env, child, false) { return true; }
+            }
+            Some(name) if covers_notice(name) => {
+                let shown: bool = msg![env; child visible];
+                if shown { return true; }
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+#[test]
+fn dialogue_and_loot_hold_the_current_notice_without_skipping_the_next() {
+    let start = Instant::now();
+    let mut notices = Notices::default();
+    let card = VisibleNotice { notice: Notice::LastStand, scene: nil, until: start + DISPLAY_TIME };
+    notices.queued.push_back((Notice::CollectorEgg, DISPLAY_TIME));
+    notices.resume_after_transition(card, start + Duration::from_millis(350));
+    for (n, class) in ["ChainedTextLabel", "PagedNodeDisplay", "Scale9Popup"].iter().enumerate() {
+        let now = start + Duration::from_secs(2 + 5 * n as u64);
+        assert!(covers_notice(class));
+        notices.wait_for_popup(now);
+        assert_eq!(notices.ready_at, Some(now + POPUP_RECHECK));
+        assert_eq!(notices.queued.len(), 2);
+    }
+    assert!(!covers_notice("CCNode"));
+    assert!(!covers_notice("CCSprite"));
+    let Some((Notice::LastStand, time)) = notices.queued.pop_front() else { panic!() };
+    assert_eq!(time, Duration::from_millis(2650));
+    assert!(matches!(notices.queued.pop_front(), Some((Notice::CollectorEgg, DISPLAY_TIME))));
+}
+
 fn draw_notice(env: &mut Environment, director: id) {
     let scene: id = msg![env; director runningScene];
     let now = Instant::now();
+    let overlay: id = msg![env; director notificationNode];
+    let blocked = blocking_overlay(env, overlay, true);
     if let Some(visible) = env.objc.expedition_notices.showing.take() {
-        if visible.scene == scene && visible.until > now {
+        if !blocked && visible.scene == scene && visible.until > now {
             env.objc.expedition_notices.showing = Some(visible);
             return;
         }
         let previous_scene = visible.scene;
         () = msg![env; previous_scene removeChildByTag:NOTICE_TAG cleanup:true];
         () = msg![env; previous_scene release];
-        if visible.until > now {
-            env.objc.expedition_notices.queued.push_front(visible.notice);
-        }
+        env.objc.expedition_notices.resume_after_transition(visible, now);
+    }
+    if blocked {
+        env.objc.expedition_notices.wait_for_popup(now);
+        return;
     }
     if scene == nil || hunter_battle_ai::class_name(env, scene).is_some_and(|name| name.starts_with("CCTransition"))
         || env.objc.expedition_notices.ready_at.is_some_and(|ready| ready > now)
     {
         return;
     }
-    let Some(notice) = env.objc.expedition_notices.queued.pop_front() else { return };
-    show_notice(env, director, scene, notice);
+    let Some((notice, remaining)) = env.objc.expedition_notices.queued.pop_front() else { return };
+    show_notice(env, director, scene, notice, remaining < DISPLAY_TIME);
     let retained: id = msg![env; scene retain];
     env.objc.expedition_notices.showing = Some(VisibleNotice {
-        notice, scene: retained, until: now + DISPLAY_TIME,
+        notice, scene: retained, until: now + remaining,
     });
 }
 
-fn show_notice(env: &mut Environment, director: id, scene: id, notice: Notice) {
+fn show_notice(env: &mut Environment, director: id, scene: id, notice: Notice, resuming: bool) {
     let text = preferred_text(env);
     let size: CGSize = msg![env; director winSize];
     let font = get_static_str(env, "Helvetica");
@@ -171,7 +270,7 @@ fn show_notice(env: &mut Environment, director: id, scene: id, notice: Notice) {
     }
     () = msg![env; card setPosition:(CGPoint { x: size.width - width - padding, y: size.height * 0.89 - height })];
     () = msg![env; scene addChild:card z:2000i32 tag:NOTICE_TAG];
-    if env.options.capture_frames {
+    if env.options.capture_frames && !resuming {
         log!("Expansion statistics: showing notice {}", to_rust_string(env, name));
     }
 }
@@ -472,7 +571,8 @@ mod tests {
         let progress = crate::expedition_achievements::Progress::default();
         let body = popup_body(supported_text_for("de-DE").unwrap(), 3, 505, &progress, Some(&stats.report(Some(505), 3, &progress)));
         assert!(body.contains("Teamniederlagen  3"));
-        assert!(body.contains("Stärkster Treffer (KP)  505"));
+        assert!(body.contains("Stärkster Treffer (HP)  505"));
+        assert!(body.contains("Feld mit den meisten Kämpfen"));
         assert!(body.contains("26 / 109  (1×)"));
         assert!(body.contains("Besuchte Oberweltfelder  0/–"));
         assert!(!body.contains("Erfolge"));

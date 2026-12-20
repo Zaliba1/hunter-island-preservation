@@ -71,7 +71,7 @@ pub(super) struct EAGLContextHostObject {
     renderbuffer_drawable_bindings: Rc<RefCell<HashMap<GLuint, id>>>,
     fps_counter: Option<FpsCounter>,
     present_frame_count: u64,
-    last_live_test_sequence: Option<u64>,
+
     last_live_text_sequence: Option<u64>,
     next_frame_due: Option<Instant>,
     pub mapped_buffers: HashMap<GLuint, (MutPtr<GLvoid>, *mut GLvoid)>,
@@ -123,7 +123,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         renderbuffer_drawable_bindings: Rc::new(RefCell::new(HashMap::new())),
         fps_counter: None,
         present_frame_count: 0,
-        last_live_test_sequence: None,
+
         last_live_text_sequence: None,
         next_frame_due: None,
         mapped_buffers: HashMap::new(),
@@ -357,6 +357,9 @@ pub const CLASSES: ClassExports = objc_classes! {
         let context = env.objc.borrow_mut::<EAGLContextHostObject>(this);
         context.present_frame_count += 1;
         let frame = context.present_frame_count;
+        if env.options.live_test_taps {
+            env.options.last_test_present = Some(Instant::now());
+        }
         if env.options.live_test_taps && frame % 30 == 0 {
             // Explicit opt-in guest keyboard tests. Fixed file, bounded UTF-8,
             // no host keyboard injection and no text contents written to logs.
@@ -389,24 +392,11 @@ pub const CLASSES: ClassExports = objc_classes! {
             }
             #[cfg(feature = "diagnostic-live-cycles")]
             env.options.retire_completed_diagnostic_taps(frame);
-            // Fixed path, bounded input, explicit opt-in. The first field is
-            // a sequence number; no shell commands or host input are involved.
             use std::io::Read;
-            let command = std::fs::File::open("temp/live-test-tap.txt").ok().and_then(|file| {
-                let mut text = String::new();
-                file.take(129).read_to_string(&mut text).ok()?;
-                (text.len() <= 128).then_some(text)
-            });
-            if let Some(command) = command {
-                if let Ok(tap) = crate::options::parse_diagnostic_tap(command.trim()) {
-                    let context = env.objc.borrow_mut::<EAGLContextHostObject>(this);
-                    if context.last_live_test_sequence != Some(tap.frame) {
-                        context.last_live_test_sequence = Some(tap.frame);
-                        let argument = format!("--test-tap={},{},{}", frame + 1, tap.x, tap.y);
-                        if env.options.parse_argument(&argument).is_ok() {
-                            log!("LIVE_TEST_TAP_ACCEPTED: sequence={} frame={} x={} y={}",tap.frame,frame+1,tap.x,tap.y);
-                        }
-                    }
+            if let Some(tap) = env.options.new_live_tap() {
+                let argument = format!("--test-tap={},{},{}", frame + 1, tap.x, tap.y);
+                if env.options.parse_argument(&argument).is_ok() {
+                    log!("LIVE_TEST_TAP_ACCEPTED: sequence={} frame={} x={} y={}",tap.frame,frame+1,tap.x,tap.y);
                 }
             }
         }
@@ -717,7 +707,10 @@ unsafe fn present_renderbuffer(env: &mut Environment) {
 
     #[cfg(target_os = "android")]
     if shader_context {
-        assert!(gles.present_shader_renderbuffer(viewport, rotation_matrix, nearest, upscale));
+        if !gles.present_shader_renderbuffer(viewport, rotation_matrix, nearest, upscale) {
+            log_once!("Android drawable is not available yet. Waiting for the next frame.");
+            return;
+        }
         std::mem::drop(gles_boxed);
         env.window.as_ref().unwrap().swap_window();
         return;
