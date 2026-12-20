@@ -52,7 +52,7 @@
   "ipa_size": "Diese IPA überschreitet das Größenlimit für den Import.",
   "unsafe_archive": "Unsicherer Archivpfad.",
   "reimport": "Importiere die Hunter-Island-IPA erneut. Die gespeicherte Kopie fehlt oder wurde verändert.",
-  "package_error": "Programmdateien fehlen oder sind beschädigt. Entpacke das gesamte Archiv erneut.",
+  "package_error": "Die Programmdateien sind unvollständig oder beschädigt. Entpacke das vollständige ZIP erneut.",
   "isolation_error": "Die Windows-Isolationsprüfung ist fehlgeschlagen. Das Spiel konnte nicht sicher gestartet werden.",
   "choose_new_export": "Wähle einen neuen Namen für das Diagnosepaket.",
   "export_size": "Die Spielstände sind zu groß für den Export.",
@@ -78,5 +78,6 @@
   "windows_arm_mode": "ARM-Kompatibilitätsmodus · Das Spiel läuft mit deinen Windows-Benutzerrechten.",
   "base_campaign": "Hauptkampagne",
   "missing_checkpoint": "Im gewählten Profil fehlt ein vollständiger Speicherpunkt. Speichere zuerst im Spiel oder exportiere die Diagnose ohne Spielstand.",
-  "filter_hint": "Ganze Pixel haben Vorrang vor Filtern. Bei Full HD wird das iPad-Bild in doppelter Auflösung verkleinert. F9 und F10 zeigen den aktiven Modus."
+  "filter_hint": "Ganze Pixel haben Vorrang vor Filtern. Bei Full HD wird das iPad-Bild in doppelter Auflösung verkleinert. F9 und F10 zeigen den aktiven Modus.",
+  "package_error_linux": "Programmdateien fehlen oder sind beschädigt. Entpacke das vollständige .tar.gz-Archiv erneut."
 }

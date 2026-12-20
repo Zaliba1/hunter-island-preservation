@@ -52,7 +52,7 @@
   "ipa_size": "Cette IPA dépasse la taille maximale d’importation.",
   "unsafe_archive": "Chemin d’archive non autorisé.",
   "reimport": "Importez à nouveau votre IPA de Hunter Island. La copie enregistrée a disparu ou a été modifiée.",
-  "package_error": "Des fichiers sont absents ou endommagés. Extrayez de nouveau toute l’archive.",
+  "package_error": "Les fichiers du programme sont incomplets ou endommagés. Extrayez à nouveau tout le ZIP.",
   "isolation_error": "La vérification de l’isolation Windows a échoué. Le jeu n’a pas pu démarrer en toute sécurité.",
   "choose_new_export": "Choisissez un nouveau nom de fichier pour le diagnostic.",
   "export_size": "Les sauvegardes sont trop volumineuses pour être exportées.",
@@ -78,5 +78,6 @@
   "windows_arm_mode": "Mode de compatibilité ARM · Le jeu utilise les autorisations de votre compte Windows.",
   "base_campaign": "Campagne principale",
   "missing_checkpoint": "Le profil sélectionné ne contient aucun point de sauvegarde complet. Sauvegardez dans le jeu ou exportez le rapport sans sauvegarde.",
-  "filter_hint": "La mise à l’échelle entière est prioritaire sur les filtres. En Full HD, l’image iPad en 2× est réduite. F9 et F10 indiquent le mode actif."
+  "filter_hint": "La mise à l’échelle entière est prioritaire sur les filtres. En Full HD, l’image iPad en 2× est réduite. F9 et F10 indiquent le mode actif.",
+  "package_error_linux": "Des fichiers sont absents ou endommagés. Extrayez de nouveau toute l’archive .tar.gz."
 }

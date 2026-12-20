@@ -15,6 +15,14 @@ from hunter_launcher.storage import Store, atomic_json
 
 
 class LanguageOptionsTest(unittest.TestCase):
+    def test_package_error_refers_to_the_download_for_this_platform(self):
+        for code in GAME_LANGUAGES:
+            for platform, expected, other in [('linux', '.tar.gz', 'ZIP'), ('win32', 'ZIP', '.tar.gz')]:
+                with self.subTest(code=code, platform=platform), patch.object(sys, 'platform', platform):
+                    text = issue_message(code, LauncherInputError('package_error'))
+                    self.assertIn(expected, text)
+                    self.assertNotIn(other, text)
+
     def test_older_profiles_default_to_english_and_untrusted_values_cannot_add_options(self):
         for config in ({}, {'device': 'ipad'}, {'language': '--unapproved-option'},
                        {'language': None}, {'language': []}):

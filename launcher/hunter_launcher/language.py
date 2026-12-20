@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: MPL-2.0
-"""One saved selection for the Windows launcher and the original game."""
+"""One saved selection for the Windows and Linux launchers and the original game."""
 from functools import cache
 import json
 import os
 import re
+import sys
 from pathlib import Path
 from plistlib import InvalidFileException
 from zipfile import BadZipFile
@@ -81,6 +82,8 @@ def translations(code):
 
 
 def message(code, key, **values):
+    if key == 'package_error' and sys.platform == 'linux':
+        key = 'package_error_linux'
     return translations(code)[key].format(**values)
 
 
