@@ -1,6 +1,6 @@
 {
   "title": "Iniciador",
-  "version": "Versión de prueba para Windows {version} · touchHLE",
+  "version": "Versión de prueba para {platform} {version} · touchHLE",
   "import": "Importar tu IPA…",
   "play": "Jugar",
   "language": "Idioma",
@@ -38,9 +38,7 @@
   "game_closed": "Juego cerrado",
   "game_error": "El juego se cerró con un error. Puedes guardar un diagnóstico.",
   "save_confirm": "¿Incluir las partidas guardadas?",
-  "base_campaign": "Campaña principal",
   "save_confirm_body": "El informe incluirá todas las partidas de «{profile}». ¿Quieres adjuntarlas?",
-  "missing_checkpoint": "El perfil seleccionado no contiene ninguna partida guardada completa. Guarda la partida en el juego o exporta el informe sin partidas.",
   "saved": "Diagnóstico guardado",
   "saved_body": "El archivo de diagnóstico se ha guardado en este dispositivo.",
   "busy": "Espera un momento",
@@ -54,7 +52,7 @@
   "ipa_size": "Esta IPA supera el tamaño máximo de importación.",
   "unsafe_archive": "Ruta de archivo no permitida.",
   "reimport": "Vuelve a importar tu IPA de Hunter Island. La copia guardada no está o ha cambiado.",
-  "package_error": "Los archivos del programa faltan o están dañados. Vuelve a extraer el ZIP completo.",
+  "package_error": "Faltan archivos del programa o están dañados. Vuelve a extraer todo el archivo .tar.gz.",
   "isolation_error": "Falló la comprobación de aislamiento de Windows. El juego no pudo iniciarse de forma segura.",
   "choose_new_export": "Elige un nombre nuevo para el archivo de diagnóstico.",
   "export_size": "Los datos guardados son demasiado grandes para exportarlos.",
@@ -77,5 +75,7 @@
   "with_rogue": "Incluido en Roguelike",
   "with_expansion": "Incluido en la expansión",
   "collapse": "Mostrar menos",
+  "base_campaign": "Campaña principal",
+  "missing_checkpoint": "El perfil seleccionado no contiene ninguna partida guardada completa. Guarda la partida en el juego o exporta el informe sin partidas.",
   "filter_hint": "El escalado entero tiene prioridad sobre los filtros. En Full HD se reduce la imagen de iPad a 2×. F9 y F10 muestran el modo activo."
 }

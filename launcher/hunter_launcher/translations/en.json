@@ -1,6 +1,6 @@
 {
   "title": "Launcher",
-  "version": "Windows preview {version} · touchHLE",
+  "version": "{platform} preview {version} · touchHLE",
   "import": "Import your IPA…",
   "play": "Play",
   "language": "Language",
@@ -38,9 +38,7 @@
   "game_closed": "Game closed",
   "game_error": "The game closed with an error. You can save diagnostics.",
   "save_confirm": "Include save data?",
-  "base_campaign": "Main campaign",
   "save_confirm_body": "This report will include all saves from “{profile}”. Attach them?",
-  "missing_checkpoint": "The selected profile has no complete checkpoint. Save in the game first or export the report without saves.",
   "saved": "Diagnostics saved",
   "saved_body": "The diagnostics file is saved on this device.",
   "busy": "Please wait",
@@ -54,7 +52,7 @@
   "ipa_size": "This IPA exceeds the import size limit.",
   "unsafe_archive": "Unsafe archive path.",
   "reimport": "Import your Hunter Island IPA again. The saved copy is missing or has changed.",
-  "package_error": "The program files are incomplete or damaged. Extract the full ZIP again.",
+  "package_error": "Program files are missing or damaged. Extract the entire .tar.gz archive again.",
   "isolation_error": "The Windows isolation check failed. The game could not be started safely.",
   "choose_new_export": "Choose a new filename for the diagnostics file.",
   "export_size": "The save data is too large to export.",
@@ -77,5 +75,7 @@
   "with_rogue": "Included in Roguelike",
   "with_expansion": "Included in the Expansion",
   "collapse": "Show less",
+  "base_campaign": "Main campaign",
+  "missing_checkpoint": "The selected profile has no complete checkpoint. Save in the game first or export the report without saves.",
   "filter_hint": "Whole pixels take priority over filters. At Full HD, a 2× iPad picture is downscaled. F9 and F10 show the active mode."
 }

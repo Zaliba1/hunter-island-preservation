@@ -1,6 +1,6 @@
 {
   "title": "Launcher",
-  "version": "Anteprima Windows {version} · touchHLE",
+  "version": "Anteprima {platform} {version} · touchHLE",
   "import": "Importa la tua IPA…",
   "play": "Gioca",
   "language": "Lingua",
@@ -38,9 +38,7 @@
   "game_closed": "Gioco chiuso",
   "game_error": "Il gioco si è chiuso con un errore. Puoi salvare la diagnostica.",
   "save_confirm": "Includere i salvataggi?",
-  "base_campaign": "Campagna principale",
   "save_confirm_body": "Il rapporto includerà tutti i salvataggi di «{profile}». Vuoi allegarli?",
-  "missing_checkpoint": "Il profilo selezionato non contiene salvataggi completi. Salva nel gioco o esporta il rapporto senza salvataggi.",
   "saved": "Diagnostica salvata",
   "saved_body": "Il file di diagnostica è stato salvato su questo dispositivo.",
   "busy": "Attendi",
@@ -54,7 +52,7 @@
   "ipa_size": "Questa IPA supera il limite di dimensione per l’importazione.",
   "unsafe_archive": "Percorso nell’archivio non consentito.",
   "reimport": "Importa di nuovo la tua IPA di Hunter Island. La copia salvata manca o è stata modificata.",
-  "package_error": "I file del programma sono incompleti o danneggiati. Estrai di nuovo tutto lo ZIP.",
+  "package_error": "Alcuni file mancano o sono danneggiati. Estrai di nuovo tutto l’archivio .tar.gz.",
   "isolation_error": "Il controllo di isolamento di Windows non è riuscito. Il gioco non è stato avviato in sicurezza.",
   "choose_new_export": "Scegli un nuovo nome per il file di diagnostica.",
   "export_size": "I salvataggi sono troppo grandi per essere esportati.",
@@ -77,5 +75,7 @@
   "with_rogue": "Incluso in Roguelike",
   "with_expansion": "Incluso nell’espansione",
   "collapse": "Mostra meno",
+  "base_campaign": "Campagna principale",
+  "missing_checkpoint": "Il profilo selezionato non contiene salvataggi completi. Salva nel gioco o esporta il rapporto senza salvataggi.",
   "filter_hint": "La scala intera ha la precedenza sui filtri. In Full HD l’immagine iPad a 2× viene ridotta. F9 e F10 mostrano la modalità attiva."
 }

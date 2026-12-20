@@ -1,6 +1,6 @@
 {
   "title": "Launcher",
-  "version": "Windows-Testversion {version} · touchHLE",
+  "version": "{platform}-Testversion {version} · touchHLE",
   "import": "Eigene IPA importieren …",
   "play": "Spiel starten",
   "language": "Sprache",
@@ -38,9 +38,7 @@
   "game_closed": "Spiel beendet",
   "game_error": "Das Spiel wurde mit einem Fehler beendet. Du kannst ein Diagnosepaket speichern.",
   "save_confirm": "Spielstand beilegen?",
-  "base_campaign": "Hauptkampagne",
   "save_confirm_body": "Das Diagnosepaket enthält alle Spielstände aus „{profile}“. Möchtest du sie beilegen?",
-  "missing_checkpoint": "Im gewählten Profil fehlt ein vollständiger Speicherpunkt. Speichere zuerst im Spiel oder exportiere die Diagnose ohne Spielstand.",
   "saved": "Diagnosepaket gespeichert",
   "saved_body": "Das Diagnosepaket wurde auf diesem Gerät gespeichert.",
   "busy": "Bitte warten",
@@ -54,7 +52,7 @@
   "ipa_size": "Diese IPA überschreitet das Größenlimit für den Import.",
   "unsafe_archive": "Unsicherer Archivpfad.",
   "reimport": "Importiere die Hunter-Island-IPA erneut. Die gespeicherte Kopie fehlt oder wurde verändert.",
-  "package_error": "Die Programmdateien sind unvollständig oder beschädigt. Entpacke das vollständige ZIP erneut.",
+  "package_error": "Programmdateien fehlen oder sind beschädigt. Entpacke das vollständige .tar.gz-Archiv erneut.",
   "isolation_error": "Die Windows-Isolationsprüfung ist fehlgeschlagen. Das Spiel konnte nicht sicher gestartet werden.",
   "choose_new_export": "Wähle einen neuen Namen für das Diagnosepaket.",
   "export_size": "Die Spielstände sind zu groß für den Export.",
@@ -77,5 +75,7 @@
   "with_rogue": "In Roguelike enthalten",
   "with_expansion": "In der Expansion enthalten",
   "collapse": "Weniger anzeigen",
+  "base_campaign": "Hauptkampagne",
+  "missing_checkpoint": "Im gewählten Profil fehlt ein vollständiger Speicherpunkt. Speichere zuerst im Spiel oder exportiere die Diagnose ohne Spielstand.",
   "filter_hint": "Ganze Pixel haben Vorrang vor Filtern. Bei Full HD wird das iPad-Bild in doppelter Auflösung verkleinert. F9 und F10 zeigen den aktiven Modus."
 }

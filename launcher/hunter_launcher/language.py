@@ -3,6 +3,7 @@
 from functools import cache
 import json
 import os
+import re
 from pathlib import Path
 from plistlib import InvalidFileException
 from zipfile import BadZipFile
@@ -50,11 +51,21 @@ def active_language(settings):
     code = selected_language(settings)
     if code != 'system':
         return code
-    for tag in windows_ui_languages():
-        code = tag.split('-', 1)[0].lower()
+    for tag in system_ui_languages():
+        code = re.split(r'[-_.@]', tag, maxsplit=1)[0].lower()
         if code in GAME_LANGUAGES:
             return code
     return 'en'
+
+
+def system_ui_languages():
+    if os.name == 'nt':
+        return windows_ui_languages()
+    locale = next((os.environ[key] for key in ('LC_ALL', 'LC_MESSAGES', 'LANG')
+                   if os.environ.get(key)), 'C')
+    if locale.split('.', 1)[0] in ('C', 'POSIX'):
+        return ()
+    return [*os.environ.get('LANGUAGE', '').split(':'), locale]
 
 
 def language_arguments(settings):

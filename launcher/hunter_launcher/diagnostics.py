@@ -107,19 +107,22 @@ def export(store, target, with_saves=False, *, selection=None):
         bundle = store.bundle_for(current)
         report = dict(schema='hunter-tester-report-v1', launcher=VERSION,
             created_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),
-            windows=platform.release(), os_version=platform.version(), architecture=platform.machine(),
+            os=platform.system(), os_release=platform.release(), os_version=platform.version(), architecture=platform.machine(),
             game=config.get('game'), **describe(current), includes_saves=with_saves,
             raw_logs_included=False, emulator_savestate=False)
         last = store.logs / 'last-selection.json'
         previous = _read_previous(last)
         if previous is not None:
             report['last_started'] = previous
-        executable=store.run/'touchHLE.exe'
+        if os.name == 'nt':
+            report['windows'] = platform.release()
+        executable=store.run/store.runtime_name
         report['emulator_sha256']=ipa.digest(executable) if executable.is_file() else None
         isolation = store.logs / 'game-isolation.json'
         if isolation.exists():
             data = json.loads(isolation.read_text())
-            report['last_run'] = {key:data.get(key) for key in ('is_appcontainer','capabilities','sid_verified','resumed','exit_code','timed_out')}
+            fields = ('launch_mode','is_appcontainer','capabilities','sid_verified','resumed','exit_code','timed_out')
+            report['last_run'] = {key:data.get(key) for key in fields}
         game_log = store.logs / 'game.log'
         panic_lines = []
         if game_log.exists():
