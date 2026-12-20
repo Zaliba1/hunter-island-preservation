@@ -1,6 +1,6 @@
 # Hunter Island on Windows 11 ARM64
 
-This standalone package is based on Hunter Island Preview 30. It includes the
+Use the dedicated Windows on Arm compatibility ZIP for Preview 31. It includes the
 x64 launcher and emulator for Windows 11's built-in x64 emulation. [Microsoft's
 Windows on Arm documentation](https://learn.microsoft.com/en-us/windows/arm/apps-on-arm-x86-emulation)
 

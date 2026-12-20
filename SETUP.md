@@ -10,6 +10,11 @@ copy of the damaged file. Your save folders stay in place.
 
 The following steps use the English launcher labels.
 
+## Linux
+
+See [LINUX.md](LINUX.md) for the required system libraries and profile location.
+Extract the full archive into a fresh folder and run `./Start-Hunter-Island.sh`.
+
 ## Windows
 
 1. Download the standalone Windows ZIP and extract it completely.
@@ -22,13 +27,13 @@ The following steps use the English launcher labels.
 
 Playing requires working graphics drivers and the Windows system components.
 Rust and compilers are development requirements.
-On Intel and AMD PCs, the launcher runs the game in an AppContainer without
-network capabilities. If the isolation check fails, the launcher displays the error.
-On Windows 11 ARM64, it selects [ARM compatibility mode](WINDOWS-ON-ARM.md).
+The standard ZIP runs the game in an AppContainer without network capabilities.
+If the isolation check fails, the launcher stops and displays the error.
+On Windows 11 ARM64, the dedicated [ARM compatibility package](WINDOWS-ON-ARM.md)
+runs the game with your Windows account permissions.
 
-Windows data is stored by default in
-%LOCALAPPDATA%/HunterIslandPreservation on Intel and AMD PCs, or
-%LOCALAPPDATA%/HunterIslandPreservation-Arm on ARM64.
+Windows data is stored in %LOCALAPPDATA%/HunterIslandPreservation by default.
+ARM compatibility mode uses %LOCALAPPDATA%/HunterIslandPreservation-Arm.
 This directory contains the imported copy, settings, normal game saves and
 local backups. To update, extract the new package into its own directory and
 open its launcher. It uses the same local data directory.
@@ -142,7 +147,7 @@ If an older interrupted import cannot be assigned automatically, select its
 original campaign and use **Recover interrupted import…**. If unsure, cancel
 and preserve the existing data.
 
-On Windows, **Save diagnostics…** uses the profile currently selected on screen.
+On Windows and Linux, **Save diagnostics…** uses the profile currently selected on screen.
 Choose **Include my save data** only when you want every slot of that profile in
 the ZIP. Check the profile name in the confirmation dialog. A report without
 this option contains no saves. The portable Windows launcher has no phone-save

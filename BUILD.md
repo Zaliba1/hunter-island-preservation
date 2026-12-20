@@ -39,7 +39,7 @@ excessively long native CPU-core dependency paths in GCC.
 ~~~powershell
 rustup toolchain install 1.90.0-x86_64-pc-windows-gnu --profile minimal
 rustup target add aarch64-linux-android --toolchain 1.90.0-x86_64-pc-windows-gnu
-python tools/prepare_offline_sources.py C:/Downloads/HunterIsland-SourceDependencies-0.2.0-preview.30.zip
+python tools/prepare_offline_sources.py C:/Downloads/HunterIsland-SourceDependencies-0.2.0-preview.31.zip
 python -m venv .venv
 ./.venv/Scripts/python.exe -m pip install -r requirements-build.txt
 ~~~
@@ -104,10 +104,16 @@ the application ID ends in `.localtest`. The test app starts with its own
 private storage and needs a separate local game import. Use copies for
 save transfers. Ordinary packages use the original application ID.
 
+For the Windows 11 on Arm compatibility package, add `--windows-arm` to
+`tools/package_release.py`. The packager adds `-arm-compat.1` to the launcher
+and manifest versions and adds the permission notice to the start guide.
+Both Windows packages use the same x64 emulator. Only the compatibility
+package on an ARM64 Windows host uses the alternate launch path.
+
 To isolate a local Windows package, place a text file named
 `launcher/local-test.txt` containing `windows` or `windows-arm` in the
-package. The default profile then uses `HunterIslandPreservation-Test30`
-or `HunterIslandPreservation-Arm-Test30` under `%LOCALAPPDATA%`. Explicit
+package. The default profile then uses `HunterIslandPreservation-Test31`
+or `HunterIslandPreservation-Arm-Test31` under `%LOCALAPPDATA%`. Explicit
 `--data-root` arguments take precedence. Leave this file out of releases.
 
 Your own signing key is sufficient for personal builds. The project's private
@@ -130,7 +136,7 @@ Use the supplied tools to inspect the Android package.
 
 ~~~powershell
 python tools/verify_android_apk.py --apk PATH/TO/app-release.apk --sdk-root C:/Android/sdk --java-home C:/Java17 --out .build/android-review
-python tools/android_license_inventory.py .build/android-review/HunterIsland-Android-arm64-0.2.0-preview.30.apk --out .build/android-license-inventory.json
+python tools/android_license_inventory.py .build/android-review/HunterIsland-Android-arm64-0.2.0-preview.31.apk --out .build/android-license-inventory.json
 python tools/audit_public.py .
 ~~~
 

@@ -1,3 +1,13 @@
+# 0.2.0-preview.31 — Campaign saves and recovery
+
+- Android checks that an archive contains readable game checkpoints. Before replacing a campaign, it shows the source, slots and destination. Interrupted imports recover within the original profile, even after a campaign switch.
+- Windows and Linux diagnostics attach saves only with your consent and use the profile currently selected. The last session is listed separately.
+- Each desktop profile keeps up to 20 automatic backups. Android keeps up to 20 pre-import backups and a separate history of incomplete sets per profile. New backups keep their order when the system clock moves backwards. Reimporting a damaged local IPA preserves the damaged copy for recovery.
+- Text corrections cover English, German, French, Spanish, Italian and Japanese. The tournament rewards list fits its window, and the Cryowyrm achievement now accounts for living reserves and appears after rewards.
+- Game timers handle resume and speed changes more consistently. Integer scaling takes priority across both rendering paths. Mod settings are applied before selecting a save profile.
+- Repeat launches, backup checks, visited map tiles, graphics and battle AI state transfer do less repeated work.
+- Windows x64, Windows 11 on Arm, Linux x64, Android ARM64 and Apple Silicon macOS now share one source archive. See [Windows on Arm](WINDOWS-ON-ARM.md) for the compatibility package's separate profile and permissions.
+
 # 0.2.0-preview.30 — Gravestone ranks and game speed
 
 - With Gravestone codes enabled, enter `123s` or `123S` in Orlen for Monsterpedia entry 123 at S rank. Entries 1–353 accept E, D, C, B, A or S. Plain numbers, spirit totems (354–360) and the original riddle still work as before.

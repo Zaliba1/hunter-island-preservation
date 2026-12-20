@@ -1,3 +1,13 @@
+# Validation for 0.2.0-preview.31
+
+The release includes platform reports and archive checksums. Launcher tests
+cover the visible save selection, incomplete checkpoints, rotation after clock
+changes and corrupt imports. Windows gameplay checks use disposable copies of
+four campaign profiles. Android recovery tests use simulated Android systems.
+Linux uses a synthetic guest with software graphics. Tests with the Windows
+Arm launch path on x64 do not establish compatibility on a physical Arm device.
+See the individual reports for build, signing and hardware test coverage.
+
 # Validation for 0.2.0-preview.30
 
 The game clock tests cover all 40 settings and rate changes during a

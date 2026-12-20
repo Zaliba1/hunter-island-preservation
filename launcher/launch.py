@@ -10,7 +10,7 @@ def launch_args(argv):
     marker = Path(__file__).with_name('local-test.txt')
     if not marker.is_file() or any(v == '--data-root' or v.startswith('--data-root=') for v in argv):
         return argv
-    names = {'windows': 'HunterIslandPreservation-Test30', 'windows-arm': 'HunterIslandPreservation-Arm-Test30'}
+    names = {'windows': 'HunterIslandPreservation-Test31', 'windows-arm': 'HunterIslandPreservation-Arm-Test31'}
     target = names[marker.read_text(encoding='ascii').strip()]
     return ['--data-root', str(Path(os.environ['LOCALAPPDATA']) / target), *argv]
 

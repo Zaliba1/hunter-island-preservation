@@ -1,9 +1,9 @@
 # Matching Android sources
 
-Windows, Android and macOS share one source tree. This Android test build is accompanied by:
+Windows, Android, Linux and macOS share one source tree. Download both files with the Android APK.
 
-- HunterIsland-Source-0.2.0-preview.30.zip
-- HunterIsland-SourceDependencies-0.2.0-preview.30.zip
+- HunterIsland-Source-0.2.0-preview.31.zip
+- HunterIsland-SourceDependencies-0.2.0-preview.31.zip
 
 Keep both archives alongside locally supplied APKs. Published builds provide
 them in [Releases](https://github.com/Zaliba1/hunter-island-preservation/releases).

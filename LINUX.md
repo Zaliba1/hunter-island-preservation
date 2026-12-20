@@ -1,4 +1,4 @@
-# Hunter Island Preview 30 for Linux x64
+# Hunter Island Preview 31 for Linux x64
 
 This test build targets 64-bit Intel and AMD Linux PCs. It contains the native
 touchHLE emulator and the launcher. Use your own decrypted Hunter Island 2.02

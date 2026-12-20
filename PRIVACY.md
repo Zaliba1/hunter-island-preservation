@@ -2,13 +2,15 @@
 
 The launchers import an IPA selected by the user locally.
 The original filename and import path are not stored as diagnostic fields.
-Windows defaults to %LOCALAPPDATA%/HunterIslandPreservation on Intel and AMD
-PCs and %LOCALAPPDATA%/HunterIslandPreservation-Arm on ARM64.
+Windows defaults to %LOCALAPPDATA%/HunterIslandPreservation. The dedicated
+Arm package uses %LOCALAPPDATA%/HunterIslandPreservation-Arm on ARM64.
+Linux uses `$XDG_DATA_HOME/hunter-island-preservation` or the corresponding
+folder under `~/.local/share`. The game runs with your Linux user permissions.
 Android uses private app storage and its app-specific files directory.
 
 Android requests neither Internet access nor broad storage access.
-Windows starts the game in an AppContainer without network capabilities on
-Intel and AMD PCs. ARM compatibility mode runs the emulator with the current
+The standard Windows package starts the game in an AppContainer without
+network capabilities. ARM compatibility mode runs the emulator with the current
 Windows user's permissions. See [Windows on Arm](WINDOWS-ON-ARM.md).
 Data is not sent automatically. Export destinations are selected through
 file dialogs.

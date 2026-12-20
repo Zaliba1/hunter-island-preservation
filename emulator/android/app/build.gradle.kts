@@ -14,8 +14,8 @@ android {
             "Hunter Island · Local test" else "Hunter Island · touchHLE"
         minSdk = 26
         targetSdk = 35
-        versionCode = 43
-        versionName = "0.2.0-preview.30"
+        versionCode = 44
+        versionName = "0.2.0-preview.31"
         ndk { abiFilters += "arm64-v8a" }
     }
     buildFeatures { buildConfig = true }

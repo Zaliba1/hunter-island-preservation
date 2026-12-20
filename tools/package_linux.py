@@ -185,6 +185,7 @@ def main(work):
         version=VERSION, source_commit=commit, package_sha256=digest(tar_path),
         source_sha256=digest(source_path), architecture='x86_64',
         launcher_tests=int(re.search(r'Ran (\d+) tests? in', launcher_log)[1]),
+        launcher_tests_skipped=launcher_log.count(" ... skipped "),
         engine_tests_passed=int(re.search(r'test result: ok\. (\d+) passed', engine_log)[1]),
         binaries=binaries, package_audit=package_audit, smoke=smoke))
     (dist/'SHA256SUMS.txt').write_text(''.join(f'{digest(path)}  {path.name}\n'
