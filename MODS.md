@@ -63,7 +63,8 @@ save inspector also shows the hit record and the full per-tile breakdown.
 
 Open **Rewards** from Achievements, Orlen or the additional Colosseum menu.
 Prizes and the win ledger belong to the current save. First Encounter grants
-150 silver and First Victory grants 250. Cartographer grants a Wish Egg
+150 silver and First Victory grants 250 in the classic Expansion. With
+Roguelike the same rewards grant 120 and 200 silver. Cartographer grants a Wish Egg
 voucher, and Master of the Void grants a Rank S Egg voucher. Saved achievements
 count when you first load a compatible save.
 
@@ -142,7 +143,8 @@ frequent starter dragons and the three testing collections while Roguelike is on
 | over-31x89 | Bluey | Hydrowyrm |
 | over-32x87 | Galey | Ventowyrm |
 
-For the first monster in an ordinary wild encounter group, the mod selects
+Only at the four locations above, for the first slot of the matching ordinary
+wild encounter group, the mod selects
 the corresponding dragon with a 5% probability. Remaining group slots are
 filled from the three normal companions. The probability applies per wild
 encounter, including encounters with different group sizes.
@@ -212,11 +214,12 @@ policy cannot model use the original AI. The mod works with existing saves.
 
 The full testing collection, fresh level-one campaign and fresh triple
 level-99 campaign are optional, mutually exclusive profiles. Each can be
-combined with the three rules above.
+combined with the Expansion. Disable Roguelike to use a collection.
 The fresh campaign grants all regular forms at level 1 only when creating
 a new slot. Loading or restarting never resets levels. It grants no additional
 resources or summon unlocks. The triple level-99 campaign starts with exactly
-three copies of each regular form, all level 99 and S, without extra resources.
+three copies of each of the 353 regular forms, all level 99 and S, without extra
+resources. This totals 1,059 monsters. Summon-only bosses are excluded.
 New full and level-one collections also start at S; existing saves are not
-upgraded. All four save areas are separate. See TEST_PROFILE.md for profile paths and the
+upgraded. Each collection has separate saves with and without the Expansion. See TEST_PROFILE.md for profile paths and the
 persistent local testing marker.

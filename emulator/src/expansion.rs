@@ -248,15 +248,36 @@ pub(crate) mod balance;
 #[path = "expansion_fixes.rs"]
 mod repairs;
 
+#[cfg(test)]
 pub(crate) fn build(ipa: &Path, expansion: bool, codes: bool, roguelike: bool, hardmode: bool) -> Result<BTreeMap<String, Vec<u8>>> {
-    let mut overlay = build_campaign(ipa, expansion, codes, roguelike, hardmode)?;
+    build_localized(ipa, expansion, codes, roguelike, hardmode, false)
+}
+
+pub(crate) fn build_localized(ipa: &Path, expansion: bool, codes: bool, roguelike: bool,
+                              hardmode: bool, no_wait: bool) -> Result<BTreeMap<String, Vec<u8>>> {
+    if !expansion && !roguelike && !codes {
+        let mut archive = zip::ZipArchive::new(std::fs::File::open(ipa)?)?;
+        let mut overlay = BTreeMap::new();
+        let prefix = archive.file_names().find(|n| n.starts_with("Payload/") && n.ends_with(".app/Info.plist") && n.split('/').count() == 3)
+            .ok_or("Missing IPA metadata")?.trim_end_matches("Info.plist").to_owned();
+        repairs::localize(&mut archive, &prefix, Catalog::new(), &mut overlay, false, false, Some(no_wait))?;
+        return Ok(overlay);
+    }
+    let mut overlay = campaign(ipa, expansion, codes, roguelike, hardmode, Some(no_wait))?;
     if expansion {
         repairs::mount(ipa, &mut overlay)?;
     }
     Ok(overlay)
 }
 
+// Verify raw authoring against a separately generated reference before applying UI repairs.
+#[cfg(test)]
 fn build_campaign(ipa: &Path, expansion: bool, codes: bool, roguelike: bool, hardmode: bool) -> Result<BTreeMap<String, Vec<u8>>> {
+    campaign(ipa, expansion, codes, roguelike, hardmode, None)
+}
+
+fn campaign(ipa: &Path, expansion: bool, codes: bool, roguelike: bool,
+            hardmode: bool, no_wait: Option<bool>) -> Result<BTreeMap<String, Vec<u8>>> {
     let encoded = include_bytes!("expansion.json.gz");
     let recipe: Option<Recipe> = if expansion { Some(serde_json::from_reader(GzDecoder::new(&encoded[..]))?) } else { None };
     let text = crate::preservation::checked_save_key(ipa, Some("5b9572690e5dba80c3f6244c2e45d1c50479b46ed91045f6fd036780178e3b08"))?;
@@ -269,6 +290,7 @@ fn build_campaign(ipa: &Path, expansion: bool, codes: bool, roguelike: bool, har
     let mut archive = zip::ZipArchive::new(std::fs::File::open(ipa)?)?;
     let prefix = archive.file_names().find(|n| n.starts_with("Payload/") && n.ends_with(".app/overworld.tmx") && n.split('/').count() == 3)
         .ok_or("missing Hunter Island map")?.trim_end_matches("overworld.tmx").to_owned();
+    let mut tables = Catalog::new();
     let mut stock = Catalog::new();
     let mut output = BTreeMap::new();
     let decode = |raw: Vec<u8>| -> Result<Value> {
@@ -307,6 +329,10 @@ fn build_campaign(ipa: &Path, expansion: bool, codes: bool, roguelike: bool, har
         for (name, edit) in recipe.resources {
             let mut result = recipe.edits[edit].apply(stock.get(&name), &stock, &recipe.edits)?;
             balance::apply(&mut result, roguelike || hardmode, &mut encounters)?;
+            if name.ends_with("/Localizable.strings") {
+                tables.insert(name, result);
+                continue;
+            }
             let bytes = encode(&name, &result)?;
             output.insert(name, bytes);
         }
@@ -330,22 +356,6 @@ fn build_campaign(ipa: &Path, expansion: bool, codes: bool, roguelike: bool, har
         let mut items = load("Items.plist", &output)?;
         crate::gravestone::items(&mut items)?;
         output.insert("Items.plist".into(), encode("Items.plist", &items)?);
-        for (locale, hint) in crate::gravestone::PROMPTS {
-            let name = format!("{locale}.lproj/Localizable.strings");
-            let mut strings = load(&name, &output)?;
-            let strings_dict = strings.as_dictionary_mut().ok_or("Invalid localization")?;
-            // MonsterJoin and SpiritTotem format the species' localized name
-            // through the pickup type's own format string.
-            for (original,alias) in [("MonsterJoin","GravestoneJoin"), ("SpiritTotem","GravestoneTotem")] {
-                let format = strings_dict.get(&format!("Renderable{original}NameKey"))
-                    .ok_or("Missing localized pickup name")?.clone();
-                strings_dict.insert(format!("Renderable{alias}NameKey"), format);
-            }
-            let key = "DI.DIQuestionChatKey";
-            let prompt = strings_dict.get(key).and_then(Value::as_string).ok_or("Missing gravestone question")?;
-            strings_dict.insert(key.into(), format!("{prompt} {hint}").into());
-            output.insert(name.clone(), encode(&name, &strings)?);
-        }
     }
     if roguelike {
         let mut items = load("Items.plist", &output)?;
@@ -415,6 +425,7 @@ fn build_campaign(ipa: &Path, expansion: bool, codes: bool, roguelike: bool, har
         }
         output.insert(ROGUELIKE_REGIONS.into(), serde_json::to_vec(&regions)?);
     }
+    repairs::localize(&mut archive, &prefix, tables, &mut output, expansion, codes, no_wait)?;
     Ok(output)
 }
 
@@ -422,14 +433,162 @@ fn build_campaign(ipa: &Path, expansion: bool, codes: bool, roguelike: bool, har
 mod tests {
     use super::*;
 
+    // Exercise the same NSString varargs path as the game, including the
+    // transition from ARM argument registers to the stack.
+    fn check_hud_formats(env: &mut crate::Environment, strings: &plist::Dictionary) {
+        use crate::frameworks::foundation::ns_string::{from_rust_string, to_rust_string};
+        use crate::objc::{id, msg_class, msg_send_no_type_checking, release};
+        let pool: id = msg_class![env; NSAutoreleasePool new];
+        let class = env.objc.get_known_class("NSString", &mut env.mem);
+        let sel = env.objc.lookup_selector("stringWithFormat:").unwrap();
+        let token = from_rust_string(env, "Arkwing".to_owned());
+        macro_rules! render {
+            ($key:literal, $($arg:expr),+) => {{
+                let format = from_rust_string(env, strings[$key].as_string().unwrap().to_owned());
+                let label: id = msg_send_no_type_checking(env, (class, sel, format, $($arg),+));
+                release(env, format);
+                to_rust_string(env, label).into_owned()
+            }};
+        }
+        let progress = render!("QuestCollectionChallenge3ProgressKey", 8i32, token, 3i32, 8i32);
+        assert!(progress.contains("Arkwing") && progress.contains("3/8"), "{progress}");
+        let buff = render!("HasteBuffFormatKey", 27i32);
+        assert!(buff.contains("27%") && !buff.contains("%%"), "{buff}");
+        let revenge = render!("RevengeTypeFormatKey", token, 73i32);
+        assert!(revenge.contains("Arkwing") && revenge.contains("73%"), "{revenge}");
+        let progress = render!("BestScoreDIBlueCompletion_hiMessageKey", 82.5f64, token);
+        assert!(progress.contains("82.5%") && progress.contains("Arkwing"), "{progress}");
+        let multiplier = render!("MagnifyPerFriendlyCasualtyFormatKey", 17.25f64, token);
+        assert!(multiplier.contains("17.25%") && multiplier.contains("Arkwing"), "{multiplier}");
+        let range = from_rust_string(env, "199-244".to_owned());
+        let kind = strings["PhysicalDamageKey"].as_string().unwrap();
+        let label = from_rust_string(env, kind.to_owned());
+        let damage = render!("DescriptionDamageFormatKey", range, label, token);
+        assert!(damage.contains("199-244") && damage.contains(kind) && damage.contains("Arkwing"), "{damage}");
+        let damage = render!("DescriptionDamageOverTimeFormatKey", range, token);
+        assert!(damage.contains("199-244") && damage.contains("Arkwing"), "{damage}");
+        let duration = render!("BuffDurationFormatKey", 500i32);
+        assert!(duration.contains("500") && duration.contains("TU"), "{duration}");
+        release(env, label);
+        release(env, range);
+        release(env, token);
+        release(env, pool);
+    }
+
     #[test]
-    fn repairs_are_exclusive_to_expansion() -> Result<()> {
+    fn language_changes_preserve_profiles_and_arena_options() -> Result<()> {
+        let Some(original) = std::env::var_os("HI_QA_ORIGINAL_IPA") else { return Ok(()) };
+        let ipa = Path::new(&original);
+        let mut env = crate::Environment::new_without_app(
+            crate::options::Options { headless: true, ..Default::default() },
+            crate::image::Image::from_pixel_vec(vec![0; 4], (1, 1)),
+        ).unwrap();
+        let archive = zip::ZipArchive::new(std::fs::File::open(ipa)?)?;
+        let included = archive.file_names().any(|name| name.to_ascii_lowercase().ends_with(".app/woosh.m4a"));
+        for (profile, expansion, codes, rogue) in [
+            ("base",false,false,false), ("expansion",true,false,false),
+            ("codes",false,true,false), ("expanded_codes",true,true,false),
+            ("rogue",false,false,true), ("both",true,false,true),
+        ] {
+            for no_wait in [false,true] {
+                let resources = build_localized(ipa, expansion, codes, rogue, true, no_wait)?;
+                assert_eq!(resources.contains_key("HunterIsland"), expansion);
+                // Verify the cue when this copy of the IPA lacks the resource.
+                assert_eq!(resources.contains_key("woosh.m4a"), !included);
+                let key = "TournamentTutorialChat1Key";
+                let arena: BTreeMap<String,String> = serde_json::from_str(include_str!("expansion_fixes/arena_unlocked.json"))?;
+                for (language, hint) in crate::gravestone::PROMPTS {
+                    let file = format!("{language}.lproj/Localizable.strings");
+                    let data = Value::from_reader(Cursor::new(&resources[&file]))?;
+                    let strings = data.as_dictionary().unwrap();
+                    check_hud_formats(&mut env, strings);
+                    for field in ["Title", "Message"] {
+                        let distinct: std::collections::BTreeSet<_> = (1..=16).map(|i| {
+                            let name = format!("BattleLostHint{i}{field}Key");
+                            strings.get(&name).and_then(Value::as_string).unwrap()
+                        }).collect();
+                        assert_eq!(distinct.len(), 16, "{profile}/{language}/{field}");
+                    }
+                    for (i, ability) in [(12, "AllyFlame"), (13, "Firevoid"), (14, "StunSkin")] {
+                        let name = strings.get(&format!("Renderable{ability}NameKey")).and_then(Value::as_string).unwrap();
+                        let tip = strings.get(&format!("BattleLostHint{i}MessageKey")).and_then(Value::as_string).unwrap();
+                        assert!(tip.contains(name), "{language}/{ability}");
+                    }
+                    if language == "de" {
+                        let intro = strings["HunterLodeDescriptionChat1Key"].as_string().unwrap();
+                        assert!(intro.starts_with("&@Maria&@"));
+                        assert!(strings["NoQuestsMessageKey"].as_string().unwrap().contains("Deucalion-Außenposten"));
+                        let tip = strings["StatFireBoostInfoMessageKey"].as_string().unwrap();
+                        assert_eq!(tip.contains("senken"), expansion);
+                    }
+                    for names in [
+                        &["NoGuard","NoResist","NoResistAll","AllNoGuard","RageMode"][..],
+                        &["Paralyze","Electrocute"], &["Throw","ThroAll"],
+                        &["Alert","Offspring"], &["Thorns","Vengeance"],
+                    ] {
+                        let distinct: std::collections::BTreeSet<_> = names.iter().map(|name| {
+                            strings[&format!("Renderable{name}NameKey")].as_string().unwrap().trim()
+                        }).collect();
+                        assert_eq!(names.len(), distinct.len(), "{language} {names:?}");
+                    }
+                    let unlocked = repairs::bitmap_punctuation(&arena[language])
+                        .unwrap_or_else(|| arena[language].clone());
+                    assert_eq!(strings[key].as_string() == Some(unlocked.as_str()), no_wait);
+                    assert_eq!(strings["DI.DIQuestionChatKey"].as_string().unwrap().contains(hint), codes);
+                    assert_eq!(strings.contains_key("QuestHiWurzel1TitleKey"), expansion);
+                    if language == "es" {
+                        assert_eq!(strings["QuestCollectionChallenge3ProgressKey"].as_string(), Some("Captura %d %@ (%d/%d)"));
+                        assert!(strings.contains_key("HasteBuffFormatKey"));
+                    }
+                    if let Some(dir) = std::env::var_os("HI_QA_LANGUAGE_DIR") {
+                        let dest = Path::new(&dir).join(format!("{profile}-{}", u8::from(no_wait)));
+                        std::fs::create_dir_all(&dest)?;
+                        std::fs::write(dest.join(format!("{language}.json")), serde_json::to_vec(strings)?)?;
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn gameplay_repairs_are_exclusive_to_expansion() -> Result<()> {
         let Some(original) = std::env::var_os("HI_QA_ORIGINAL_IPA") else { return Ok(()); };
         let ipa = Path::new(&original);
+        let mut archive = zip::ZipArchive::new(std::fs::File::open(ipa)?)?;
+        let chats = read(archive.by_name("Payload/HunterIsland.app/Chats.plist")?)?;
+        let mut expected = Value::from_reader(Cursor::new(chats))?;
+        let images = expected.as_dictionary_mut().unwrap().get_mut("Quests").unwrap()
+            .as_dictionary_mut().unwrap().get_mut("FindBabeStart1Chat").unwrap()
+            .as_dictionary_mut().unwrap().get_mut("images").unwrap().as_array_mut().unwrap();
+        assert_eq!(images[4].as_string(), Some("$$AssistantImage$$"));
+        images[4] = "Handim.png".into();
         for codes in [false, true] {
             for roguelike in [false, true] {
                 let base = build(ipa, false, codes, roguelike, false)?;
-                assert_eq!(base, build_campaign(ipa, false, codes, roguelike, false)?);
+                let raw = build_campaign(ipa, false, codes, roguelike, false)?;
+                assert_eq!(Value::from_reader(Cursor::new(&base["Chats.plist"]))?, expected);
+                for language in ["de", "fr"] {
+                    let name = format!("{language}.lproj/Localizable.strings");
+                    let data = Value::from_reader(Cursor::new(&base[&name]))?;
+                    let line = &data.as_dictionary().unwrap()["FindBabeStart1Chat5Key"];
+                    assert!(line.as_string().unwrap().starts_with("&@Handim&@"));
+                }
+                let common = |items: BTreeMap<String,Vec<u8>>| items.into_iter()
+                    .filter(|(k,_)| k != "Chats.plist" && !k.ends_with("/Localizable.strings")).collect::<BTreeMap<_,_>>();
+                let mut actual = common(base.clone());
+                if !archive.file_names().any(|name| name.to_ascii_lowercase().ends_with(".app/woosh.m4a")) {
+                    let cue = actual.remove("woosh.m4a").expect("Missing save-picker cue");
+                    let sound = crate::audio::AudioFile::read_from_vec(cue).expect("Unreadable save-picker cue");
+                    assert_eq!(sound.audio_description().sample_rate, 22_050.0);
+                    assert_eq!(sound.byte_count(), 7_056);
+                }
+                let expected_files = common(raw);
+                assert!(actual.keys().eq(expected_files.keys()), "Unexpected gameplay resource");
+                for (file, bytes) in expected_files {
+                    assert!(actual[&file] == bytes, "Unexpected change to {file}");
+                }
+                assert_eq!(base.keys().filter(|n| n.ends_with("/Localizable.strings")).count(), 6);
                 assert!(!base.contains_key("HunterIsland"));
             }
         }

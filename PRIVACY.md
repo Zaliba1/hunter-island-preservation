@@ -13,9 +13,18 @@ Windows user's permissions. See [Windows on Arm](WINDOWS-ON-ARM.md).
 Data is not sent automatically. Export destinations are selected through
 file dialogs.
 
-Windows diagnostics contain technical details and selected, sanitized error
-locations. Saves are included only when explicitly selected.
-Android diagnostics and save exports are separate actions.
+Desktop diagnostic exports list the selected profile, the current options
+and, when available, the last started profile and effective options. They
+include technical details and selected, sanitized error locations. Only an
+explicit request attaches files from the currently selected save profile.
+Android diagnostics and save exports are separate actions. Import review
+stages a private copy and identifies the destination before any replacement.
+Each profile has its own recovery directory. Desktop launchers keep up to
+20 automatic backups per profile. Android keeps up to 20 pre-import saves
+and a separate history of up to 20 incomplete file sets per profile. Files
+whose recovery is unresolved are preserved. Older backups made before this separation
+stay in their original locations. Reimporting a damaged app copy may retain
+the damaged file locally for recovery.
 Save files may contain personal gameplay progress.
 New saves also retain local mod-use history and counters, including provenance
 through recipe fusion. This stays in the save and is not uploaded automatically.

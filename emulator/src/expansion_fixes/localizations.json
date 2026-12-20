@@ -6,22 +6,6 @@
     "UncapturableKey": {"de": "Nicht\nfangbar", "fr": "Capture\nimpossible"},
     "KnockbackKey": {"de": "Das Archedion wurde ans Ende seiner Aufstellung zurückgeworfen."},
     "RemoveOnTurnEndKey": {"de": "Dieser Effekt endet am Ende des Zugs des betroffenen Archedions."},
-    "RemoveOnHurtKey": {
-      "en": "This effect ends when the target is hit, even if the hit deals no damage.",
-      "de": "Dieser Effekt endet bei einem Treffer, auch wenn er keinen Schaden verursacht.",
-      "es": "Este efecto termina al recibir un impacto, aunque no cause daño.",
-      "fr": "Cet effet prend fin dès que la cible est touchée, même si elle ne subit aucun dégât.",
-      "it": "Questo effetto termina quando il bersaglio viene colpito, anche se il colpo non infligge danni.",
-      "ja": "対象が攻撃を受けると、ダメージがなくてもこの効果は消える。"
-    },
-    "RemoveOnHurtXTimesFormatKey": {
-      "en": "This effect ends after the Arkadion is hit %d times. Hits that deal no damage also count.",
-      "de": "Dieser Effekt endet nach %d Treffern. Treffer ohne Schaden zählen mit.",
-      "es": "Este efecto termina cuando el Arkadion recibe %d impactos. Los impactos sin daño también cuentan.",
-      "fr": "Cet effet prend fin après %d coups reçus par l’Archadien. Les coups sans dégâts comptent aussi.",
-      "it": "Questo effetto termina dopo %d colpi subiti dall’Arkadion. Contano anche i colpi che non infliggono danni.",
-      "ja": "対象が %d 回攻撃を受けるとこの効果は消える。ダメージのない攻撃も回数に含まれる。"
-    },
     "NoReplacementMembersTitleKey": {
       "en": "No Arkadions in Reserve",
       "de": "Keine Archedions in der Reserve",
@@ -51,7 +35,7 @@
     },
     "FirstEncounterChat1Key": {
       "en": "&@$$Assistant$$&@A wild Arkadion! Let’s catch it. In this practice battle, you can keep going even if your HP reaches zero.",
-      "de": "&@$$Assistant$$&@Ein wildes Archedion! Versuchen wir, es zu fangen. In diesem Übungskampf kannst du auch mit null TP weitermachen.",
+      "de": "&@$$Assistant$$&@Ein wildes Archedion! Versuchen wir, es zu fangen. In diesem Übungskampf kannst du auch mit null HP weitermachen.",
       "es": "&@$$Assistant$$&@¡Un Arkadion salvaje! Vamos a capturarlo. En este combate de práctica puedes continuar aunque tus PV lleguen a cero.",
       "fr": "&@$$Assistant$$&@Un Archadien sauvage ! Essayons de l’attraper. Dans ce combat d’entraînement, tu peux continuer même à zéro PV.",
       "it": "&@$$Assistant$$&@Un Arkadion selvatico! Proviamo a catturarlo. In questo scontro di prova puoi continuare anche a zero PS.",

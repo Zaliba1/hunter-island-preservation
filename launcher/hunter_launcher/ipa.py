@@ -13,8 +13,10 @@ MAX_MEMBER = 512 * 1024**2
 MAX_TOTAL = 3 * 1024**3
 
 def digest(path):
-    h = hashlib.sha256()
     with Path(path).open('rb') as stream:
+        if hasattr(hashlib, 'file_digest'):
+            return hashlib.file_digest(stream, 'sha256').hexdigest()
+        h = hashlib.sha256()  # Python 3.10
         for chunk in iter(lambda: stream.read(1024 * 1024), b''):
             h.update(chunk)
     return h.hexdigest()

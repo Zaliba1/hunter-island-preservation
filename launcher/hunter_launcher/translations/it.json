@@ -8,12 +8,12 @@
   "language_hint": "Si applica subito al launcher e al gioco quando lo avvii.",
   "expansion": "Zalibas Expansion",
   "hd_textures": "Grafica HD locale",
-  "render_2x": "2× GPU",
+  "render_2x": "Raddoppia la risoluzione interna (4 volte i pixel)",
   "mods": "Mod facoltative",
   "gravestone": "Codici della lapide di Orlen (enciclopedia, 1–360)",
   "roguelike": "Roguelike (campagna separata, Hardmode V6)",
   "xp_share": "Condividi Esp. (fino al 25% alle riserve)",
-  "rare": "Draghi iniziali rari più frequenti (5% per lotta selvatica)",
+  "rare": "Draghi iniziali nelle quattro caselle dedicate (5% per lotta selvatica)",
   "exchange": "Scambia argento con oro (50:1)",
   "arena": "Salta l’attesa di 12 ore nell’arena",
   "full": "Collezione completa e risorse (copia separata)",
@@ -38,7 +38,7 @@
   "game_closed": "Gioco chiuso",
   "game_error": "Il gioco si è chiuso con un errore. Puoi salvare la diagnostica.",
   "save_confirm": "Includere i salvataggi?",
-  "save_confirm_body": "Il file conterrà tutti i tuoi salvataggi. Vuoi includerli?",
+  "save_confirm_body": "Il rapporto includerà tutti i salvataggi di «{profile}». Vuoi allegarli?",
   "saved": "Diagnostica salvata",
   "saved_body": "Il file di diagnostica è stato salvato su questo dispositivo.",
   "busy": "Attendi",
@@ -75,5 +75,8 @@
   "with_rogue": "Incluso in Roguelike",
   "with_expansion": "Incluso nell’espansione",
   "collapse": "Mostra meno",
-  "windows_arm_mode": "Modalità di compatibilità ARM · Il gioco usa le autorizzazioni del tuo account Windows."
+  "windows_arm_mode": "Modalità di compatibilità ARM · Il gioco usa le autorizzazioni del tuo account Windows.",
+  "base_campaign": "Campagna principale",
+  "missing_checkpoint": "Il profilo selezionato non contiene salvataggi completi. Salva nel gioco o esporta il rapporto senza salvataggi.",
+  "filter_hint": "La scala intera ha la precedenza sui filtri. In Full HD l’immagine iPad a 2× viene ridotta. F9 e F10 mostrano la modalità attiva."
 }

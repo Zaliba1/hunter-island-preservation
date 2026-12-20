@@ -8,12 +8,12 @@
   "language_hint": "Applies to the launcher now and to the game when you start it.",
   "expansion": "Zalibas Expansion",
   "hd_textures": "Local HD artwork",
-  "render_2x": "2× GPU",
+  "render_2x": "Double internal resolution (4× pixels)",
   "mods": "Optional mods",
   "gravestone": "Gravestone codes in Orlen (Monsterpedia 1–360)",
   "roguelike": "Roguelike (separate campaign, Hardmode V6)",
   "xp_share": "Exp. Share (up to 25% for reserves)",
-  "rare": "Find rare starter dragons more often (5% per wild battle)",
+  "rare": "Starter dragons at their four locations (5% per wild battle)",
   "exchange": "Exchange silver for gold (50:1)",
   "arena": "Skip the 12-hour arena wait",
   "full": "Full collection and resources (separate save copy)",
@@ -38,7 +38,7 @@
   "game_closed": "Game closed",
   "game_error": "The game closed with an error. You can save diagnostics.",
   "save_confirm": "Include save data?",
-  "save_confirm_body": "This puts all your save data in the export. Include it?",
+  "save_confirm_body": "This report will include all saves from “{profile}”. Attach them?",
   "saved": "Diagnostics saved",
   "saved_body": "The diagnostics file is saved on this device.",
   "busy": "Please wait",
@@ -75,5 +75,8 @@
   "with_rogue": "Included in Roguelike",
   "with_expansion": "Included in the Expansion",
   "collapse": "Show less",
-  "windows_arm_mode": "ARM compatibility mode · The game runs with your Windows user permissions."
+  "windows_arm_mode": "ARM compatibility mode · The game runs with your Windows user permissions.",
+  "base_campaign": "Main campaign",
+  "missing_checkpoint": "The selected profile has no complete checkpoint. Save in the game first or export the report without saves.",
+  "filter_hint": "Whole pixels take priority over filters. At Full HD, a 2× iPad picture is downscaled. F9 and F10 show the active mode."
 }

@@ -86,6 +86,94 @@ import Darwin
         let before = try Data(contentsOf: store.settingsURL)
         do { try store.importIPA(root.appendingPathComponent("wrong-game.ipa")); throw PreviewError.invalid("Wrong game accepted") } catch {}
         try require(try Data(contentsOf: store.settingsURL) == before && store.game() == first, "Failed import changed existing game.")
+        let pristine = try Data(contentsOf: first)
+        try Data([1, 2, 3]).write(to: first)
+        try store.importIPA(root.appendingPathComponent("xml.ipa"))
+        try require(try Data(contentsOf: store.game()) == pristine, "Reimport did not repair the private copy.")
+        let damaged = try FileManager.default.contentsOfDirectory(at: first.deletingLastPathComponent(), includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "damaged" }
+        try require(damaged.count == 1, "Missing reversible copy of the damaged import.")
+        try require(try Data(contentsOf: damaged[0]) == Data([1, 2, 3]), "Damaged copy changed.")
+        for flags: [String: Bool] in [[:], [roguelikeFlag: true], ["--hunter-level1-save": true], ["--zalibas-expansion": true]] {
+            store.settings["mods"] = flags
+            let profile = try selectedProfileDirectory(flags)
+            let slot = store.run.appendingPathComponent("touchHLE_sandbox/" + profile + "/Documents/saves0")
+            try FileManager.default.createDirectory(at: slot, withIntermediateDirectories: true)
+            try Data(profile.utf8).write(to: slot.appendingPathComponent("sv_1"))
+            try store.backup()
+            try store.backup()
+            let files = try FileManager.default.contentsOfDirectory(at: temporary.appendingPathComponent("backups/" + profile), includingPropertiesForKeys: nil)
+            try require(files.count == 1, "Backup rotation or deduplication failed.")
+            let archive = try StaticZIP(files[0])
+            try require(Set(archive.entries.map { $0.name }) == Set(["manifest.json", "guest-data/Documents/saves0/sv_1"]), "Invalid backup contents.")
+            if flags.isEmpty {
+                let fm = FileManager.default, folder = files[0].deletingLastPathComponent()
+                func inventory() throws -> Set<URL> {
+                    Set(try fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil))
+                }
+                // Reuse a matching archive from before per-profile sequence numbers.
+                let unnumbered = folder.appendingPathComponent("HunterIsland-\(UUID().uuidString).zip")
+                try fm.moveItem(at: files[0], to: unnumbered)
+                try store.backup()
+                try require(try inventory() == [unnumbered], "Existing profile backup was not reused.")
+                let manual = folder.appendingPathComponent("HunterIsland-manual.zip")
+                let unassigned = folder.appendingPathComponent(UUID().uuidString + ".zip")
+                try Data([7, 8]).write(to: manual)
+                try Data([9]).write(to: unassigned)
+                // A repacked file has a correct CRC, but is no longer the save named in the manifest.
+                let altered = temporary.appendingPathComponent("changed")
+                let member = "guest-data/Documents/saves0/sv_1"
+                let changed = altered.appendingPathComponent(member)
+                try fm.createDirectory(at: changed.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try Data(repeating: 0x61, count: profile.utf8.count).write(to: changed)
+                _ = try runTool("/usr/bin/zip", ["-q", "-X", "-D", unnumbered.path, member], directory: altered)
+                try store.backup()
+                let repaired = try inventory()
+                try require(repaired.count == 4, "Modified archive hid a changed save.")
+                let extra = slot.appendingPathComponent("empty")
+                try Data().write(to: extra)
+                let overflow = slot.appendingPathComponent("sv_18446744073709551616")
+                try Data([1]).write(to: overflow)
+                try Data(repeating: 0xaa, count: 131103).write(to: slot.appendingPathComponent("sv_1"))
+                try store.backup()
+                let recovered = try fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).filter { !repaired.contains($0) }
+                try require(recovered.count == 1, "Missing private recovery copy.")
+                let recovery = try StaticZIP(recovered[0])
+                guard let entry = recovery.entries.first(where: { $0.name == "manifest.json" }) else {
+                    throw PreviewError.invalid("Missing recovery manifest.")
+                }
+                let raw = try recovery.read(entry, limit: 1 << 20)
+                let info = try JSONSerialization.jsonObject(with: raw) as? [String: Any]
+                try require(info?["kind"] as? String == "private-profile-recovery", "Invalid checkpoint marked transferable.")
+                try fm.removeItem(at: overflow)
+                var previous = try inventory()
+                var created = [URL]()
+                for i in 0..<23 {
+                    try Data([UInt8(i)]).write(to: slot.appendingPathComponent("sv_1"))
+                    try store.backup()
+                    let current = try inventory()
+                    let additions = current.subtracting(previous)
+                    guard additions.count == 1, let latest = additions.first else {
+                        throw PreviewError.invalid("Expected one new automatic backup.")
+                    }
+                    created.append(latest)
+                    // Simulate the clock moving backwards. Only touch the test archive.
+                    let date = Date(timeIntervalSince1970: 1609459200 - Double(i) * 3600)
+                    try fm.setAttributes([.creationDate: date], ofItemAtPath: latest.path)
+                    if i == 0 || i == 9 || i == 22 {
+                        let reopened = try MacStore(root: store.root)
+                        try reopened.backup()
+                        try require(try inventory() == current, "Clock correction created a duplicate after restart.")
+                    }
+                    previous = current
+                }
+                try require(previous == Set(created.suffix(20)).union([manual, unassigned]), "Incorrect backup rotation after clock correction.")
+                try require(try Data(contentsOf: manual) == Data([7, 8]), "Manual ZIP changed.")
+                try require(try Data(contentsOf: unassigned) == Data([9]), "Unassigned ZIP changed.")
+                print("Backup order passed with decreasing timestamps, reopen, reuse and 20-archive rotation.")
+            }
+        }
+        store.settings.removeValue(forKey: "mods")
         for (language, _) in languageChoices {
             let arguments = gameArguments(language: language, device: "ipad", mods: [:])
             let actual = arguments.filter { $0.hasPrefix("--preferred-languages=") }

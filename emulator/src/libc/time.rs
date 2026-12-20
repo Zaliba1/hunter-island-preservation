@@ -500,9 +500,14 @@ fn gettimeofday(
     // Cocos2d computes its per-frame delta with gettimeofday. Keep calendar
     // dates (time(), NSDate) and host save timestamps on the real clock.
     let host = Instant::now();
+    #[cfg(target_os = "android")]
+    let frame_time = env.window.as_ref().map_or_else(SystemTime::now, |w| w.game_clock.frame_time(host));
+    #[cfg(not(target_os = "android"))]
     let game = env.window.as_ref().map_or(host, |w| w.game_clock.at(host));
-    let time = (SystemTime::now() + game.saturating_duration_since(host)
-        - host.saturating_duration_since(game))
+    #[cfg(not(target_os = "android"))]
+    let frame_time = SystemTime::now() + game.saturating_duration_since(host)
+        - host.saturating_duration_since(game);
+    let time = frame_time
         .duration_since(SystemTime::UNIX_EPOCH)
         .unwrap();
 

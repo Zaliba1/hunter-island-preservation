@@ -342,7 +342,7 @@
   "&@Hyren&@La fiamma della lanterna non trema più. Vai sulla riva del lago ghiacciato. Lì potrai seguire le tracce di Cryowyrm.",
   "&@ヒレン&@ランタンの火が落ち着いたね。氷の湖の岸へ行ってごらん。そこでクライオドラゴンの跡をたどれるよ。"
  ],
- "&@Hyren&@Hör auf das Eis. Beim ersten Knacken holt Cryowyrm aus. Jeder zweite Gegnerzug hat doppelte Angriffsstärke. Mit „Runde überspringen“ nimmst du für drei Gegnerzüge Deckung. Überstehe den ersten Ansturm, dann kannst du ihn besiegen.": [
+ "&@Hyren&@Hör auf das Eis. Beim ersten Knacken holt Cryowyrm aus. Jeder zweite Gegnerzug hat doppelte Angriffsstärke. Mit „Zug überspringen“ nimmst du für drei Gegnerzüge Deckung. Überstehe den ersten Ansturm, dann kannst du ihn besiegen.": [
   "&@Hyren&@Listen to the ice. At the first crack, Cryowyrm starts charging. Every other enemy turn has double attack power. Skip a turn for three enemy turns of cover. Survive the first onslaught, then bring it down.",
   "&@Hyren&@Écoute la glace. Au premier craquement, Cryowyrm charge son attaque. Un tour ennemi sur deux, la puissance de son attaque double. Passe ton tour pour te protéger pendant trois tours ennemis. Résiste au premier assaut, puis terrasse-le.",
   "&@Hyren&@Escucha el hielo. Al primer crujido, Cryowyrm empieza a cargar. Un turno enemigo de cada dos tiene el doble de potencia de ataque. Pasa un turno para cubrirte durante tres turnos enemigos. Resiste la primera embestida y luego derrótalo.",
@@ -594,7 +594,7 @@
   "&@Mardu&@Le navi passano indenni il faro di Cardens e poi si incagliano a mezzo miglio dal porto. Sali a bordo, ti faccio vedere dove.",
   "&@マルドゥ&@カルデンの灯台は無事に通り過ぎるのに、港まであと半マイルってところで船が座礁する。乗れよ、場所を見せてやる。"
  ],
- "&@Mardu&@Beim vierten ungedeckten Gegnerzug sinkt unser Kahn. Mit „Runde überspringen“ schützt du ihn für die nächsten drei. Nach sechs Gegnerzügen ist die Besatzung in Sicherheit. Vertreibe dann die übrigen Angreifer.": [
+ "&@Mardu&@Beim vierten ungedeckten Gegnerzug sinkt unser Kahn. Mit „Zug überspringen“ schützt du ihn für die nächsten drei. Nach sechs Gegnerzügen ist die Besatzung in Sicherheit. Vertreibe dann die übrigen Angreifer.": [
   "&@Mardu&@Our barge will sink on the fourth unguarded enemy turn. Skip a turn to protect it for the next three enemy turns. The crew is safe after six. Then drive off the remaining attackers.",
   "&@Mardu&@Au quatrième tour ennemi sans protection, notre chaland coulera. Passe ton tour pour le protéger pendant les trois prochains tours ennemis. Après six tours ennemis, l’équipage sera en sécurité. Repousse alors les derniers assaillants.",
   "&@Mardu&@La barcaza se hundirá en el cuarto turno enemigo sin protección. Pasa un turno para protegerla durante los tres siguientes turnos enemigos. Tras seis turnos enemigos, la tripulación estará a salvo. Entonces expulsa a los atacantes que queden.",
@@ -678,7 +678,7 @@
   "&@Guardia del valico&@Quando il ghiaccio si è sciolto, un Orbling è sbucato dalla camera della brina. Ora ti segue dappertutto.",
   "&@峠の番人&@氷が解けたら、霜の間からキュウドラがはい出してきた。それからずっと君のあとをついてくるんだ。"
  ],
- "&@Reidia&@Hörst du das Geröll? Bei jedem dritten Gegnerzug rutscht ein getroffener Gefährte nach hinten. Ohne Ersatz kostet ihn das 120 TU. Mit „Runde überspringen“ schützt du die Mannschaft für drei Gegnerzüge.": [
+ "&@Reidia&@Hörst du das Geröll? Bei jedem dritten Gegnerzug rutscht ein getroffener Gefährte nach hinten. Ohne Ersatz kostet ihn das 120 TU. Mit „Zug überspringen“ schützt du die Mannschaft für drei Gegnerzüge.": [
   "&@Reidia&@Hear those rocks? Every third enemy turn can push a hit ally into reserve. With no replacement, that ally is delayed by 120 TU instead. Skip a turn to cover the party for three enemy turns.",
   "&@Reidia&@Tu entends les pierres ? Tous les trois tours ennemis, un allié touché peut être repoussé en réserve. Sans remplaçant, son action est retardée de 120 TU. Passe ton tour pour protéger le groupe pendant trois tours ennemis.",
   "&@Reidia&@¿Oyes las rocas? Cada tres turnos enemigos, un aliado golpeado puede pasar a la reserva. Si no hay sustituto, su acción se retrasa 120 TU. Pasa un turno para cubrir al grupo durante tres turnos enemigos.",
@@ -720,7 +720,7 @@
   "&@Reidia&@Se proteggo la trincea, combatterete tra le spore. Se proteggo il sentiero delle radici, dovrete affrontare la frana. Mettersi al riparo funziona su entrambi i percorsi.",
   "&@レイディア&@私が塹壕を守れば、みんなは胞子の中で戦う。私が根の道を守れば、みんなが落石に対処することになる。どちらでも、防御すれば身を守れるよ。"
  ],
- "&@Reidia&@Sieh auf die dunklen Risse in der Rinde. Wenn ein Gegner dort trifft, kosten die Sporen dein Archedion zusätzlich acht Prozent seiner vollen KP. Mit „Runde überspringen“ bringt ihr euch für drei Gegnerzüge in Deckung.": [
+ "&@Reidia&@Sieh auf die dunklen Risse in der Rinde. Wenn ein Gegner dort trifft, kosten die Sporen dein Archedion zusätzlich acht Prozent seiner vollen HP. Mit „Zug überspringen“ bringt ihr euch für drei Gegnerzüge in Deckung.": [
   "&@Reidia&@See the dark cracks in the bark? When an enemy lands a hit there, the spores cost your Arkadion an extra eight percent of its maximum HP. Skip a turn to take cover for three enemy turns.",
   "&@Reidia&@Tu vois ces fissures sombres dans l’écorce ? Quand un ennemi y porte un coup, les spores font perdre à ton Arkadion huit pour cent de ses PV maximum en plus. Passe ton tour pour te mettre à couvert pendant trois tours ennemis.",
   "&@Reidia&@¿Ves las grietas oscuras de la corteza? Cuando un enemigo acierta allí, las esporas le quitan a tu Arkadion un ocho por ciento adicional de sus PS máximos. Pasa un turno para cubrirte durante tres turnos enemigos.",
@@ -993,7 +993,7 @@
   "&@Capofficina&@Il cancello e la piattaforma di prova funzionano. Ora troverai ogni macchina nel suo scomparto.",
   "&@工房長&@門も試験用の足場も動くようになった。これで機械がいる区画をそれぞれ見に行けるぞ。"
  ],
- "&@Werkmeister&@Der vierte ungedeckte Gegnerzug trifft den Werkmeister tödlich. Mit „Runde überspringen“ deckst du ihn für die nächsten drei Gegnerzüge. Besiege die Angreifer, solange er noch steht.": [
+ "&@Werkmeister&@Der vierte ungedeckte Gegnerzug trifft den Werkmeister tödlich. Mit „Zug überspringen“ deckst du ihn für die nächsten drei Gegnerzüge. Besiege die Angreifer, solange er noch steht.": [
   "&@Foreman&@The fourth unguarded enemy turn will kill the foreman. Skip a turn to cover him for the next three enemy turns. Defeat the attackers while he is still standing.",
   "&@Contremaître&@Le quatrième tour ennemi sans protection sera fatal au contremaître. Passe ton tour pour le protéger pendant les trois prochains tours ennemis. Bats les assaillants tant qu’il est encore debout.",
   "&@Capataz&@El cuarto turno enemigo sin protección será mortal para el capataz. Pasa un turno para cubrirlo durante los tres próximos turnos enemigos. Derrota a los atacantes mientras siga en pie.",
@@ -1231,7 +1231,7 @@
   "Roccia panoramica",
   "見晴らし岩"
  ],
- "Ausstehende Orbling in Yelan abholen": [
+ "Offene Orbling-Belohnungen in Yelan abholen": [
   "Collect your unclaimed Orbling rewards in Yelan",
   "Récupérer les Orbling qui t’attendent à Yelan",
   "Recoger los Orbling pendientes en Yelan",
@@ -1329,14 +1329,14 @@
   "Completata · Charles verifica le ricompense consegnate",
   "達成 · チャールズが報酬の受け渡しを確かめる"
  ],
- "Charles’ Monsterpedia": [
+ "Charles’ Enzyklopädie": [
   "Charles’ Encyclopedia",
   "L’Encyclopédie de Charles",
   "La Enciclopedia de Charles",
   "L’Enciclopedia di Charles",
   "チャールズのアルカディオン図鑑"
  ],
- "Charles’ Monsterpedia abgeschlossen.": [
+ "Charles’ Enzyklopädie abgeschlossen.": [
   "Completed · Charles’ Encyclopedia",
   "Terminé · L’Encyclopédie de Charles",
   "Completada · La Enciclopedia de Charles",
@@ -3219,7 +3219,7 @@
   "Dalla torre prendi la strada a est e gira a nord all’incrocio. Segui la curva verso ovest, poi prendi il ramo nord per l’officina. · Piano 3 · Forno fusorio · Superare la prova del forno",
   "塔から東の道に出て、十字路で北へ。西向きのカーブの先で北に曲がると修理工場に着く。 · 第3層 · 溶鉱炉 · 炉の試練を突破する"
  ],
- "Nimm am Turm den östlichen Ausgang. Biege am Kreuzweg nach Norden ab. Folge der Westkurve und nimm den nördlichen Abzweig zum Reparaturwerk. · Etage 4 · Montagehalle · Den Werkmeister an der Presse schützen Der vierte ungedeckte Gegnerzug trifft den Werkmeister tödlich. Mit „Runde überspringen“ deckst du ihn für die nächsten drei Gegnerzüge. Besiege die Angreifer, solange er noch steht.": [
+ "Nimm am Turm den östlichen Ausgang. Biege am Kreuzweg nach Norden ab. Folge der Westkurve und nimm den nördlichen Abzweig zum Reparaturwerk. · Etage 4 · Montagehalle · Den Werkmeister an der Presse schützen. Der vierte ungedeckte Gegnerzug trifft den Werkmeister tödlich. Mit „Zug überspringen“ deckst du ihn für die nächsten drei Gegnerzüge. Besiege die Angreifer, solange er noch steht.": [
   "Take the east road from the Tower. Turn north at the crossroads. Follow the bend west and take the north branch to the repair works. · Floor 4 · Assembly hall · Protect the foreman at the press. The fourth unguarded enemy turn will kill the foreman. Skip a turn to cover him for the next three enemy turns. Defeat the attackers while he is still standing.",
   "Depuis la tour, prends la route de l’est. Tourne au nord au carrefour. Suis le virage vers l’ouest, puis prends au nord vers l’atelier de réparation. · Étage 4 · Atelier de montage · Protéger le contremaître près de la presse. Le quatrième tour ennemi sans protection sera fatal au contremaître. Passe ton tour pour le protéger pendant les trois prochains tours ennemis. Bats les assaillants tant qu’il est encore debout.",
   "Sal de la torre hacia el este y gira al norte en el cruce. Sigue la curva hacia el oeste y toma el ramal norte hacia el taller de reparación. · Planta 4 · Sala de montaje · Proteger al capataz junto a la prensa. El cuarto turno enemigo sin protección será mortal para el capataz. Pasa un turno para cubrirlo durante los tres próximos turnos enemigos. Derrota a los atacantes mientras siga en pie.",
@@ -3303,21 +3303,21 @@
   "Esci da Arborun verso nord. Alla prima tappa gira a est verso il solco di coltivazione. · Far arrivare l’acqua al semenzaio",
   "アルボルンの北口を出て、最初の地点で東に曲がると畑の畝に着く。 · 苗床に水を引く"
  ],
- "Nimm den nördlichen Ausgang von Arborun. Biege an der ersten Wegstation nach Osten zur Pflanzrinne ab. · Wurzelkessel · Den Graben halten Hörst du das Geröll? Bei jedem dritten Gegnerzug rutscht ein getroffener Gefährte nach hinten. Ohne Ersatz kostet ihn das 120 TU. Mit „Runde überspringen“ schützt du die Mannschaft für drei Gegnerzüge.": [
+ "Nimm den nördlichen Ausgang von Arborun. Biege an der ersten Wegstation nach Osten zur Pflanzrinne ab. · Wurzelkessel · Den Graben halten. Hörst du das Geröll? Bei jedem dritten Gegnerzug rutscht ein getroffener Gefährte nach hinten. Ohne Ersatz kostet ihn das 120 TU. Mit „Zug überspringen“ schützt du die Mannschaft für drei Gegnerzüge.": [
   "Leave Arborun to the north. At the first stop turn east to the planting furrow. · Root hollow · Hold the trench. Hear those rocks? Every third enemy turn can push a hit ally into reserve. With no replacement, that ally is delayed by 120 TU instead. Skip a turn to cover the party for three enemy turns.",
   "Sors d’Arborun par le nord. À la première halte, tourne à l’est vers le sillon de plantation. · Creux des racines · Défendre la tranchée. Tu entends les pierres ? Tous les trois tours ennemis, un allié touché peut être repoussé en réserve. Sans remplaçant, son action est retardée de 120 TU. Passe ton tour pour protéger le groupe pendant trois tours ennemis.",
   "Sal de Arborun hacia el norte. En la primera parada gira al este hacia el surco de cultivo. · Hondonada de las raíces · Defender la zanja. ¿Oyes las rocas? Cada tres turnos enemigos, un aliado golpeado puede pasar a la reserva. Si no hay sustituto, su acción se retrasa 120 TU. Pasa un turno para cubrir al grupo durante tres turnos enemigos.",
   "Esci da Arborun verso nord. Alla prima tappa gira a est verso il solco di coltivazione. · Conca delle radici · Difendere il fossato. Senti le pietre? Ogni tre turni nemici, un alleato colpito può finire in riserva. Se non ha sostituti, la sua azione viene ritardata di 120 TU. Salta un turno per proteggere il gruppo per tre turni nemici.",
   "アルボルンの北口を出て、最初の地点で東に曲がると畑の畝に着く。 · 根のくぼ地 · 溝を守り抜く。石の音が聞こえる？ 敵の行動3回ごとに、攻撃された仲間が控えに押し出されるよ。交代要員がいなければ、その仲間の行動が120 TU遅れる。味方の手番をパスすれば、敵の行動3回分は守れるよ。"
  ],
- "Nimm den nördlichen Ausgang von Arborun. Biege an der ersten Wegstation nach Osten zur Pflanzrinne ab. · Wurzelkessel · Die kranken Wurzeln erreichen Sieh auf die dunklen Risse in der Rinde. Wenn ein Gegner dort trifft, kosten die Sporen dein Archedion zusätzlich acht Prozent seiner vollen KP. Mit „Runde überspringen“ bringt ihr euch für drei Gegnerzüge in Deckung.": [
+ "Nimm den nördlichen Ausgang von Arborun. Biege an der ersten Wegstation nach Osten zur Pflanzrinne ab. · Wurzelkessel · Die kranken Wurzeln erreichen. Sieh auf die dunklen Risse in der Rinde. Wenn ein Gegner dort trifft, kosten die Sporen dein Archedion zusätzlich acht Prozent seiner vollen HP. Mit „Zug überspringen“ bringt ihr euch für drei Gegnerzüge in Deckung.": [
   "Leave Arborun to the north. At the first stop turn east to the planting furrow. · Root hollow · Reach the diseased roots. See the dark cracks in the bark? When an enemy lands a hit there, the spores cost your Arkadion an extra eight percent of its maximum HP. Skip a turn to take cover for three enemy turns.",
   "Sors d’Arborun par le nord. À la première halte, tourne à l’est vers le sillon de plantation. · Creux des racines · Atteindre les racines malades. Tu vois ces fissures sombres dans l’écorce ? Quand un ennemi y porte un coup, les spores font perdre à ton Arkadion huit pour cent de ses PV maximum en plus. Passe ton tour pour te mettre à couvert pendant trois tours ennemis.",
   "Sal de Arborun hacia el norte. En la primera parada gira al este hacia el surco de cultivo. · Hondonada de las raíces · Llegar a las raíces enfermas. ¿Ves las grietas oscuras de la corteza? Cuando un enemigo acierta allí, las esporas le quitan a tu Arkadion un ocho por ciento adicional de sus PS máximos. Pasa un turno para cubrirte durante tres turnos enemigos.",
   "Esci da Arborun verso nord. Alla prima tappa gira a est verso il solco di coltivazione. · Conca delle radici · Raggiungere le radici malate. Vedi quelle crepe scure nella corteccia? Quando un nemico colpisce lì, il tuo Arkadion perde anche l’otto per cento dei suoi PS massimi per le spore. Salta un turno per ripararti per tre turni nemici.",
   "アルボルンの北口を出て、最初の地点で東に曲がると畑の畝に着く。 · 根のくぼ地 · 病んだ根にたどり着く。樹皮の黒い裂け目を見て。あそこで敵の攻撃を受けると、胞子でさらに最大HPの8％を失うよ。味方の手番をパスすれば、敵の行動3回分は身を守れる。"
  ],
- "Nimm den nördlichen Ausgang von Arborun. Biege an der ersten Wegstation nach Osten zur Pflanzrinne ab. · Wurzelkessel · Mit Reidia den offenen Zugang verteidigen Sichere ich den Graben, kämpft ihr bei den Sporen. Sichere ich den Wurzelpfad, müsst ihr das Geröll abfangen. Die Deckung schützt euch auf beiden Wegen.": [
+ "Nimm den nördlichen Ausgang von Arborun. Biege an der ersten Wegstation nach Osten zur Pflanzrinne ab. · Wurzelkessel · Mit Reidia den offenen Zugang verteidigen. Sichere ich den Graben, kämpft ihr bei den Sporen. Sichere ich den Wurzelpfad, müsst ihr das Geröll abfangen. Die Deckung schützt euch auf beiden Wegen.": [
   "Leave Arborun to the north. At the first stop turn east to the planting furrow. · Root hollow · Defend the open approach with Reidia. If I secure the trench, you’ll fight among the spores. If I secure the root path, you’ll face falling rocks. Taking cover works on either route.",
   "Sors d’Arborun par le nord. À la première halte, tourne à l’est vers le sillon de plantation. · Creux des racines · Défendre le passage ouvert avec Reidia. Si je garde la tranchée, vous combattrez parmi les spores. Si je garde le sentier des racines, il faudra affronter les éboulis. Vous mettre à couvert vous protégera dans les deux cas.",
   "Sal de Arborun hacia el norte. En la primera parada gira al este hacia el surco de cultivo. · Hondonada de las raíces · Defender el paso abierto junto a Reidia. Si aseguro la trinchera, lucharéis entre las esporas. Si aseguro el sendero de las raíces, tendréis que afrontar el desprendimiento. Cubrirse funciona en ambas rutas.",
@@ -3800,7 +3800,7 @@
   "Esci da Darandal verso est. A entrambi i bivi tieni la direzione est e segui la costa fino alla barriera esterna. · Guidare la nave oltre la prima boa",
   "ダランダルを東に出よう。二つの分岐でどちらも東を選び、海沿いの道を外礁まで進む。 · 最初の浮標を通り過ぎるまで船を誘導する"
  ],
- "Verlasse Darandal nach Osten. Halte dich an beiden Abzweigen östlich und folge dem Küstenweg bis zum Außenriff. · Den Schleppkahn für sechs Gegneraktionen decken Beim vierten ungedeckten Gegnerzug sinkt unser Kahn. Mit „Runde überspringen“ schützt du ihn für die nächsten drei. Nach sechs Gegnerzügen ist die Besatzung in Sicherheit. Vertreibe dann die übrigen Angreifer.": [
+ "Verlasse Darandal nach Osten. Halte dich an beiden Abzweigen östlich und folge dem Küstenweg bis zum Außenriff. · Den Schleppkahn für sechs Gegneraktionen decken. Beim vierten ungedeckten Gegnerzug sinkt unser Kahn. Mit „Zug überspringen“ schützt du ihn für die nächsten drei. Nach sechs Gegnerzügen ist die Besatzung in Sicherheit. Vertreibe dann die übrigen Angreifer.": [
   "Leave Darandal to the east. Keep east at both forks and follow the coast road to the outer reef. · Protect the barge for six enemy actions. Our barge will sink on the fourth unguarded enemy turn. Skip a turn to protect it for the next three enemy turns. The crew is safe after six. Then drive off the remaining attackers.",
   "Sors de Darandal par l’est. Aux deux bifurcations, prends à l’est et suis la côte jusqu’au récif extérieur. · Protéger la barge pendant six tours ennemis. Au quatrième tour ennemi sans protection, notre chaland coulera. Passe ton tour pour le protéger pendant les trois prochains tours ennemis. Après six tours ennemis, l’équipage sera en sécurité. Repousse alors les derniers assaillants.",
   "Sal de Darandal hacia el este. Sigue al este en ambos cruces y recorre la costa hasta el arrecife exterior. · Proteger la barcaza durante seis turnos enemigos. La barcaza se hundirá en el cuarto turno enemigo sin protección. Pasa un turno para protegerla durante los tres siguientes turnos enemigos. Tras seis turnos enemigos, la tripulación estará a salvo. Entonces expulsa a los atacantes que queden.",
@@ -3996,7 +3996,7 @@
   "Esci da Yelan verso ovest. Al limite delle nevi svolta a nord e al bivio successivo prendi la strada a nord verso il sentiero delle guardie. · Piano 2 · Sorgente · Accendere la stufa con la legna",
   "イェランを西に出て、雪の境で北へ。次の分岐でも北に進むと衛兵の小道に着く。 · 第2層 · 泉 · 薪をくべてストーブに火を入れる"
  ],
- "Verlasse Yelan nach Westen. Biege an der Schneegrenze nach Norden ab und nimm an der nächsten Gabelung den nördlichen Weg zum Wärterpfad. · Etage 4 · Wächterkammer · Den Schutzwechsel der Wächter überwinden Siehst du den Reif auf dem ersten Wächter? Sein Schild lässt nur ein Drittel der Angriffsstärke durch. Nach deinem zweiten Zug springt es auf den zweiten Wächter, nach deinem vierten auf den dritten. Ziele auf einen ungeschützten Wächter.": [
+ "Verlasse Yelan nach Westen. Biege an der Schneegrenze nach Norden ab und nimm an der nächsten Gabelung den nördlichen Weg zum Wärterpfad. · Etage 4 · Wächterkammer · Den Schutzwechsel der Wächter überwinden. Siehst du den Reif auf dem ersten Wächter? Sein Schild lässt nur ein Drittel der Angriffsstärke durch. Nach deinem zweiten Zug springt es auf den zweiten Wächter, nach deinem vierten auf den dritten. Ziele auf einen ungeschützten Wächter.": [
   "Leave Yelan to the west. Turn north at the snow line and take the north branch at the next fork to reach the guard trail. · Floor 4 · Guardian’s chamber · Overcome the guardians’ shifting shield. See the frost on the first guardian? Its shield lets only a third of your attack power through. After your second action it moves to the second guardian, and after your fourth to the third. Aim for an unshielded guardian.",
   "Sors de Yelan par l’ouest. À la limite des neiges, tourne au nord. À la bifurcation suivante, prends au nord vers le sentier des gardes. · Étage 4 · Chambre du gardien · Déjouer le bouclier qui passe d’un gardien à l’autre. Tu vois le givre sur le premier gardien ? Son bouclier ne laisse passer qu’un tiers de la puissance de tes attaques. Après ta deuxième action, il passe au deuxième gardien. Après la quatrième, au troisième. Vise un gardien sans bouclier.",
   "Sal de Yelan al oeste. Gira al norte en el límite de la nieve y en el siguiente cruce toma el ramal norte hacia el sendero de la guardia. · Planta 4 · Cámara del guardián · Superar el escudo que cambia de guardián. ¿Ves la escarcha del primer guardián? Su escudo solo deja pasar un tercio de la potencia del ataque. Tras tu segunda acción pasará al segundo guardián, y tras la cuarta, al tercero. Apunta a uno sin escudo.",
@@ -4024,7 +4024,7 @@
   "Esci da Yelan verso ovest. Al limite delle nevi svolta a nord e al bivio successivo prendi la strada a nord verso il sentiero delle guardie. · Piano 6 · Camera della brina · Sconfiggere la sentinella del gelo",
   "イェランを西に出て、雪の境で北へ。次の分岐でも北に進むと衛兵の小道に着く。 · 第6層 · 霜の間 · 霜の番人を倒す"
  ],
- "Verlasse Yelan nach Westen. Biege an der Schneegrenze nach Norden ab und nimm an der nächsten Gabelung den nördlichen Weg zum Wärterpfad. · Etage 7 · Eissee · Den geladenen Angriff des Wächters überstehen Hör auf das Eis. Beim ersten Knacken holt Cryowyrm aus. Jeder zweite Gegnerzug hat doppelte Angriffsstärke. Mit „Runde überspringen“ nimmst du für drei Gegnerzüge Deckung. Überstehe den ersten Ansturm, dann kannst du ihn besiegen.": [
+ "Verlasse Yelan nach Westen. Biege an der Schneegrenze nach Norden ab und nimm an der nächsten Gabelung den nördlichen Weg zum Wärterpfad. · Etage 7 · Eissee · Den geladenen Angriff des Wächters überstehen. Hör auf das Eis. Beim ersten Knacken holt Cryowyrm aus. Jeder zweite Gegnerzug hat doppelte Angriffsstärke. Mit „Zug überspringen“ nimmst du für drei Gegnerzüge Deckung. Überstehe den ersten Ansturm, dann kannst du ihn besiegen.": [
   "Leave Yelan to the west. Turn north at the snow line and take the north branch at the next fork to reach the guard trail. · Floor 7 · Ice Lake · Survive the guardian’s charged attack. Listen to the ice. At the first crack, Cryowyrm starts charging. Every other enemy turn has double attack power. Skip a turn for three enemy turns of cover. Survive the first onslaught, then bring it down.",
   "Sors de Yelan par l’ouest. À la limite des neiges, tourne au nord. À la bifurcation suivante, prends au nord vers le sentier des gardes. · Étage 7 · Lac gelé · Survivre à l’attaque chargée du gardien. Écoute la glace. Au premier craquement, Cryowyrm charge son attaque. Un tour ennemi sur deux, la puissance de son attaque double. Passe ton tour pour te protéger pendant trois tours ennemis. Résiste au premier assaut, puis terrasse-le.",
   "Sal de Yelan al oeste. Gira al norte en el límite de la nieve y en el siguiente cruce toma el ramal norte hacia el sendero de la guardia. · Planta 7 · Lago helado · Sobrevivir al ataque cargado del guardián. Escucha el hielo. Al primer crujido, Cryowyrm empieza a cargar. Un turno enemigo de cada dos tiene el doble de potencia de ataque. Pasa un turno para cubrirte durante tres turnos enemigos. Resiste la primera embestida y luego derrótalo.",

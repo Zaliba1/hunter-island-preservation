@@ -66,6 +66,11 @@ pub struct Options {
     pub diagnostic_taps: Vec<DiagnosticTap>,
     /// Opt-in guest test control via a bounded file in the emulator temp dir.
     pub live_test_taps: bool,
+    // Shared between the game and UIKit paths so the same test tap cannot be
+    // accepted twice when a modal sheet stops or restarts EAGL presentation.
+    pub(crate) last_live_tap: Option<u64>,
+    pub(crate) last_test_present: Option<std::time::Instant>,
+    pub(crate) modal_test_taps: usize,
     /// Nonstandard compatibility for legacy games that send NSNumber's
     /// unsignedIntValue to a numeric NSString. Disabled for normal iOS behavior.
     pub legacy_string_unsigned_int: bool,
@@ -127,6 +132,9 @@ impl Default for Options {
             capture_frames: false,
             diagnostic_taps: Vec::new(),
             live_test_taps: false,
+            last_live_tap: None,
+            last_test_present: None,
+            modal_test_taps: 0,
             legacy_string_unsigned_int: false,
             legacy_deferred_texture_deletes: false,
             hunter_hd_textures: false,
@@ -485,6 +493,22 @@ pub struct DiagnosticTap {
     pub x: f32,
     pub y: f32,
 }
+impl Options {
+    pub(crate) fn new_live_tap(&mut self) -> Option<DiagnosticTap> {
+        if !self.live_test_taps || self.diagnostic_taps.len() + self.modal_test_taps >= 64 {
+            return None;
+        }
+        let mut text = String::new();
+        std::fs::File::open("temp/live-test-tap.txt").ok()?
+            .take(129).read_to_string(&mut text).ok()?;
+        if text.len() > 128 { return None; }
+        let tap = parse_diagnostic_tap(text.trim()).ok()?;
+        if self.last_live_tap == Some(tap.frame) { return None; }
+        self.last_live_tap = Some(tap.frame);
+        Some(tap)
+    }
+}
+
 pub(crate) fn parse_diagnostic_tap(value: &str) -> Result<DiagnosticTap, String> {
     let parts: Vec<_> = value.split(',').collect();
     if parts.len() != 3 {

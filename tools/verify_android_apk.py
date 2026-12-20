@@ -8,6 +8,7 @@ parser.add_argument('--apk',type=Path,required=True)
 parser.add_argument('--sdk-root',type=Path,required=True)
 parser.add_argument('--java-home',type=Path,required=True)
 parser.add_argument('--out',type=Path,required=True)
+parser.add_argument('--isolated-test',action='store_true')
 args=parser.parse_args()
 source=Path(__file__).resolve().parents[1]
 sdk=args.sdk_root.resolve()
@@ -19,7 +20,9 @@ verify=subprocess.run([str(buildtools/'apksigner.bat'),'verify','--verbose','--p
 assert 'CN=Hunter Island Preview' in verify.stdout
 align=subprocess.run([str(buildtools/'zipalign.exe'),'-c','-P','16','4',str(apk)],capture_output=True,text=True,check=True)
 badging=subprocess.check_output([str(buildtools/'aapt2.exe'),'dump','badging',str(apk)],text=True,errors='replace')
-assert "package: name='org.hunterislandpreservation.android'" in badging
+app_id='org.hunterislandpreservation.android'+('.localtest' if args.isolated_test else '')
+assert f"package: name='{app_id}'" in badging
+if args.isolated_test:assert 'Local test' in badging
 assert ("minSdkVersion:'26'" in badging or "sdkVersion:'26'" in badging) and "targetSdkVersion:'35'" in badging
 assert 'android.permission.INTERNET' not in badging and 'android.permission.READ_EXTERNAL_STORAGE' not in badging and 'android.permission.WRITE_EXTERNAL_STORAGE' not in badging
 markers=[os.environ.get('USERNAME',''),os.environ.get('USERPROFILE','')]
@@ -65,7 +68,7 @@ with zipfile.ZipFile(apk) as archive:
  assert ("versionCode='" + str(expected_code) + "'") in badging
  assert archive.getinfo('assets/preservation-notices/licenses/GPL-3.0.txt').file_size>30000
 entries=len(zipfile.ZipFile(apk).infolist())
-report=dict(version=version,application_id='org.hunterislandpreservation.android',min_android_api=26,target_android_api=35,
+report=dict(version=version,application_id=app_id,min_android_api=26,target_android_api=35,
  native_libraries=runtime,signature_verified=True,signature_generic_project_identity=True,apk_16k_alignment_verified=True,
  elf_16k_load_alignment_verified=True,no_internet_or_broad_storage_permission=True,known_private_markers_found=False,
  no_ipa_saves_or_private_signing_key_bundled=True,assets_materialized_and_guest_hashes_verified=True,
@@ -73,7 +76,8 @@ report=dict(version=version,application_id='org.hunterislandpreservation.android
  device_install_tested=False,device_game_start_tested=False,device_render_audio_touch_tested=False,
  scope='Static signature, alignment, permission, asset and known-private-marker checks. Physical-device runtime remains unverified.')
 out=args.out.resolve();out.mkdir(parents=True,exist_ok=True)
-dest=out/f'HunterIsland-Android-arm64-{version}.apk'
+suffix='-localtest' if args.isolated_test else ''
+dest=out/f'HunterIsland-Android-arm64-{version}{suffix}.apk'
 if dest!=apk:shutil.copyfile(apk,dest)
 report['apk_sha256']=hashlib.sha256(dest.read_bytes()).hexdigest()
 (out/'checks.json').write_text(json.dumps(report,indent=2)+'\n')

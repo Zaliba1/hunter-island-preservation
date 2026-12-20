@@ -143,25 +143,24 @@ pub fn CFBundleCopyPreferredLocalizationsFromArray(
     // Check if the user's preferred languages are in loc_array
     let loc_count: NSUInteger = msg![env; loc_array count];
     let pref_loc_count: NSUInteger = msg![env; preferred_languages count];
-    for loc_index in 0..loc_count {
-        let loc: id = msg![env; loc_array objectAtIndex:loc_index];
-        for pref_loc_index in 0..pref_loc_count {
-            let pref_loc: id = msg![env; preferred_languages objectAtIndex:pref_loc_index];
-            let equal: bool = msg![env; loc isEqualToString:pref_loc];
-            if equal {
-                // If one of them is, add it to the array
-                result.push(loc);
-                retain(env, loc);
-                break;
-            }
-        }
-    }
-
     if loc_count > 0 {
-        // Add the first element as fallback
-        let first_loc: id = msg![env; loc_array objectAtIndex:(0 as NSUInteger)];
-        result.push(first_loc);
-        retain(env, first_loc);
+        let mut available = Vec::new();
+        let mut ids = Vec::new();
+        for index in 0..loc_count {
+            let item: id = msg![env; loc_array objectAtIndex:index];
+            ids.push(item);
+            available.push(ns_string::to_rust_string(env, item).into_owned());
+        }
+        let mut preferred = Vec::new();
+        for index in 0..pref_loc_count {
+            let item: id = msg![env; preferred_languages objectAtIndex:index];
+            preferred.push(ns_string::to_rust_string(env, item).into_owned());
+        }
+        for index in crate::bundle::language_order(&available, &preferred) {
+            let loc = ids[index];
+            retain(env, loc);
+            result.push(loc);
+        }
     } else {
         // Behaviour was verified on macOS
         let en_loc = ns_string::get_static_str(env, "en");

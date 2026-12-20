@@ -445,8 +445,6 @@ pub struct Window {
     /// terminate).
     high_priority_event: Option<Event>,
     enable_event_polling: bool,
-    #[cfg(target_os = "android")]
-    pub(crate) android_suspended_time: Duration,
     #[cfg(target_os = "macos")]
     max_height: u32,
     #[cfg(target_os = "macos")]
@@ -625,8 +623,6 @@ impl Window {
             last_polled: Instant::now() - Duration::from_secs(1),
             high_priority_event: None,
             enable_event_polling: true,
-            #[cfg(target_os = "android")]
-            android_suspended_time: Duration::ZERO,
             #[cfg(target_os = "macos")]
             max_height,
             #[cfg(target_os = "macos")]
@@ -668,7 +664,7 @@ impl Window {
         }
         window.internal_gl_ins = Some(gl_ins);
         #[cfg(target_os = "android")]
-        if options.upscale == UpscaleMode::Anime4K {
+        if options.upscale != UpscaleMode::Bilinear {
             match crate::gles::android_composite::CompositeFilter::new(&window) {
                 Ok(filter) => window.composite_filter = Some(filter),
                 Err(error) => { log!("Android compositor filter unavailable: {error}"); }
@@ -1181,6 +1177,7 @@ impl Window {
                         "fit"
                     };
                     log!("Fullscreen scaling mode: {mode}");
+                    self.notice = Some((Instant::now() + Duration::from_secs(2), FrameNotice::Filter));
                     continue;
                 }
                 E::KeyDown {
@@ -1287,7 +1284,7 @@ impl Window {
                 sdl2_sys::SDL_HasEvent(event_type as u32) == sdl2_sys::SDL_bool::SDL_TRUE
             },
         );
-        self.android_suspended_time += self.game_clock.at(Instant::now()) - self.game_clock.at(started);
+        self.game_clock.resume(started, Instant::now());
         self.enable_event_polling = resume == AndroidResume::Foreground;
         resume
     }

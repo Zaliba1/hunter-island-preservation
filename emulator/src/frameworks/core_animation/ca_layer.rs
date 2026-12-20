@@ -45,6 +45,7 @@ pub(super) struct CALayerHostObject {
     pub(super) anchor_point: CGPoint,
     pub(super) affine_transform: CGAffineTransform,
     pub(super) hidden: bool,
+    pub(super) masks_to_bounds: bool,
     pub(super) opaque: bool,
     pub(super) opacity: f32,
     pub(super) background_color: Option<CGColorHostObject>,
@@ -126,6 +127,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         anchor_point: CGPoint { x: 0.5, y: 0.5 },
         affine_transform: CGAffineTransformIdentity,
         hidden: false,
+        masks_to_bounds: false,
         opaque: false,
         opacity: 1.0,
         background_color: None, // transparency
@@ -358,6 +360,13 @@ pub const CLASSES: ClassExports = objc_classes! {
         let hidden: id = msg_class![env; NSNumber numberWithBool:hidden];
         add_default_implied_basic_animation(env, this, "hidden", old_hidden, hidden);
     }
+}
+
+- (bool)masksToBounds {
+    env.objc.borrow::<CALayerHostObject>(this).masks_to_bounds
+}
+- (())setMasksToBounds:(bool)clips {
+    env.objc.borrow_mut::<CALayerHostObject>(this).masks_to_bounds = clips;
 }
 
 - (bool)isOpaque {

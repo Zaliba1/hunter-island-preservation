@@ -39,6 +39,11 @@ impl State {
     }
 }
 
+/// Compare an already decoded nib placeholder without loading a second image.
+pub(super) fn has_resource_name(env: &Environment, image: id, name: &str) -> bool {
+    image != nil && State::get(env).cached_images.get(name) == Some(&image)
+}
+
 struct UIImageHostObject {
     cg_image: CGImageRef,
     oriented_image: CGImageRef,

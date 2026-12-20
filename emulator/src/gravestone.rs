@@ -6,12 +6,12 @@ use std::collections::BTreeMap;
 pub(crate) const JOIN: &str = "DestroyOnPickup.GravestoneJoin";
 pub(crate) const TOTEM: &str = "DestroyOnPickup.GravestoneTotem";
 pub(crate) const PROMPTS: [(&str, &str); 6] = [
-    ("en", "Monsterpedia 1–360. Add a rank for 1–353, e.g. 123S."),
-    ("de", "Monsterpedia 1–360. Bei 1–353 geht auch ein Rang, z. B. 123S."),
-    ("fr", "Encyclopédie 1–360. De 1 à 353, ajoute un rang, par ex. 123S."),
-    ("es", "Enciclopedia 1–360. Del 1 al 353 puedes añadir un rango, como 123S."),
-    ("it", "Enciclopedia 1–360. Da 1 a 353 puoi aggiungere un grado, ad es. 123S."),
-    ("ja", "図鑑番号1～360。1～353にはランクも指定できます（例：123S）。"),
+    ("en", "Enter a Monsterpedia number from 1 to 360. For 1 to 353 you can add a rank, e.g. 123S."),
+    ("de", "Gib eine Nummer von 1 bis 360 aus der Enzyklopädie ein. Bei 1 bis 353 kannst du einen Rang anhängen, z. B. 123S."),
+    ("fr", "Entre un numéro de 1 à 360 de l'encyclopédie. De 1 à 353, tu peux ajouter un rang, par exemple 123S."),
+    ("es", "Escribe un número de la enciclopedia del 1 al 360. Del 1 al 353 puedes añadir un rango, como 123S."),
+    ("it", "Inserisci un numero dell'enciclopedia da 1 a 360. Da 1 a 353 puoi aggiungere un grado, ad es. 123S."),
+    ("ja", "図鑑番号は1から360まで。1から353まではランクも指定できます（例：123S）。"),
 ];
 
 fn dict<const N: usize>(entries: [(&str, Value); N]) -> Value {

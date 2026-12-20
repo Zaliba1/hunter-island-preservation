@@ -95,6 +95,22 @@ pub(crate) struct Overworld {
     cells: BTreeSet<u16>,
 }
 
+/// A shortcut for a previously validated, unchanged save property only. The
+/// Arc owns the exact immutable coverage (two maps can have the same size).
+pub(crate) struct KnownVisits {
+    pub map: std::sync::Arc<Overworld>,
+    pub save: u32,
+    pub raw: String,
+    pub tiles: BTreeSet<u16>,
+}
+
+impl KnownVisits {
+    pub fn covers(&self, map: &std::sync::Arc<Overworld>, save: u32, raw: &str, visited: &[u16]) -> bool {
+        self.save == save && std::sync::Arc::ptr_eq(&self.map, map)
+            && self.raw == raw && visited.iter().all(|tile| self.tiles.contains(tile))
+    }
+}
+
 pub(crate) fn cell(x: i32, y: i32) -> Option<u16> {
     ((0..MAP_WIDTH).contains(&x) && (0..MAP_HEIGHT).contains(&y))
         .then(|| (y * MAP_WIDTH + x) as u16)
@@ -163,6 +179,77 @@ pub(crate) fn movement_cells(previous: Option<u16>, current: u16) -> Vec<u16> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Arc;
+
+    #[test]
+    fn known_visits_match_full_discovery_across_all_small_maps() {
+        let set = |bits: u16| (0u16..3).filter(|i| bits & (1 << i) != 0).collect::<BTreeSet<_>>();
+        let (mut sequences, mut hits) = (0, 0);
+        for before in 0..8 {
+            for goal in 0..4 {
+                for complete in [true, false] {
+                    for map_bits in 1..8 {
+                        let map = Arc::new(Overworld { cells: set(map_bits) });
+                        for first in 0..8 {
+                            let mut p = Progress { tiles: set(before), tile_goal: goal, map_complete: complete, ..Default::default() };
+                            p.discover(&map, set(first));
+                            let raw = serde_json::to_string(&p).unwrap();
+                            let memo = KnownVisits { save: 17, map: map.clone(), raw: raw.clone(), tiles: p.tiles.clone() };
+                            for second in 0..8 {
+                                let next: Vec<_> = set(second).into_iter().collect();
+                                let mut reference = Progress::decode(&raw).unwrap();
+                                let changed = reference.discover(&map, next.iter().copied());
+                                let hit = memo.covers(&map, 17, &raw, &next);
+                                if hit {
+                                    assert!(!changed);
+                                    assert_eq!(p.map_complete, reference.map_complete);
+                                    assert_eq!(raw, serde_json::to_string(&reference).unwrap());
+                                    hits += 1;
+                                }
+                                sequences += 1;
+                            }
+                            assert!(!memo.covers(&map, 18, &raw, &[]));
+                            let other = Arc::new(Overworld { cells: set(map_bits) });
+                            assert!(!memo.covers(&other, 17, &raw, &[]));
+                            p.arena_result("rival", true, true);
+                            assert!(!memo.covers(&map, 17, &serde_json::to_string(&p).unwrap(), &[]));
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!((sequences, hits), (28672, 10136));
+    }
+
+    #[test]
+    fn measure_revisits_in_isolation() {
+        let Some(out) = std::env::var_os("HI_QA_VISIT_TIMINGS") else { return };
+        use std::{hint::black_box, time::Instant};
+        let map = Arc::new(Overworld { cells: (0..2983).collect() });
+        let mut results = Vec::new();
+        for n in [12u16, 2982, 2983] {
+            let mut p = Progress::default();
+            p.discover(&map, 0..n);
+            let raw = serde_json::to_string(&p).unwrap();
+            let memo = KnownVisits { map: map.clone(), save: 12, raw: raw.clone(), tiles: p.tiles };
+            for round in 0..5 {
+                let mut row = vec![n as u64, round];
+                for fast in [false, true] {
+                    let start = Instant::now();
+                    for index in 0u16..300 {
+                        let sample = black_box(raw.clone());
+                        let steps = [index % (n - 1), index % (n - 1) + 1];
+                        if fast && memo.covers(&map, 12, &sample, &steps) { continue; }
+                        let mut reference = Progress::decode(&sample).unwrap();
+                        assert!(!black_box(reference.discover(&map, steps)));
+                    }
+                    row.push(start.elapsed().as_nanos() as u64);
+                }
+                results.push(row);
+            }
+        }
+        std::fs::write(out, serde_json::to_vec(&results).unwrap()).unwrap();
+    }
 
     #[test]
     fn coverage_includes_both_islands_and_stops_at_unreachable_cells() {

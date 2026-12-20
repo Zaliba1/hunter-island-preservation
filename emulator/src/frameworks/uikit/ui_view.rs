@@ -491,6 +491,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     () = msg![env; this setBackgroundColor:bg_color];
     () = msg![env; this setTag:tag];
     () = msg![env; this setMultipleTouchEnabled:multi_touch_enabled];
+    let key = get_static_str(env, "UIClipsToBounds");
+    let has_clipping: bool = msg![env; coder containsValueForKey:key];
+    if has_clipping {
+        let clips: bool = msg![env; coder decodeBoolForKey:key];
+        () = msg![env; this setClipsToBounds:clips];
+    }
     let key = get_static_str(env, "UIUserInteractionDisabled");
     let disabled: bool = msg![env; coder decodeBoolForKey:key];
     () = msg![env; this setUserInteractionEnabled:(!disabled)];
@@ -764,8 +770,13 @@ pub const CLASSES: ClassExports = objc_classes! {
     msg![env; layer setHidden:hidden]
 }
 
+- (bool)clipsToBounds {
+    let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
+    msg![env; layer masksToBounds]
+}
 - (())setClipsToBounds:(bool)clips {
-    todo_objc_setter!(this, clips);
+    let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
+    msg![env; layer setMasksToBounds:clips]
 }
 
 - (bool)isOpaque {

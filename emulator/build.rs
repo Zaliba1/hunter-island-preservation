@@ -28,6 +28,10 @@ pub fn main() {
     hardmode.compile("hunter_ai_runtime");
     rerun_if_changed(&quickjs);
     rerun_if_changed(&package_root.join("src/hunter_ai_runtime.c"));
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("android") {
+        cc::Build::new().file("src/android_save_paths.c").compile("hunter_android_paths");
+        rerun_if_changed(&package_root.join("src/android_save_paths.c"));
+    }
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         cc::Build::new().file("src/window_caption.m").compile("hunter_window_caption");
         println!("cargo:rustc-link-lib=framework=AppKit");

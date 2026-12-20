@@ -8,12 +8,12 @@
   "language_hint": "S’applique au lanceur tout de suite et au jeu à son démarrage.",
   "expansion": "Zalibas Expansion",
   "hd_textures": "Graphismes HD locaux",
-  "render_2x": "2× GPU",
+  "render_2x": "Doubler la résolution interne (4× plus de pixels)",
   "mods": "Mods facultatifs",
   "gravestone": "Codes de la stèle d’Orlen (encyclopédie, 1 à 360)",
   "roguelike": "Roguelike (campagne séparée, Hardmode V6)",
   "xp_share": "Multi Exp (jusqu’à 25 % pour la réserve)",
-  "rare": "Dragons de départ rares plus fréquents (5 % par combat sauvage)",
+  "rare": "Dragons de départ sur leurs quatre cases (5 % par combat sauvage)",
   "exchange": "Échanger de l’argent contre de l’or (50:1)",
   "arena": "Passer l’attente de 12 h dans l’arène",
   "full": "Collection complète et ressources (copie séparée)",
@@ -38,7 +38,7 @@
   "game_closed": "Jeu fermé",
   "game_error": "Le jeu s’est arrêté sur une erreur. Vous pouvez enregistrer un diagnostic.",
   "save_confirm": "Inclure les sauvegardes ?",
-  "save_confirm_body": "L’export contiendra toutes vos sauvegardes. Les inclure ?",
+  "save_confirm_body": "Le rapport contiendra toutes les sauvegardes de « {profile} ». Voulez-vous les joindre ?",
   "saved": "Diagnostic enregistré",
   "saved_body": "Le diagnostic est enregistré sur cet appareil.",
   "busy": "Veuillez patienter",
@@ -75,5 +75,8 @@
   "with_rogue": "Inclus dans Roguelike",
   "with_expansion": "Inclus dans l’extension",
   "collapse": "Afficher moins",
-  "windows_arm_mode": "Mode de compatibilité ARM · Le jeu utilise les autorisations de votre compte Windows."
+  "windows_arm_mode": "Mode de compatibilité ARM · Le jeu utilise les autorisations de votre compte Windows.",
+  "base_campaign": "Campagne principale",
+  "missing_checkpoint": "Le profil sélectionné ne contient aucun point de sauvegarde complet. Sauvegardez dans le jeu ou exportez le rapport sans sauvegarde.",
+  "filter_hint": "La mise à l’échelle entière est prioritaire sur les filtres. En Full HD, l’image iPad en 2× est réduite. F9 et F10 indiquent le mode actif."
 }

@@ -2,8 +2,7 @@
 
 ## Fresh triple level-99 campaign (preview.9)
 
-Select **Neues Spiel: alle Monster je 3-mal, Level 99, Rang S** on Windows or
-Android, or **New game: 3 of each monster, level 99, S rank** on Mac. Start the
+Select **New game with 3 of each monster, level 99, rank S** in the English launcher. Start the
 game and choose a new slot. No normal save is required or copied.
 
 Before the first checkpoint, the game creates exactly three independent copies
@@ -23,13 +22,13 @@ Starting another genuinely new slot grants its own initial collection.
 This fourth save area is separate from normal, full-test and level-one
 campaigns. The existing local history stores its own permanent
 `triple_level99` mode bit, including after export, load, evolution or fusion.
-It remains combinable with the three ordinary gameplay mods; select at most
-one collection mode. This feature is included from preview.9.
+Choose at most one collection mode. Collections can use the Expansion, but
+require Roguelike to be off. This feature is included from preview.9.
 
 ## Fresh level-one campaign (preview.7)
 
-Select **Neues Spiel: alle Monster auf Level 1, ohne Zusatzboni** on Windows
-or Android, or **New game: all monsters at level 1, no bonus resources** on Mac.
+Select **New game with all monsters at level 1**. On Mac the label also
+mentions that there are no bonus resources.
 Start the game and choose a new in-game slot. No normal save is required or
 copied: this profile starts from the game's original new-campaign defaults.
 
@@ -107,11 +106,12 @@ new testing history gets a distinct profile identifier. Normal load/save,
 evolution and fusion preserve the save-wide marker. Switching the launcher
 option off does not remove it from a copied/exported test save.
 
-Windows diagnostic exports with saves and Android **Spielstand exportieren**
-use the selected profile. Android imports and **Sicherung vor Import** continue
-to refer to the normal profile; importing an explicitly selected test save into
-the normal profile retains its test history marker. Mac backups use the selected
-profile. No emulator CPU/RAM savestate is created.
+Windows diagnostic exports with saves and Android **Export save…** use the
+profile selected on screen. Android **Import save…** and **Export pre-import
+backup…** use the associated regular campaign. Check the source and destination
+in the import dialog. Importing a test save into a regular campaign retains
+its test history marker. Mac backups use the selected profile. See SETUP.md
+for recovery and archive limits. No emulator CPU/RAM savestate is created.
 
 The metadata is local consistency evidence, not authenticated anti-cheat proof:
 the machine owner can modify the open-source client and complete save data.

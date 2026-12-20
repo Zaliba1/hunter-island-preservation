@@ -42,6 +42,40 @@ pub(crate) fn neural_enlargement_fits(mode: UpscaleMode, source: (u32, u32),
     viewport.2 as f64 > size.0 as f64 * threshold && viewport.3 as f64 > size.1 as f64 * threshold
 }
 
+/// Both presenters must agree on whole-pixel sampling, rotation and the
+/// enlargement threshold. The backend can still decline an eligible filter.
+pub(crate) fn filter_allowed(mode: UpscaleMode, nearest: bool, source: (u32, u32),
+                             viewport: (u32, u32, u32, u32), rotation: Matrix<2>) -> bool {
+    if nearest || mode == UpscaleMode::Bilinear || source.0 == 0 || source.1 == 0 {
+        return false;
+    }
+    if matches!(mode, UpscaleMode::Anime4K | UpscaleMode::Fsrcnnx) {
+        return neural_enlargement_fits(mode, source, viewport, rotation);
+    }
+    let size = if rotation.columns()[0][0].abs() < 0.5 { (source.1, source.0) } else { source };
+    viewport.2 >= size.0 && viewport.3 >= size.1 && (viewport.2, viewport.3) != size
+}
+
+#[test]
+fn whole_pixels_override_filters_and_rotated_sources_use_display_size() {
+    use UpscaleMode::*;
+    let flat = Matrix::<2>::identity();
+    let rotated = Matrix::<2>::z_rotation(std::f32::consts::FRAC_PI_2);
+    let full_hd = (240, 0, 1440, 1080);
+    for mode in [Fsr, FsrSharpened, Anime4K, Fsrcnnx] {
+        assert!(!filter_allowed(mode, true, (480,320), (240,60,1440,960), flat));
+        assert!(filter_allowed(mode, false, (480,320), (240,60,1440,960), flat));
+        assert!(!filter_allowed(mode, false, (480,320), (0,0,480,320), flat));
+        assert!(filter_allowed(mode, false, (1024,768), full_hd, flat));
+        assert!(filter_allowed(mode, false, (768,1024), full_hd, rotated));
+        assert!(!filter_allowed(mode, false, (2048,1536), full_hd, flat));
+    }
+    for (mode, edge) in [(Anime4K,120), (Fsrcnnx,130)] {
+        assert!(!filter_allowed(mode, false, (100,100), (0,0,edge,210), flat));
+        assert!(filter_allowed(mode, false, (100,100), (0,0,edge+1,210), flat));
+    }
+}
+
 impl UpscaleMode {
     #[cfg(not(target_os = "android"))]
     pub fn next(self) -> Self {
@@ -142,19 +176,7 @@ pub unsafe fn present_frame(
     gles.LoadMatrixf(matrix.columns().as_ptr() as *const _);
     gles.Enable(gles11::TEXTURE_2D);
     let upscaled = upscale.and_then(|(mode, (width, height))| {
-        let (_, _, output_width, output_height) = viewport;
-        let (oriented_width, oriented_height) = if rotation_matrix.columns()[0][0].abs() < 0.5 {
-            (height, width)
-        } else {
-            (width, height)
-        };
-        if mode != UpscaleMode::Bilinear
-            && width > 0
-            && height > 0
-            && output_width >= oriented_width
-            && output_height >= oriented_height
-            && (output_width > oriented_width || output_height > oriented_height)
-        {
+        if filter_allowed(mode, false, (width, height), viewport, rotation_matrix) {
             gles.draw_upscaled_quad(mode, (width, height), viewport, rotation_matrix)
         } else {
             None
@@ -164,8 +186,16 @@ pub unsafe fn present_frame(
         gles.DrawArrays(gles11::TRIANGLES, 0, 6);
     }
     match notice {
-        Some(FrameNotice::Filter) if upscale.is_some() => {
-            gles.draw_notice(upscaled.unwrap_or(UpscaleMode::Bilinear).label(), viewport);
+        Some(FrameNotice::Filter) => {
+            let label = match (upscaled, upscale) {
+                (Some(mode), _) => mode.label(),
+                (_, None) => "Integer / Nearest",
+                (_, Some((UpscaleMode::Bilinear, _))) => "Bilinear",
+                (_, Some((mode, size))) if !filter_allowed(mode, false, size, viewport, rotation_matrix) =>
+                    "Bilinear / Scale too low",
+                _ => "Bilinear / Filter unavailable",
+            };
+            gles.draw_notice(label, viewport);
         }
         Some(FrameNotice::Speed(q)) => {
             gles.draw_notice(&format!("{:.2}x", f64::from(q) / 4.0), viewport);

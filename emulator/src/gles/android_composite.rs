@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Transfer the final GLES1 composition to an independent GLES3 context on the GPU.
-use super::{fsr::FsrPresenter, present::UpscaleMode, shader_raw as gl};
+use super::{fsr::FsrPresenter, shader_raw as gl};
 use crate::{matrix::Matrix, window::{GLContext, GLVersion, Window}};
 use std::ffi::{c_char, c_void};
 
@@ -61,12 +61,18 @@ impl CompositeFilter {
         }
     }
 
+    // Avoid a synchronous GPU wait on every frame after an unsupported
+    // EGL image import. A new source or new context gets a fresh attempt.
+    pub(crate) fn can_import(&self, texture: u32, size: (u32, u32)) -> bool {
+        self.source != Some((texture, size, false))
+    }
+
     /// Enter with the compositor context current and all writes to its texture complete.
     pub(crate) fn draw(&mut self, window: &Window, texture: u32, size: (u32, u32),
                        viewport: (u32, u32, u32, u32), rotation: Matrix<2>) -> bool {
         unsafe {
             if self.source != Some((texture, size, true)) {
-                if self.source == Some((texture, size, false)) { return false; }
+                if !self.can_import(texture, size) { return false; }
                 let display = eglGetCurrentDisplay();
                 let attrs = [0x30d2, 1, 0x3038]; // EGL_IMAGE_PRESERVED_KHR, EGL_TRUE, EGL_NONE
                 let image = (self.create)(display, eglGetCurrentContext(), 0x30b1, // EGL_GL_TEXTURE_2D_KHR
@@ -102,7 +108,8 @@ impl CompositeFilter {
             gl::BindFramebuffer(gl::FRAMEBUFFER, 0);
             gl::ClearColor(0., 0., 0., 1.);
             gl::Clear(gl::COLOR_BUFFER_BIT);
-            let drawn = self.filters.draw(UpscaleMode::Anime4K, size, viewport, rotation).is_some();
+            gl::Viewport(viewport.0 as i32, viewport.1 as i32, viewport.2 as i32, viewport.3 as i32);
+            let drawn = self.filters.draw(window.upscale, size, viewport, rotation).is_some();
             if drawn { gl::Finish(); } // release the source before the compositor writes again
             drawn
         }

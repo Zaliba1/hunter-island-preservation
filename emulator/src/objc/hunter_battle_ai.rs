@@ -6,12 +6,12 @@ use crate::frameworks::foundation::ns_string;
 use crate::libc::stdlib::arc4random;
 use crate::mem::Ptr;
 use crate::Environment;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use std::ffi::{c_char, c_int, c_void, CStr};
 use std::io::{Cursor, Read};
 use std::ptr::NonNull;
-use std::sync::mpsc;
+use std::sync::{mpsc, Arc};
 
 // JS_Eval reads a final NUL at input[length].
 const SCRIPT: &str = concat!(include_str!("../hunter_ai_model.js"), "\0");
@@ -63,7 +63,7 @@ impl Drop for Runtime {
 
 struct Request {
     method: &'static CStr,
-    input: String,
+    input: Arc<String>,
     reply: mpsc::Sender<Result<String, String>>,
 }
 
@@ -91,12 +91,12 @@ impl Engine {
         Ok(Self::Worker(send))
     }
 
-    fn call(&self, method: &'static CStr, input: &str) -> Result<String, String> {
+    fn call(&self, method: &'static CStr, input: &Arc<String>) -> Result<String, String> {
         match self {
             Self::Local(runtime) => runtime.call(method, input),
             Self::Worker(worker) => {
                 let (reply, result) = mpsc::channel();
-                worker.send(Request { method, input: input.into(), reply })
+                worker.send(Request { method, input: Arc::clone(input), reply })
                     .map_err(|_| "battle AI worker stopped".to_owned())?;
                 result.recv().map_err(|_| "battle AI worker stopped".to_owned())?
             }
@@ -370,7 +370,7 @@ fn timed_effects(env: &mut Environment, member: id, state: &mut Value) {
         ("hasteEffects", haste), ("guardEffects", guard), ("sleepEffects", sleep),
         ("poisonEffects", poison), ("stunGifts", stun), ("buffs", barrier),
     ] {
-        if !effects.is_empty() { state[key] = json!(effects); }
+        if !effects.is_empty() { state[key] = Value::Array(effects); }
     }
 }
 
@@ -388,15 +388,11 @@ fn member(env: &mut Environment, battle: id, living: id, active: bool) -> Option
     }
     let mut state = json!({
         "id": unique_id(env, living).to_string(), "monsterId": species, "hp": hp.max(0),
-        "level": level, "kills": kills, "enteredAt": -elapsed.max(0), "wait": wait.max(0), "stats": stats,
+        "level": level, "kills": kills, "enteredAt": -elapsed.max(0), "wait": wait.max(0),
     });
+    state["stats"] = Value::Object(stats);
     if active {
         timed_effects(env, living, &mut state);
-        if env.options.hunter_roguelike {
-            if let Some(abilities) = usable_abilities(env, living) {
-                state["nativeSlots"] = json!(abilities.keys().collect::<Vec<_>>());
-            }
-        }
     }
     Some(state)
 }
@@ -409,6 +405,35 @@ enum Policy {
 fn select_policy(additional_arena: bool, roguelike: bool, scripted_hardmode: bool) -> Option<Policy> {
     if additional_arena || roguelike || scripted_hardmode { Some(Policy::V6) }
     else { None }
+}
+
+// Serialize borrowed members directly. Building nested json! values used to
+// copy every member into a team, then copy both teams into the turn again.
+// Field order matches the sorted JSON object that the policy received before.
+#[derive(Serialize)]
+struct TurnTeam {
+    active: Vec<Value>,
+    dead: u32,
+    reserve: Vec<Value>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TurnSnapshot {
+    actor_id: String,
+    allow_retreat: bool,
+    idle_waits: u32,
+    order: Vec<String>,
+    roguelike: bool,
+    slots: Vec<i32>,
+    teams: Vec<TurnTeam>,
+    version: String,
+}
+
+impl TurnSnapshot {
+    fn payload(&self) -> Result<Arc<String>, String> {
+        serde_json::to_string(self).map(Arc::new).map_err(|error| error.to_string())
+    }
 }
 
 #[derive(Deserialize)]
@@ -481,17 +506,26 @@ fn take_turn(env: &mut Environment, ai: id, actor: id, battle: id, policy: Polic
     }
     let teams: id = msg![env; battle teams];
     let teams = list(env, teams, 2).filter(|teams| teams.len() == 2).ok_or("unexpected teams")?;
-    let mut snapshot_teams = Vec::new();
+    let mut snapshot_teams = Vec::with_capacity(2);
     let mut targets = std::collections::HashMap::new();
     let actor_id = unique_id(env, actor).to_string();
     let mut order = Vec::new();
+    // Only borrow native ability pointers for this exact actor and turn.
+    // The guest still validates all targets immediately before queueing.
+    let mut actor_slots = None;
     for (side, team) in teams.into_iter().enumerate() {
         let active: id = msg![env; team targetableMembers];
         let reserve: id = msg![env; team replacements];
         let dead: id = msg![env; team deadMembers];
         let mut active_states = Vec::new();
         for living in list(env, active, 4).ok_or("unexpected active party")? {
-            let state = member(env, battle, living, true).ok_or("unsupported active combatant")?;
+            let mut state = member(env, battle, living, true).ok_or("unsupported active combatant")?;
+            if env.options.hunter_roguelike {
+                if let Some(abilities) = usable_abilities(env, living) {
+                    state["nativeSlots"] = json!(abilities.keys().collect::<Vec<_>>());
+                    if living == actor { actor_slots = Some(abilities); }
+                }
+            }
             if state["hp"].as_i64() == Some(0) { continue; }
             let key = state["id"].as_str().unwrap().to_owned();
             order.push((state["wait"].as_i64().unwrap(), key != actor_id, key.clone()));
@@ -501,9 +535,11 @@ fn take_turn(env: &mut Environment, ai: id, actor: id, battle: id, policy: Polic
         let reserve_states: Option<Vec<_>> = list(env, reserve, 150).ok_or("unexpected reserve")?
             .into_iter().map(|living| member(env, battle, living, false)).collect();
         let dead_count: u32 = msg![env; dead count];
-        snapshot_teams.push(json!({
-            "active": active_states, "reserve": reserve_states.ok_or("unsupported reserve combatant")?, "dead": dead_count.min(150),
-        }));
+        snapshot_teams.push(TurnTeam {
+            active: active_states,
+            dead: dead_count.min(150),
+            reserve: reserve_states.ok_or("unsupported reserve combatant")?,
+        });
     }
     // Use the native queue as the tie-breaker, then move the actual active actor to the front.
     let queue: id = msg![env; battle queOrder];
@@ -511,16 +547,18 @@ fn take_turn(env: &mut Environment, ai: id, actor: id, battle: id, policy: Polic
         .into_iter().enumerate().map(|(index, living)| (living.to_bits(), index)).collect();
     order.sort_by_key(|(wait, other, key)| (*other, *wait, queue_index.get(&targets[key].1.to_bits()).copied()));
     let order: Vec<_> = order.into_iter().map(|(_, _, key)| key).collect();
-    let abilities = usable_abilities(env, actor).ok_or("unexpected ability list")?;
+    let abilities = actor_slots.or_else(|| usable_abilities(env, actor)).ok_or("unexpected ability list")?;
     let allow_retreat: bool = msg![env; battle allowRetreat];
-    let version = format!("{policy:?}");
-    let snapshot = json!({
-        "actorId": actor_id, "order": order, "allowRetreat": allow_retreat, "teams": snapshot_teams,
-        "slots": abilities.keys().collect::<Vec<_>>(), "version": version,
-        "idleWaits": env.objc.hunter_battle_ai.waits.count(),
-        "roguelike": env.options.hunter_roguelike,
-    });
-    let payload = snapshot.to_string();
+    let payload = TurnSnapshot {
+        actor_id,
+        allow_retreat,
+        idle_waits: env.objc.hunter_battle_ai.waits.count(),
+        order,
+        roguelike: env.options.hunter_roguelike,
+        slots: abilities.keys().copied().collect(),
+        teams: snapshot_teams,
+        version: format!("{policy:?}"),
+    }.payload()?;
     let mut rejected_last_attack = false;
     let mut attempted = std::collections::HashSet::new();
     for method in [c"hunterAiChoose", c"hunterAiSearch", c"hunterAiFallback"] {
@@ -693,18 +731,88 @@ pub(super) fn try_assign(env: &mut Environment, ai: id, actor: id) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{select_policy, Engine, Policy, Runtime, WaitChain};
+    use super::{select_policy, Engine, Policy, Runtime, TurnSnapshot, TurnTeam, WaitChain};
+    use serde_json::json;
+
+    fn previous_payload(turn: &TurnSnapshot) -> String {
+        let teams: Vec<_> = turn.teams.iter().map(|t| json!({
+            "active": t.active, "reserve": t.reserve, "dead": t.dead,
+        })).collect();
+        json!({
+            "actorId": turn.actor_id, "order": turn.order, "allowRetreat": turn.allow_retreat,
+            "teams": teams, "slots": turn.slots, "version": turn.version,
+            "idleWaits": turn.idle_waits, "roguelike": turn.roguelike,
+        }).to_string()
+    }
+
+    #[test]
+    fn serialized_turns_match_through_the_full_reserve_limit() {
+        let output = std::env::var_os("HI_QA_AI_TIMINGS");
+        let mut measurements = Vec::new();
+        for n in [0, 1, 12, 35, 150] {
+            for rogue in [false, true] {
+                let team = |side: i32| {
+                    let member = |i: i32| {
+                        let mut state = json!({
+                            "id": (side*1000+i).to_string(), "monsterId": "Beast.Firewolf01",
+                            "hp": 1234-i, "level": 99, "kills": 1, "enteredAt": -12, "wait": i,
+                            "stats": {"MaxHP": 1300, "Attack": 200, "Magic": 180,
+                                "Speed": 18, "Defense": 224, "Resist": 212}
+                        });
+                        if i < 3 && rogue { state["nativeSlots"] = json!([1, 3, 4]); }
+                        if i == 0 { state["poisonEffects"] = json!([{
+                            "until": 523, "rate": 1.25, "carry": 0.125, "sourceId": "1000", "nativeHp": true
+                        }]); }
+                        state
+                    };
+                    TurnTeam {
+                        active: (0..3).map(member).collect(),
+                        reserve: (3..n+3).map(member).collect(),
+                        dead: (150-n) as u32,
+                    }
+                };
+                let turn = TurnSnapshot {
+                    actor_id: "1000".into(), allow_retreat: n % 2 == 0, idle_waits: n as u32,
+                    order: [1000, 0, 1, 1001, 2, 1002].map(|i| i.to_string()).to_vec(),
+                    roguelike: rogue, slots: vec![1, 3, 4], teams: vec![team(0), team(1)], version: "V6".into(),
+                };
+                let before = previous_payload(&turn);
+                assert_eq!(before, *turn.payload().unwrap());
+                if output.is_none() { continue; }
+                // Optional paired microbenchmark. Do not assert wall time in CI.
+                let measure = |new: bool| {
+                    let start = std::time::Instant::now();
+                    for _ in 0..10 {
+                        if new { std::hint::black_box(turn.payload().unwrap()); }
+                        else { std::hint::black_box(previous_payload(&turn)); }
+                    }
+                    u64::try_from(start.elapsed().as_nanos() / 10).unwrap()
+                };
+                for round in 0..9 {
+                    let first = round % 2 == 0;
+                    let a = measure(first);
+                    let b = measure(!first);
+                    let (old_ns, new_ns) = if first { (b, a) } else { (a, b) };
+                    measurements.push(json!([n, rogue, before.len(), old_ns, new_ns]));
+                }
+            }
+        }
+        if let Some(path) = output {
+            std::fs::write(path, serde_json::to_vec(&measurements).unwrap()).unwrap();
+        }
+    }
 
     #[test]
     fn background_policy_reuses_its_context_and_reports_errors() {
+        let payload = |text: &str| std::sync::Arc::new(text.to_owned());
         let worker = Engine::start(Runtime::new).unwrap();
         for text in ["first", "second"] {
-            assert_eq!(worker.call(c"String", text).unwrap(), text);
+            assert_eq!(worker.call(c"String", &payload(text)).unwrap(), text);
         }
-        assert!(worker.call(c"hunterAiChoose", "{}").is_err());
-        assert_eq!(worker.call(c"String", "again").unwrap(), "again");
+        assert!(worker.call(c"hunterAiChoose", &payload("{}")).is_err());
+        assert_eq!(worker.call(c"String", &payload("again")).unwrap(), "again");
         let failed = Engine::start(|| Err("bad catalog".into())).unwrap();
-        assert_eq!(failed.call(c"hunterAiChoose", "{}").unwrap_err(), "bad catalog");
+        assert_eq!(failed.call(c"hunterAiChoose", &payload("{}")).unwrap_err(), "bad catalog");
     }
 
     #[test]

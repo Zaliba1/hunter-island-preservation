@@ -3,7 +3,7 @@
 
 use super::{expedition_statistics, hunter_battle_ai, id, msg, msg_class, nil};
 use crate::abi::GuestFunction;
-use crate::expedition_achievements::{cell, movement_cells, Overworld, Progress, MAP_BADGE, MAP_HEIGHT, PROPERTY};
+use crate::expedition_achievements::{cell, movement_cells, KnownVisits, Overworld, Progress, MAP_BADGE, MAP_HEIGHT, PROPERTY};
 use crate::frameworks::core_graphics::{CGPoint, CGSize};
 use crate::frameworks::foundation::ns_string::{from_rust_string, get_static_str, to_rust_string};
 use crate::hunter_statistics::tile_coordinates;
@@ -20,6 +20,7 @@ const MOVE_UPDATE: u32 = 0x250a9;
 #[derive(Default)]
 pub(super) struct Tracker {
     map: Option<Arc<Overworld>>,
+    known: Option<KnownVisits>,
     world: id,
     marker: id,
     tile_width: f32,
@@ -29,23 +30,32 @@ pub(super) struct Tracker {
 }
 
 pub(super) fn read(env: &mut Environment, save: id) -> Option<Progress> {
+    Progress::decode(&property(env, save)?)
+}
+
+fn property(env: &mut Environment, save: id) -> Option<std::borrow::Cow<'static, str>> {
     let key = get_static_str(env, PROPERTY);
     let value: id = msg![env; save propertyValueForKey:key];
     if value == nil {
-        return Some(Progress::default());
+        return Some("{}".into());
     }
     let string = env.objc.get_known_class("NSString", &mut env.mem);
     let is_string: bool = msg![env; value isKindOfClass:string];
-    is_string.then(|| Progress::decode(&to_rust_string(env, value))).flatten()
+    is_string.then(|| to_rust_string(env, value))
 }
 
 pub(super) fn write(env: &mut Environment, save: id, progress: &Progress) -> bool {
     let Ok(data) = serde_json::to_string(progress) else { return false };
+    set_property(env, save, data);
+    true
+}
+
+fn set_property(env: &mut Environment, save: id, data: String) {
+    env.objc.expedition_tracker.known = None;
     let value = from_rust_string(env, data);
     let key = get_static_str(env, PROPERTY);
     () = msg![env; save setPropertyValue:value forKey:key];
     () = msg![env; value release];
-    true
 }
 
 pub(super) fn before_call(env: &mut Environment, node: id, imp: GuestFunction) {
@@ -70,6 +80,7 @@ pub(super) fn before_call(env: &mut Environment, node: id, imp: GuestFunction) {
                 env.cpu.set_cpsr(flags);
             }
             WORLD_DEALLOC => {
+                env.objc.expedition_tracker.known = None;
                 env.objc.expedition_tracker.world = nil;
                 env.objc.expedition_tracker.marker = nil;
                 env.objc.expedition_tracker.previous = None;
@@ -144,6 +155,7 @@ fn enter_world(env: &mut Environment, node: id) {
     }
     let tracker = &mut env.objc.expedition_tracker;
     tracker.world = node;
+    tracker.known = None;
     tracker.marker = marker;
     tracker.previous = None;
     tracker.tile_width = size.width;
@@ -165,19 +177,38 @@ fn record_arrival(env: &mut Environment, node: id) {
     visit(env, [tile]);
 }
 
-fn visit(env: &mut Environment, visited: impl IntoIterator<Item = u16>) {
+fn visit(env: &mut Environment, visited: impl AsRef<[u16]>) {
     let Some(map) = env.objc.expedition_tracker.map.clone() else { return };
     let save: id = msg_class![env; UserSavedData sharedInstance];
     if save == nil {
         return;
     }
-    let Some(mut progress) = read(env, save) else { return };
-    let before = progress.map_complete;
-    if !progress.discover(&map, visited) || !write(env, save, &progress) {
-        return;
+    let visited = visited.as_ref();
+    let Some(raw) = property(env, save) else { return };
+    let unchanged = env.objc.expedition_tracker.known.as_ref().is_some_and(|known|
+        known.covers(&map, save.to_bits(), &raw, visited));
+    if env.options.capture_frames && env.options.live_test_taps {
+        log!("Expansion overworld diagnostic: cells={visited:?} same_known={unchanged}");
     }
+    if unchanged { return; }
+    env.objc.expedition_tracker.known = None;
+    let Some(mut progress) = Progress::decode(&raw) else { return };
+    let before = progress.map_complete;
+    let changed = progress.discover(&map, visited.iter().copied());
+    let confirmed = if changed {
+        let Ok(data) = serde_json::to_string(&progress) else { return };
+        set_property(env, save, data.clone());
+        // A rejected guest write must not prime the shortcut or award a star.
+        if property(env, save).as_deref() != Some(&data) { return; }
+        data
+    } else { raw.into_owned() };
+    let count = progress.tiles.len();
+    env.objc.expedition_tracker.known = Some(KnownVisits {
+        map, save: save.to_bits(), raw: confirmed, tiles: progress.tiles,
+    });
+    if !changed { return; }
     if env.options.capture_frames {
-        log!("Expansion overworld: visited {}/{} tiles", progress.tiles.len(), progress.tile_goal);
+        log!("Expansion overworld: visited {}/{} tiles", count, progress.tile_goal);
     }
     if progress.map_complete && !before {
         expedition_statistics::queue_unlocks(env, MAP_BADGE);

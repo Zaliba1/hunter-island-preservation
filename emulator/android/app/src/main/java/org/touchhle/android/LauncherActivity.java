@@ -13,7 +13,12 @@ import org.json.JSONObject;
 
 /** Native Android front end. Imports and diagnostic exports are user-selected. */
 public final class LauncherActivity extends Activity {
-    private static final int IMPORT=10,EXPORT=11,SAVE_IMPORT=12,SAVE_EXPORT=13,BACKUP_EXPORT=14;
+    private static final int IMPORT=10,EXPORT=11,SAVE_IMPORT=12,SAVE_EXPORT=13,BACKUP_EXPORT=14,OLD_EXPORT=15;
+    private SaveStore transfer;
+    private String oldBackup;
+    private SaveStore.Pending pending;
+    private Button older,recover;
+    private final java.util.List<android.view.View> pausedControls=new java.util.ArrayList<>();
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private GameStore store;private TextView status;private Button start,choose,export,saveImport,saveExport,backupExport;private boolean working;
     @Override public void onCreate(Bundle state) {
@@ -44,6 +49,8 @@ public final class LauncherActivity extends Activity {
         saveImport=new Button(this);saveImport.setText("Import save…");advanced.addView(saveImport);
         saveExport=new Button(this);saveExport.setText("Export save…");advanced.addView(saveExport);
         backupExport=new Button(this);backupExport.setText("Export pre-import backup…");advanced.addView(backupExport);
+        older=new Button(this);older.setText("Export older backup (unassigned)…");advanced.addView(older);
+        recover=new Button(this);recover.setText("Recover interrupted import…");advanced.addView(recover);
         Button licenses=new Button(this);licenses.setText("Licenses and source information");advanced.addView(licenses);
         TextView privacy=new TextView(this);privacy.setPadding(0,pad,0,0);
         privacy.setText("Your game and saves stay on this device.");advanced.addView(privacy);
@@ -66,14 +73,65 @@ public final class LauncherActivity extends Activity {
             Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.setType("application/json");intent.addCategory(Intent.CATEGORY_OPENABLE);
             intent.putExtra(Intent.EXTRA_TITLE,"HunterIsland-Android-Diagnostics.json");startActivityForResult(intent,EXPORT);
         });
-        saveImport.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Import save")
-            .setMessage("Choose a Hunter Island save ZIP. The app backs up your current save first. The ZIP must contain an in-game save.")
-            .setNegativeButton("Cancel",null).setPositiveButton("Choose ZIP…",(d,w)->{
-                Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);intent.setType("*/*");intent.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(intent,SAVE_IMPORT);
-            }).show());
-        saveExport.setOnClickListener(v->chooseSaveOutput(SAVE_EXPORT,"HunterIsland-Save.zip"));
-        backupExport.setOnClickListener(v->chooseSaveOutput(BACKUP_EXPORT,"HunterIsland-Pre-Import-Backup.zip"));
+        saveImport.setOnClickListener(v->{
+            if(!selectTransfer(false))return;
+            new AlertDialog.Builder(this).setTitle("Import save")
+                .setMessage("Destination: "+SaveStore.label(transfer.profile())+"\nChoose a save ZIP. You can review it before replacing this campaign. Test collections are never overwritten.")
+                .setNegativeButton("Cancel",null).setPositiveButton("Choose ZIP…",(d,w)->{
+                    Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);intent.setType("*/*");intent.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(intent,SAVE_IMPORT);
+                }).show();
+        });
+        saveExport.setOnClickListener(v->{if(selectTransfer(true))chooseSaveOutput(SAVE_EXPORT,transfer.profile()+"-save.zip");});
+        backupExport.setOnClickListener(v->{
+            if(!selectTransfer(false))return;
+            if(transfer.latestBackup()==null){error(new IOException("No pre-import checkpoint for "+SaveStore.label(transfer.profile())+". Older backups are listed separately."));return;}
+            chooseSaveOutput(BACKUP_EXPORT,transfer.profile()+"-previous.zip");
+        });
+        older.setOnClickListener(v->{
+            if(!selectTransfer(false))return;
+            File[] files=transfer.legacyCopies();
+            if(files.length==0){error(new IOException("No older backups found."));return;}
+            String[] names=new String[files.length];
+            for(int i=0;i<names.length;i++)names[i]=files[i].getName();
+            new AlertDialog.Builder(this).setTitle("Older backups · campaign unknown")
+                .setItems(names,(d,i)->{oldBackup=names[i];chooseSaveOutput(OLD_EXPORT,oldBackup);})
+                .setNegativeButton("Cancel",null).show();
+        });
+        recover.setOnClickListener(v->{
+            if(!selectTransfer(false))return;
+            SaveStore chosen=transfer;
+            if(!chosen.ambiguousLegacy()){run(()->{
+                chosen.recoverLockedUnderLock();
+                ui(()->new AlertDialog.Builder(this).setTitle("Recovery checked")
+                    .setMessage("No interrupted import remains for "+SaveStore.label(chosen.profile())+".")
+                    .setPositiveButton("OK",null).show());
+            });return;}
+            new AlertDialog.Builder(this).setTitle("Assign interrupted import")
+                .setMessage("Older builds shared an import journal. Continue only if the interrupted import targeted "+SaveStore.label(chosen.profile())+". If unsure, cancel. No files are changed on cancel.")
+                .setPositiveButton("Confirm original destination",(d,w)->run(chosen::confirmLegacyProfile)).setNegativeButton("Cancel",null).show();
+        });
         licenses.setOnClickListener(v->startActivity(new Intent(this,LicenseActivity.class)));
+    }
+    private boolean selectTransfer(boolean selected){
+        try{transfer=new SaveStore(this,selected);return true;}
+        catch(Exception e){error(e);return false;}
+    }
+    private void confirmImport(SaveStore.Pending staged) {
+        if(isDestroyed() || isFinishing()){staged.close();return;}
+        pending=staged;
+        new AlertDialog.Builder(this).setTitle("Replace campaign?")
+            .setMessage(staged.description()).setNegativeButton("Cancel",null)
+            .setOnDismissListener(d->{if(pending==staged){staged.close();pending=null;}})
+            .setPositiveButton("Import",(d,w)->{
+                pending=null;
+                run(()->{
+                    try(SaveStore.Pending item=staged){
+                        int files=item.commit();
+                        String backup=item.previous?" You can export the previous checkpoint from Advanced.":" There was no prior playable checkpoint to export.";
+                        ui(()->new AlertDialog.Builder(this).setTitle("Save imported").setMessage(files+" files imported."+backup).setPositiveButton("OK",null).show());
+                    }
+                });
+            }).show();
     }
     private interface Action {void run() throws Exception;}
     private void chooseSaveOutput(int request,String filename){
@@ -86,7 +144,24 @@ public final class LauncherActivity extends Activity {
         busy(true);status.setText("Please wait…");
         worker.execute(()->{try{action.run();ui(this::refresh);}catch(Exception e){ui(()->{refresh();error(e);});}});
     }
-    private void busy(boolean value){working=value;for(Button button:new Button[]{choose,start,export,saveImport,saveExport,backupExport})button.setEnabled(!value);}
+    private void pauseControls(android.view.View view){
+        if(view instanceof android.view.ViewGroup && !(view instanceof Spinner)){
+            android.view.ViewGroup group=(android.view.ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++)pauseControls(group.getChildAt(i));
+        }else if(view.isEnabled() && (view instanceof Button || view instanceof Spinner)){
+            view.setEnabled(false);
+            pausedControls.add(view);
+        }
+    }
+    private void busy(boolean value){
+        if(working==value)return;
+        working=value;
+        if(value)pauseControls(findViewById(android.R.id.content));
+        else{
+            for(android.view.View view:pausedControls)view.setEnabled(true);
+            pausedControls.clear();
+        }
+    }
     private void refresh() {
         if(isFinishing() || isDestroyed())return;
         busy(false);
@@ -113,15 +188,25 @@ public final class LauncherActivity extends Activity {
                 if(out==null)throw new IOException("Could not open the export destination");out.write(data.toString(2).getBytes(StandardCharsets.UTF_8));
             }
         });
-        if(request==SAVE_IMPORT)run(()->{
-            int files=new SaveStore(this).importSave(uri);
-            ui(()->new AlertDialog.Builder(this).setTitle("Save imported").setMessage(files+" files imported. Use Export pre-import backup to copy your previous save to another location.").setPositiveButton("OK",null).show());
-        });
-        if(request==SAVE_EXPORT || request==BACKUP_EXPORT)run(()->{
-            SaveStore saves=new SaveStore(this,request==SAVE_EXPORT);if(request==SAVE_EXPORT)saves.exportCurrent(uri);else saves.exportLatestBackup(uri);
-            ui(()->new AlertDialog.Builder(this).setTitle("Backup exported").setMessage("The save ZIP was written to the selected location.").setPositiveButton("OK",null).show());
-        });
+        if(request==SAVE_IMPORT||request==SAVE_EXPORT||request==BACKUP_EXPORT||request==OLD_EXPORT){
+            SaveStore chosen=transfer;transfer=null;
+            if(chosen==null){error(new IOException("The launcher was restarted. Select the campaign and try again."));return;}
+            if(request==SAVE_IMPORT){
+                run(()->{
+                    SaveStore.Pending item=chosen.prepare(uri);
+                    runOnUiThread(()->confirmImport(item));
+                });
+            }else{
+                String legacy=oldBackup;
+                run(()->{
+                    if(request==SAVE_EXPORT)chosen.exportCurrent(uri);
+                    else if(request==OLD_EXPORT)chosen.exportLegacy(legacy,uri);
+                    else chosen.exportLatestBackup(uri);
+                    ui(()->new AlertDialog.Builder(this).setTitle("Backup exported").setMessage("The save ZIP was written to the selected location.").setPositiveButton("OK",null).show());
+                });
+            }
+        }
     }
     @Override protected void onResume(){super.onResume();if(store!=null && !working)refresh();}
-    @Override protected void onDestroy(){worker.shutdown();super.onDestroy();}
+    @Override protected void onDestroy(){if(pending!=null)pending.close();worker.shutdown();super.onDestroy();}
 }
