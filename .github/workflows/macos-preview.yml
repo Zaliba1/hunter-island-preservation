@@ -65,6 +65,7 @@ jobs:
           path: |
             dist/macos/HunterIsland-macOS-arm64-*.zip
             dist/macos/HunterIsland-Source-test-*.zip
+            dist/macos/HunterIsland-SourceDependencies-test-*.zip
             dist/macos/*.json
             dist/macos/*.txt
             dist/macos/README.md
