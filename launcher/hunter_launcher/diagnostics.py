@@ -115,13 +115,15 @@ def export(store, target, with_saves=False, *, selection=None):
         if previous is not None:
             report['last_started'] = previous
         if os.name == 'nt':
+            from .windows_arm import is_arm_windows
             report['windows'] = platform.release()
+            report['windows_on_arm'] = is_arm_windows()
         executable=store.run/store.runtime_name
         report['emulator_sha256']=ipa.digest(executable) if executable.is_file() else None
         isolation = store.logs / 'game-isolation.json'
         if isolation.exists():
             data = json.loads(isolation.read_text())
-            fields = ('launch_mode','is_appcontainer','capabilities','sid_verified','resumed','exit_code','timed_out')
+            fields = ('launch_mode','is_appcontainer','capabilities','sid_verified','resumed','exit_code','timed_out','gles1')
             report['last_run'] = {key:data.get(key) for key in fields}
         game_log = store.logs / 'game.log'
         panic_lines = []

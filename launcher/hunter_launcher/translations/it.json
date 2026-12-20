@@ -52,7 +52,7 @@
   "ipa_size": "Questa IPA supera il limite di dimensione per l’importazione.",
   "unsafe_archive": "Percorso nell’archivio non consentito.",
   "reimport": "Importa di nuovo la tua IPA di Hunter Island. La copia salvata manca o è stata modificata.",
-  "package_error": "Alcuni file mancano o sono danneggiati. Estrai di nuovo tutto l’archivio .tar.gz.",
+  "package_error": "Alcuni file mancano o sono danneggiati. Estrai di nuovo tutto l’archivio.",
   "isolation_error": "Il controllo di isolamento di Windows non è riuscito. Il gioco non è stato avviato in sicurezza.",
   "choose_new_export": "Scegli un nuovo nome per il file di diagnostica.",
   "export_size": "I salvataggi sono troppo grandi per essere esportati.",
@@ -75,6 +75,7 @@
   "with_rogue": "Incluso in Roguelike",
   "with_expansion": "Incluso nell’espansione",
   "collapse": "Mostra meno",
+  "windows_arm_mode": "Modalità di compatibilità ARM · Il gioco usa le autorizzazioni del tuo account Windows.",
   "base_campaign": "Campagna principale",
   "missing_checkpoint": "Il profilo selezionato non contiene salvataggi completi. Salva nel gioco o esporta il rapporto senza salvataggi.",
   "filter_hint": "La scala intera ha la precedenza sui filtri. In Full HD l’immagine iPad a 2× viene ridotta. F9 e F10 mostrano la modalità attiva."

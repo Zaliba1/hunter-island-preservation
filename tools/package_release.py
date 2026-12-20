@@ -27,12 +27,34 @@ def archive_tree(source,target,exclude=()):
             if any(x in SKIP or x in exclude for x in rel.parts):continue
             if p.is_file():archive.write(p,rel.as_posix())
 
+def configure_windows_arm(package):
+    """Mark only the dedicated compatibility distribution, before inventory and audit."""
+    version = VERSION + '-arm-compat.1'
+    init = package / 'launcher/hunter_launcher/__init__.py'
+    assignment = f"VERSION = '{VERSION}'".encode('ascii')
+    source = init.read_bytes()
+    if source.count(assignment) != 1:
+        raise ValueError('Unexpected launcher version')
+    init.write_bytes(source.replace(assignment, f"VERSION = '{version}'".encode('ascii')))
+    manifest = package / 'runtime-manifest.json'
+    data = json.loads(manifest.read_bytes())
+    data['version'] = version
+    manifest.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
+    start = package / 'START-HERE.txt'
+    if start.exists():
+        start.write_bytes(b'Windows 11 on Arm: read WINDOWS-ON-ARM.md first. The x64 emulator runs '
+                          b'with your Windows account permissions on Arm.\r\n' + start.read_bytes())
+    return version
+
+
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--emulator-exe',type=Path,required=True)
     parser.add_argument('--out',type=Path,required=True)
     parser.add_argument('--dependency-sources',type=Path,required=True)
     parser.add_argument('--portable-runtime-cache',type=Path,
                         help='Build the standalone variant from the verified MSYS2 package and source cache.')
+    parser.add_argument('--windows-arm', action='store_true',
+                        help='Package the x64 compatibility launcher for Windows 11 on Arm.')
     args=parser.parse_args()
     if args.out.exists():raise ValueError('Output must be a new directory')
     if b'OpenAL Soft LGPL relink verification' in args.emulator_exe.read_bytes():
@@ -61,11 +83,15 @@ def main():
         shutil.copyfile(root/name,package/name)
     if (root/'VALIDATION.md').exists():shutil.copyfile(root/'VALIDATION.md',package/'VALIDATION.md')
     if (root/'TEST_PROFILE.md').exists():shutil.copyfile(root/'TEST_PROFILE.md',package/'TEST_PROFILE.md')
+    shutil.copyfile(root/'WINDOWS-ON-ARM.md',package/'WINDOWS-ON-ARM.md')
     licenses=package/'licenses';licenses.mkdir()
     shutil.copytree(root/'licenses',licenses,dirs_exist_ok=True)
     if args.portable_runtime_cache:
         runtime_sources = args.out / f'HunterIsland-WindowsRuntimeSources-{VERSION}.zip'
         bundle_launcher(root, package, args.out / '.build/portable-launcher', args.portable_runtime_cache, runtime_sources)
+    package_name = f'Windows-x64-{VERSION}'
+    if args.windows_arm:
+        package_name = 'Windows-' + configure_windows_arm(package)
     component_inventory=inventory(package)
     imports_check=verify_windows_imports(package,component_inventory)
     (package/'license-inventory.json').write_text(json.dumps(component_inventory,indent=2)+'\n')
@@ -74,7 +100,7 @@ def main():
     (args.out/'audit.json').write_text(json.dumps(dict(release=report,source=source_report,source_delivery=source_delivery,windows_imports=imports_check,
         source_dependency_privacy=source_privacy,bundled_python=args.portable_runtime_cache is not None,bundled_microsoft_vc_runtime=False),indent=2))
     variant = '-standalone' if args.portable_runtime_cache else ''
-    archive_tree(package,args.out/f'HunterIsland-Windows-x64-{VERSION}{variant}.zip')
+    archive_tree(package,args.out/f'HunterIsland-{package_name}{variant}.zip')
     # Dependencies can be fetched at pinned revisions; no local vendor checkout,
     # build cache, private analysis, or existing .git history enters this archive.
     source_zip=args.out/f'HunterIsland-Source-{VERSION}.zip'

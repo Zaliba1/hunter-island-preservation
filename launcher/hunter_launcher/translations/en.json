@@ -52,7 +52,7 @@
   "ipa_size": "This IPA exceeds the import size limit.",
   "unsafe_archive": "Unsafe archive path.",
   "reimport": "Import your Hunter Island IPA again. The saved copy is missing or has changed.",
-  "package_error": "Program files are missing or damaged. Extract the entire .tar.gz archive again.",
+  "package_error": "Program files are missing or damaged. Extract the entire archive again.",
   "isolation_error": "The Windows isolation check failed. The game could not be started safely.",
   "choose_new_export": "Choose a new filename for the diagnostics file.",
   "export_size": "The save data is too large to export.",
@@ -75,6 +75,7 @@
   "with_rogue": "Included in Roguelike",
   "with_expansion": "Included in the Expansion",
   "collapse": "Show less",
+  "windows_arm_mode": "ARM compatibility mode · The game runs with your Windows user permissions.",
   "base_campaign": "Main campaign",
   "missing_checkpoint": "The selected profile has no complete checkpoint. Save in the game first or export the report without saves.",
   "filter_hint": "Whole pixels take priority over filters. At Full HD, a 2× iPad picture is downscaled. F9 and F10 show the active mode."

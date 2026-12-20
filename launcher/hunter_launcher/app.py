@@ -8,7 +8,7 @@ import queue
 import re
 import sys
 import threading
-from . import VERSION, ipa
+from . import VERSION, ipa, windows_arm
 from .storage import Store, atomic_json
 from .language import (LANGUAGES, LANGUAGE_CODES, active_language, issue_message,
                        language_arguments, message, selected_language)
@@ -70,6 +70,8 @@ def launch_game(store, executable, args, timeout):
     if sys.platform == 'linux':
         from .linux import launch
         return launch(store, executable, args, timeout)
+    if windows_arm.enabled():
+        return windows_arm.launch(store, executable, args, timeout=timeout)
     from .isolation import Container
     container = Container(store)
     try:
@@ -224,6 +226,8 @@ def gui(store, release):
     disclosure.configure(command=toggle_advanced)
     status = tk.StringVar()
     ttk.Label(footer, textvariable=status, style='Hint.TLabel').pack(anchor='w', pady=(0, 8))
+    if windows_arm.enabled():
+        translate(ttk.Label(footer, style='Hint.TLabel'), 'windows_arm_mode').pack(anchor='w', pady=(0, 6))
     import_button = translate(ttk.Button(footer, name='import_ipa'), 'import')
     import_button.pack(side='left')
     start_button = translate(ttk.Button(footer, name='play', style='Play.TButton'), 'play')
@@ -490,7 +494,10 @@ def main(argv=None):
     if args.inspect_ipa:
         result = ipa.inspect(args.inspect_ipa)
     else:
-        store = Store(args.data_root)
+        data_root = args.data_root
+        if data_root is None and windows_arm.enabled():
+            data_root = Path(os.environ['LOCALAPPDATA']) / 'HunterIslandPreservation-Arm'
+        store = Store(data_root)
         release = (args.release_root or release_root()).resolve()
         if store.root.is_relative_to(release):
             raise ValueError('User data must be outside the program directory')
